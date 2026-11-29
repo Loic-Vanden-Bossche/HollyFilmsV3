@@ -46,9 +46,7 @@ const meta = {
       const [client] = useState(() => new QueryClient())
       return (
         <QueryClientProvider client={client} key={id}>
-          <main className="member-shell mx-auto max-w-7xl p-6">
-            <Story />
-          </main>
+          <Story />
         </QueryClientProvider>
       )
     },
@@ -298,15 +296,17 @@ export const Navigate: Story = {
     )
     await waitFor(() => expect(manage).toHaveFocus())
     await userEvent.click(nav.getByRole('link', { name: 'Demandes de médias' }))
-    await expect(
-      await canvas.findByRole('heading', { name: 'ORBITAL' }),
-    ).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByRole('heading', { name: 'ORBITAL' })).toBeVisible(),
+    )
     await userEvent.click(
       nav.getByRole('link', { name: 'Demandes de sous-titres' }),
     )
-    await expect(
-      await canvas.findByRole('heading', { name: 'Demandes de sous-titres' }),
-    ).toBeVisible()
+    await waitFor(() =>
+      expect(
+        canvas.getByRole('heading', { name: 'Demandes de sous-titres' }),
+      ).toBeVisible(),
+    )
     await expect(
       nav.getByRole('link', { name: 'Demandes de sous-titres' }),
     ).toHaveAttribute('aria-current', 'page')

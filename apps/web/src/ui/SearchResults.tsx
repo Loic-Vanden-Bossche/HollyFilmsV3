@@ -4,6 +4,10 @@ import { usePerformanceReducedMotion as useReducedMotion } from '../performance/
 import { duration, distance, ease } from '../motion/tokens.ts'
 import { Search, RotateCcw } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
+import { AlertBanner } from './AlertBanner.tsx'
+import { Button } from './Button.tsx'
+import { EmptyState } from './EmptyState.tsx'
+import { Skeleton } from './Skeleton.tsx'
 import { VirtualMediaGrid, CatalogueLoadTrigger } from './VirtualMediaGrid.tsx'
 
 export type SearchPageData = {
@@ -85,19 +89,23 @@ export function SearchResults({
         {state === 'loading' && !items.length ? (
           <div className="home-grid" aria-hidden="true">
             {Array.from({ length: 6 }, (_, i) => (
-              <div key={i} className="home-skeleton" />
+              <Skeleton key={i} variant="poster" />
             ))}
           </div>
         ) : state === 'error' ? (
-          <div className="home-empty" role="alert">
-            <Search size={28} />
-            <h3>{t('La recherche est indisponible.')}</h3>
-            <p>{t('Réessayez dans un instant.')}</p>
-            <button className="home-primary" onClick={onRetry}>
-              {t('Réessayer')}
-              <RotateCcw size={16} />
-            </button>
-          </div>
+          <EmptyState
+            role="alert"
+            headingAs="h3"
+            icon={<Search size={28} />}
+            title={t('La recherche est indisponible.')}
+            description={t('Réessayez dans un instant.')}
+            action={
+              <Button variant="primary" onClick={onRetry}>
+                {t('Réessayer')}
+                <RotateCcw size={16} aria-hidden="true" />
+              </Button>
+            }
+          />
         ) : items.length ? (
           <>
             <VirtualMediaGrid {...tileProps} items={items} total={total} />
@@ -112,13 +120,16 @@ export function SearchResults({
               />
             )}
             {loadMoreError && (
-              <p className="home-inline-error" role="alert">
-                {t('La suite des résultats n’a pas pu être chargée.')}
-              </p>
+              <AlertBanner
+                tone="error"
+                className="my-6"
+                title={t('La suite des résultats n’a pas pu être chargée.')}
+              />
             )}
             {searching && hasMore && (
-              <button
-                className="home-more glass-control"
+              <Button
+                variant="secondary"
+                className="home-more"
                 onClick={onLoadMore}
                 disabled={loadingMore || state !== 'ready'}
               >
@@ -127,23 +138,25 @@ export function SearchResults({
                   : loadMoreError
                     ? t('Réessayer')
                     : t('Afficher plus de résultats')}
-              </button>
+              </Button>
             )}
           </>
         ) : (
-          <div className="search-idle">
-            <Search size={30} />
-            <h2>
-              {searching
+          <EmptyState
+            role="status"
+            headingAs="h2"
+            icon={<Search size={30} />}
+            title={
+              searching
                 ? t('Aucun titre trouvé.')
-                : t('Quel film ou quelle série ?')}
-            </h2>
-            <p>
-              {searching
+                : t('Quel film ou quelle série ?')
+            }
+            description={
+              searching
                 ? t('Essayez un autre titre ou quelques mots plus courts.')
-                : t('Saisissez un titre pour parcourir votre bibliothèque.')}
-            </p>
-          </div>
+                : t('Saisissez un titre pour parcourir votre bibliothèque.')
+            }
+          />
         )}
       </motion.div>
       {discovery}

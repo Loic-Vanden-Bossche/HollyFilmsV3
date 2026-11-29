@@ -309,7 +309,7 @@
   opacity: 0.6;
 }
 .library-collection-emblem span {
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: 0.25em;
 }
 .library-collection-backdrop {
@@ -531,7 +531,7 @@
   @apply text-accent-foreground;
 }
 .library-view button:focus-visible {
-  outline: 2px solid #7dded8;
+  outline: 2px solid var(--hf-ring);
   outline-offset: 4px;
 }
 @media (max-width: 1200px) {

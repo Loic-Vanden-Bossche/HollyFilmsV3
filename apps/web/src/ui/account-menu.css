@@ -2,7 +2,7 @@
 
 .account-menu {
   position: relative;
-  z-index: 15;
+  z-index: var(--hf-z-dropdown);
   flex-shrink: 0;
 }
 .account-menu-trigger {
@@ -11,7 +11,7 @@
   align-items: center;
   gap: 5px;
   cursor: pointer;
-  border-radius: 999px;
+  border-radius: var(--hf-radius-control);
   min-height: 44px;
 }
 .account-menu-avatar {
@@ -20,7 +20,7 @@
   display: block;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  border-radius: var(--hf-radius-control);
   transition:
     border-color var(--hf-micro),
     scale var(--hf-press) var(--hf-ease-out);
@@ -36,7 +36,7 @@
   @apply border-link;
 }
 .account-menu-trigger:focus-visible,
-.account-menu-panel a:focus-visible {
+.account-menu-panel :is(a, button):focus-visible {
   @apply outline-2 outline-offset-2 outline-ring;
 }
 .account-menu-chevron {
@@ -52,7 +52,8 @@
   right: 0;
   width: min(270px, calc(100vw - 80px));
   padding: 6px;
-  border-radius: 16px;
+  border-radius: var(--hf-radius-card);
+  -webkit-backdrop-filter: blur(24px);
   backdrop-filter: blur(24px);
   transform-origin: top right;
 }
@@ -62,11 +63,11 @@
 .account-menu-trigger:active .account-menu-avatar {
   scale: 0.96;
 }
-.account-menu-panel a svg {
+.account-menu-panel :is(a, button) svg {
   transition: transform var(--hf-micro) var(--hf-ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
-  .account-menu-panel a:is(:hover, :focus-visible) svg {
+  .account-menu-panel :is(a, button):is(:hover, :focus-visible) svg {
     transform: translateX(2px);
   }
 }
@@ -85,42 +86,71 @@
   @apply text-muted-foreground;
   font-size: 11px;
 }
-.account-menu-panel a {
+.account-menu-panel :is(a, button) {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   min-height: 46px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--hf-radius-lg);
   font-size: 13px;
+  text-align: start;
+  cursor: pointer;
   transition:
     background-color 160ms,
     color 160ms;
 }
-.account-menu-panel a svg {
+.account-menu-panel :is(a, button):disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.account-menu-panel :is(a, button) svg {
   @apply text-link;
   flex-shrink: 0;
 }
-.account-menu-panel a:hover,
-.account-menu-panel a:focus-visible {
+.account-menu-panel button.account-menu-signout svg {
+  @apply text-destructive;
+}
+.account-menu-panel :is(a, button):hover,
+.account-menu-panel :is(a, button):focus-visible {
   @apply bg-accent text-accent-foreground;
+}
+.account-menu-divider {
+  @apply my-1 border-t border-glass-edge;
 }
 @media (prefers-reduced-motion: reduce) {
   .account-menu-chevron,
   .account-menu-avatar,
-  .account-menu-panel a svg,
-  .account-menu-panel a {
+  .account-menu-panel :is(a, button) svg,
+  .account-menu-panel :is(a, button) {
     transition: none;
   }
   .account-menu-trigger:active .account-menu-avatar,
-  .account-menu-panel a:is(:hover, :focus-visible) svg {
+  .account-menu-panel :is(a, button):is(:hover, :focus-visible) svg {
     transform: none;
     scale: none;
   }
 }
 @media (prefers-reduced-transparency: reduce) {
   .account-menu-panel {
-    @apply bg-card;
+    background-color: var(--hf-glass-solid-fallback);
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .account-menu-panel {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid ButtonBorder;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .account-menu-panel :is(a, button):is(:hover, :focus-visible) {
+    background: Highlight;
+    color: HighlightText;
+    outline: 1px solid Highlight;
   }
 }

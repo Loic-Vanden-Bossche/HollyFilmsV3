@@ -4,9 +4,9 @@
   width: min(1560px, calc(100vw - 48px));
   max-width: none;
   max-height: 94dvh;
-  background: #0b1422;
-  border: 1px solid #a7cae51f;
-  box-shadow: 0 32px 120px #000b;
+  background: var(--hf-surface-0);
+  border: 1px solid var(--hf-border-subtle);
+  box-shadow: var(--hf-shadow-glass);
   isolation: isolate;
   scroll-behavior: var(--hf-scroll-behavior);
   scroll-padding-top: calc(var(--detail-toolbar-height, 70px) + 16px);
@@ -62,7 +62,7 @@
   inset: 0;
   margin: auto;
   pointer-events: none;
-  z-index: 9;
+  z-index: var(--hf-z-dialog);
 }
 @keyframes detail-backdrop-in {
   from {
@@ -119,8 +119,16 @@
   top: 0;
   z-index: 12;
   padding-right: 70px;
-  background: #0b1422ee;
+  background: color-mix(in srgb, var(--hf-surface-1) 93%, transparent);
+  -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .detail-toolbar {
+    background: var(--hf-glass-solid-fallback);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 .detail-section-nav {
   display: flex;
@@ -161,7 +169,7 @@
   pointer-events: none;
 }
 .detail-browser:focus-visible {
-  outline: 2px solid #7dded8;
+  outline: 2px solid var(--hf-ring);
   outline-offset: 4px;
 }
 .detail-sections {
@@ -227,7 +235,7 @@
   cursor: default;
 }
 .media-dialog :is(button, a, summary, input, select, textarea):focus-visible {
-  outline: 2px solid #7dded8;
+  outline: 2px solid var(--hf-ring);
   outline-offset: 4px;
 }
 .media-dialog .media-play-actions {
@@ -279,22 +287,27 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  border: 1px solid #c8e7ff20;
-  background: #122235;
-  border-radius: 10px;
+  border: 1px solid var(--hf-border-subtle);
+  background: var(--hf-surface-1);
+  border-radius: var(--hf-radius-lg);
   padding: 10px 14px;
   font-size: 12px;
   font-weight: 600;
 }
 .detail-external-links a:hover {
-  border-color: #7dded877;
+  border-color: color-mix(in srgb, var(--hf-link) 47%, transparent);
 }
 .detail-provider-panel {
   padding: 26px;
-  border-radius: 20px;
-  border: 1px solid #7dded82b;
+  border-radius: var(--hf-radius-card);
+  border: 1px solid color-mix(in srgb, var(--hf-link) 17%, transparent);
   background:
-    radial-gradient(ellipse at top left, #4ade8009, transparent 70%), #101e30;
+    radial-gradient(
+      ellipse at top left,
+      color-mix(in srgb, var(--hf-brand-start) 4%, transparent),
+      transparent 70%
+    ),
+    var(--hf-surface-1);
 }
 .detail-providers {
   display: flex;
@@ -306,9 +319,9 @@
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  background: #20314866;
-  border: 1px solid #d8eaff20;
-  border-radius: 12px;
+  background: color-mix(in srgb, var(--hf-surface-secondary) 70%, transparent);
+  border: 1px solid var(--hf-border-subtle);
+  border-radius: var(--hf-radius-card);
   transition: background 0.18s;
 }
 .detail-provider:hover {
@@ -370,10 +383,10 @@
 }
 .detail-field :is(input, textarea) {
   min-height: 42px;
-  background: #080f1b;
-  border: 1px solid #d6ecff26;
-  color: #edf4fc;
-  border-radius: 10px;
+  background: var(--hf-surface-0);
+  border: 1px solid var(--hf-border-input);
+  color: var(--hf-text-primary);
+  border-radius: var(--hf-radius-lg);
   padding: 10px 13px;
   font: inherit;
 }
@@ -416,9 +429,9 @@
 }
 .detail-review-editor {
   padding: 22px;
-  background: #142238;
-  border: 1px solid #7dded833;
-  border-radius: 16px;
+  background: var(--hf-surface-2);
+  border: 1px solid color-mix(in srgb, var(--hf-link) 20%, transparent);
+  border-radius: var(--hf-radius-card);
   margin-bottom: 24px;
 }
 .detail-editor-actions {
@@ -623,9 +636,9 @@
 }
 .detail-browser {
   padding: 24px;
-  border: 1px solid #7dded838;
-  background: #122036;
-  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--hf-link) 22%, transparent);
+  background: var(--hf-surface-2);
+  border-radius: var(--hf-radius-card);
 }
 .detail-browser > .home-primary {
   margin-bottom: 20px;
@@ -658,26 +671,26 @@
   display: grid;
   min-width: 150px;
   padding: 8px;
-  border-radius: 12px;
-  background: #17283e;
-  border: 1px solid #7dded844;
-  box-shadow: 0 12px 30px #0008;
+  border-radius: var(--hf-radius-card);
+  background: var(--hf-surface-2);
+  border: 1px solid color-mix(in srgb, var(--hf-link) 27%, transparent);
+  box-shadow: var(--hf-shadow-glass-control);
 }
 .detail-card-menu button {
   text-align: left;
   font-size: 11px;
   padding: 8px;
   cursor: pointer;
-  border-radius: 5px;
+  border-radius: var(--hf-radius-lg);
 }
 .detail-card-menu button:hover {
-  background: #7dded81f;
+  background: color-mix(in srgb, var(--hf-link) 12%, transparent);
 }
 @media (max-width: 740px) {
   .media-dialog {
     width: calc(100vw - 16px);
     max-height: 97dvh;
-    border-radius: 18px;
+    border-radius: var(--hf-radius-card);
   }
   .media-dialog .media-detail-poster {
     width: 95px;

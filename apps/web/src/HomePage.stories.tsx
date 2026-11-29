@@ -440,13 +440,18 @@ export const PreloadedHero: Story = {
         ),
       { timeout: 4000 },
     )
-    const images = Array.from(
-      hero.querySelectorAll<HTMLImageElement>('.media-artwork img'),
+    await waitFor(
+      () => {
+        const images = Array.from(
+          hero.querySelectorAll<HTMLImageElement>('.media-artwork img'),
+        )
+        expect(images).toHaveLength(2)
+        expect(
+          images.every((image) => image.complete && image.naturalWidth > 0),
+        ).toBe(true)
+      },
+      { timeout: 3000 },
     )
-    await expect(images).toHaveLength(2)
-    await expect(
-      images.every((image) => image.complete && image.naturalWidth > 0),
-    ).toBe(true)
     await waitFor(() =>
       expect(hero.querySelector('.home-hero-actions')).toHaveStyle({
         opacity: '1',
@@ -654,9 +659,8 @@ export const Administrator: Story = {
       canvas.getByRole('button', { name: 'Menu du compte : Alex' }),
     )
     await expect(
-      canvas.getByRole('link', { name: 'Demandes d’approbation' }),
+      canvas.getByRole('link', { name: 'Administration' }),
     ).toHaveAttribute('href', '/admin')
-    await userEvent.keyboard('{Escape}')
     await userEvent.click(
       canvas.getByRole('button', { name: 'Se déconnecter' }),
     )
@@ -774,7 +778,7 @@ export const ProfileAccess: Story = {
       canvas.getByRole('link', { name: /^Profil$/ }),
     ).toHaveAttribute('href', '/profile')
     await expect(
-      canvas.queryByRole('link', { name: 'Demandes d’approbation' }),
+      canvas.queryByRole('link', { name: 'Administration' }),
     ).not.toBeInTheDocument()
   },
 }

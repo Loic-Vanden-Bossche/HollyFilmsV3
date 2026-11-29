@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { motion } from 'motion/react'
 import {
   useIsFetching,
   useMutation,
@@ -16,7 +17,13 @@ import type { AdminUser, JellyfinSession } from '@hollyfilms/shared/accounts'
 import { listAdminUsers, setAdminUserAccess } from './account-api.ts'
 import { useI18n } from './i18n/I18nProvider.tsx'
 import { localizeText } from './i18n/messages.ts'
+import { spring } from './motion/tokens.ts'
+import { usePerformanceReducedMotion } from './performance/PerformanceProvider.tsx'
+import { AlertBanner } from './ui/AlertBanner.tsx'
 import { Button } from './ui/Button.tsx'
+import { EmptyState } from './ui/EmptyState.tsx'
+import { Skeleton } from './ui/Skeleton.tsx'
+import { TextInput } from './ui/TextInput.tsx'
 import { lockBodyScroll } from './ui/body-scroll-lock.ts'
 import { AdminUserEditor } from './AdminUserEditor.tsx'
 import { AdminPage } from './AdminPage.tsx'
@@ -32,6 +39,8 @@ type UserFilter = keyof typeof filters
 
 export function AdminUsers({ session }: { session: JellyfinSession }) {
   const { t, locale } = useI18n()
+  const reduced = usePerformanceReducedMotion()
+  const indicator = useId()
   const cache = useQueryClient()
   const queryKey = ['admin-users', session.deviceId]
   const registrationsKey = ['registrations', session.deviceId]
@@ -142,17 +151,22 @@ export function AdminUsers({ session }: { session: JellyfinSession }) {
           <h3 id="admin-directory-heading">{t('Tous les comptes')}</h3>
         </div>
         <div className="admin-user-toolbar">
-          <label className="admin-user-search glass-control">
-            <Search size={17} aria-hidden="true" />
-            <input
+          <div className="relative min-w-[min(220px,100%)] flex-1">
+            <Search
+              size={17}
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground"
+            />
+            <TextInput
               type="search"
               ref={searchInput}
+              className="pl-10"
               placeholder={t('Rechercher un utilisateur')}
               aria-label={t('Rechercher un utilisateur')}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
-          </label>
+          </div>
         </div>
         <div
           className="admin-filters"
@@ -166,23 +180,38 @@ export function AdminUsers({ session }: { session: JellyfinSession }) {
               aria-pressed={filter === key}
               onClick={() => setFilter(key)}
             >
+              {filter === key && (
+                <motion.span
+                  className="selection-light"
+                  aria-hidden="true"
+                  layoutId={reduced ? undefined : indicator}
+                  transition={spring.control}
+                />
+              )}
               {t(filters[key])}
             </button>
           ))}
         </div>
         {users.isPending && (
-          <p className="admin-empty" role="status">
-            {t('Chargement…')}
-          </p>
+          <div
+            role="status"
+            aria-label={t('Chargement…')}
+            className="grid gap-3"
+          >
+            <span className="sr-only">{t('Chargement…')}</span>
+            <Skeleton variant="rect" height={72} count={3} />
+          </div>
         )}
         {users.isError && (
-          <p role="alert" className="mb-4 text-destructive">
-            {localizeText(
+          <AlertBanner
+            tone="error"
+            className="mb-4"
+            title={localizeText(
               t,
               users.error.message,
               'Impossible de consulter les comptes.',
             )}
-          </p>
+          />
         )}
         {users.data && (
           <>
@@ -193,12 +222,19 @@ export function AdminUsers({ session }: { session: JellyfinSession }) {
               })}
             </p>
             {notice && (
-              <p className="admin-user-notice" role="status">
-                {notice}
-              </p>
+              <AlertBanner
+                tone="success"
+                role="status"
+                className="mb-3"
+                title={notice}
+              />
             )}
             {visible.length === 0 ? (
-              <p className="admin-empty">{t('Aucun utilisateur trouvé.')}</p>
+              <EmptyState
+                role="status"
+                headingAs="h3"
+                title={t('Aucun utilisateur trouvé.')}
+              />
             ) : (
               <ul className="admin-requests" aria-label={t('Utilisateurs')}>
                 {visible.map((user) => {
@@ -316,13 +352,14 @@ export function AdminUsers({ session }: { session: JellyfinSession }) {
             )}
           </p>
           {update.isError && (
-            <p role="alert" className="text-destructive">
-              {localizeText(
+            <AlertBanner
+              tone="error"
+              title={localizeText(
                 t,
                 update.error.message,
                 'Impossible d’effectuer cette action. Réessaie.',
               )}
-            </p>
+            />
           )}
           <div className="admin-request-actions">
             <Button

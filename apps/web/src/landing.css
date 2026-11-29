@@ -2,15 +2,15 @@
 
 .showcase {
   @apply bg-background text-foreground;
-  --stage-green: var(--color-green-400);
-  --stage-blue: var(--color-blue-500);
+  --stage-green: var(--hf-brand-start);
+  --stage-blue: var(--hf-brand-end);
   position: relative;
   isolation: isolate;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  height: 100svh;
-  height: 100dvh;
-  overflow: hidden;
+  min-height: 100svh;
+  min-height: 100dvh;
+  overflow-x: clip;
   font-family: 'DM Sans', sans-serif;
 }
 .showcase button,
@@ -63,22 +63,26 @@
 }
 .cinema-atmosphere {
   position: absolute;
-  z-index: -1;
+  z-index: var(--hf-z-backdrop);
   inset: 0;
   overflow: hidden;
   pointer-events: none;
 }
 .cinema-stage {
-  overflow: clip;
+  overflow-x: clip;
   display: grid;
   grid-template-columns: 48% 52%;
   min-height: 0;
   padding-inline: 4vw 0;
   margin: 0 var(--spacing-stage);
-  border-radius: 28px;
-  border: 1px solid #7dded81c;
-  background: linear-gradient(110deg, #0d1726bb, #080f1b00 65%);
-  box-shadow: inset 0 1px 0 #ecf4fb05;
+  border-radius: var(--hf-radius-panel);
+  border: 1px solid color-mix(in srgb, var(--hf-link) 11%, transparent);
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--hf-surface-1) 73%, transparent),
+    transparent 65%
+  );
+  box-shadow: var(--hf-shadow-glass);
 }
 .hero-copy {
   position: relative;
@@ -90,7 +94,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #a4b6cb;
+  color: var(--hf-text-muted);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.2em;
@@ -126,11 +130,10 @@
   background-position: 100% 0;
 }
 .feature-reel {
-  height: 76px;
-  overflow: hidden;
+  min-height: 76px;
 }
 .feature-slide {
-  height: 76px;
+  min-height: 76px;
   display: flex;
   align-items: center;
   gap: 15px;
@@ -140,10 +143,10 @@
   height: 42px;
   display: grid;
   place-items: center;
-  color: #7dded8;
-  background: #142e3d66;
-  border: 1px solid #7dded829;
-  border-radius: 50%;
+  color: var(--hf-link);
+  background: color-mix(in srgb, var(--hf-surface-3) 40%, transparent);
+  border: 1px solid color-mix(in srgb, var(--hf-link) 16%, transparent);
+  border-radius: var(--hf-radius-control);
 }
 .feature-title {
   font-size: clamp(16px, 1.35vw, 21px);
@@ -153,7 +156,7 @@
 .feature-detail {
   margin-top: 7px;
   font-size: 12px;
-  color: #a4b6cb;
+  color: var(--hf-text-muted);
   max-width: 320px;
   line-height: 1.5;
 }
@@ -272,10 +275,11 @@
   font-weight: 500;
 }
 .catalogue-label-detail {
-  font-size: 8px;
-  color: #a4b6cb;
+  font-size: 10px;
+  color: var(--hf-text-muted);
   letter-spacing: 0.12em;
-  border-left: 1px solid #a4b6cb40;
+  border-left: 1px solid
+    color-mix(in srgb, var(--hf-text-muted) 25%, transparent);
   padding-left: 10px;
 }
 .catalogue-note {
@@ -283,14 +287,14 @@
   justify-content: center;
   align-items: center;
   gap: 12px;
-  color: #a4b6cb;
-  font-size: 9px;
+  color: var(--hf-text-muted);
+  font-size: 10px;
   letter-spacing: 0.12em;
 }
 .catalogue-note-line {
   width: 30px;
   height: 1px;
-  background: #a4b6cb30;
+  background: color-mix(in srgb, var(--hf-text-muted) 19%, transparent);
 }
 .showcase-footer {
   position: relative;
@@ -303,7 +307,7 @@
   border-top: 0;
   padding-block: 20px;
   font-size: 10px;
-  color: #a4b6cb;
+  color: var(--hf-text-muted);
 }
 .footer-access,
 .animation-toggle {
@@ -313,10 +317,10 @@
 }
 .animation-toggle {
   padding: 6px 8px;
-  border-radius: 5px;
+  border-radius: var(--hf-radius-lg);
 }
 .animation-toggle:hover {
-  background: #142e3d;
+  background: var(--hf-surface-3);
 }
 .auth-dialog {
   position: fixed;
@@ -340,12 +344,12 @@
 }
 .auth-dialog[data-exiting] {
   pointer-events: none;
-  z-index: 10;
+  z-index: var(--hf-z-dialog);
 }
 .auth-surface {
   position: relative;
   transform-origin: var(--dialog-origin, center);
-  border-radius: 24px;
+  border-radius: var(--hf-radius-panel);
   width: min(840px, calc(100vw - 32px));
   max-height: calc(100dvh - 24px);
   overflow-x: hidden;
@@ -353,9 +357,7 @@
   overscroll-behavior: contain;
   scrollbar-width: none;
   color: inherit;
-  box-shadow:
-    inset 0 1px 0 #ecf4fb26,
-    0 30px 150px #0009;
+  box-shadow: var(--hf-shadow-glass);
 }
 .auth-surface::-webkit-scrollbar {
   display: none;
@@ -386,9 +388,9 @@
   position: fixed;
   top: 12px;
   left: 12px;
-  z-index: 30;
+  z-index: var(--hf-z-skip-link);
   padding: 12px;
-  background: #101b2a;
+  background: var(--hf-surface-1);
   transform: translateY(-150%);
 }
 .skip-link:focus {
@@ -458,7 +460,7 @@
     padding: 25px 7vw 12px;
   }
   .eyebrow {
-    font-size: 8px;
+    font-size: 10px;
   }
   .hero-copy h1 {
     font-size: clamp(36px, 10vw, 58px);
@@ -493,17 +495,18 @@
   }
   .access-note {
     margin-top: 12px;
-    font-size: 9px;
+    font-size: 10px;
   }
   .catalogue-stage {
     flex: 1;
+    min-height: clamp(190px, 32dvh, 320px);
     padding: 8px 0;
     gap: 6px;
   }
   .catalogue-label {
     justify-self: center;
     padding: 7px 13px;
-    border-radius: 100px;
+    border-radius: var(--hf-radius-control);
     font-size: 10px;
   }
   .catalogue-note {
@@ -513,7 +516,7 @@
   .showcase-footer {
     margin-inline: 6vw;
     padding-block: 8px;
-    font-size: 8px;
+    font-size: 10px;
   }
   .footer-access {
     gap: 5px;
@@ -538,7 +541,7 @@
   }
   .feature-reel,
   .feature-slide {
-    height: 60px;
+    min-height: 60px;
   }
   .eyebrow {
     display: none;
@@ -609,7 +612,7 @@
   }
   .access-note {
     margin-top: 8px;
-    font-size: 8px;
+    font-size: 10px;
   }
   .catalogue-stage {
     padding-block: 10px;
@@ -620,7 +623,7 @@
   }
   .showcase-footer {
     padding-block: 4px;
-    font-size: 8px;
+    font-size: 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -686,7 +689,7 @@
   .cinema-stage {
     margin-inline: 12px;
     padding: 0;
-    border-radius: 22px;
+    border-radius: var(--hf-radius-panel);
   }
   .hero-copy {
     padding-inline: 22px;
@@ -733,6 +736,7 @@
   }
   .catalogue-stage {
     flex: 1;
+    min-height: clamp(190px, 32dvh, 320px);
     padding-block: 12px;
   }
   .catalogue-note {
@@ -776,7 +780,7 @@
     width: 100%;
   }
   .rb-rotating-text {
-    height: 66px;
+    min-height: 66px;
   }
   .feature-title {
     font-size: 13px;
@@ -785,6 +789,38 @@
     font-size: 10px;
   }
   .access-note {
-    font-size: 8px;
+    font-size: 10px;
+  }
+}
+@media (forced-colors: active) {
+  .cinema-cta {
+    forced-color-adjust: none;
+    border: 2px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+    box-shadow: none;
+  }
+  .nav-signin,
+  .google-entry,
+  .animation-toggle,
+  .close-dialog,
+  .catalogue-label,
+  .release-version {
+    border: 1px solid ButtonBorder;
+  }
+  .title-accent .rb-blur-text > [aria-hidden='true'] {
+    background: none;
+    background-clip: border-box;
+    -webkit-background-clip: border-box;
+    color: CanvasText;
+    -webkit-text-fill-color: currentColor;
+  }
+  .feature-progress span {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+  .feature-progress i {
+    background: Highlight;
   }
 }

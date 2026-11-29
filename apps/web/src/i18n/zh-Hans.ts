@@ -1242,4 +1242,9 @@ export default {
     '此设备可以接收 HollyFilms 通知。',
   'Ouvre tes demandes pour consulter la mise à jour.':
     '打开请求列表以查看最新进展。',
+  'Quitter la lecture en cours ?': '要退出当前播放吗？',
+  'La lecture sera arrêtée et votre progression sera enregistrée.':
+    '播放将会停止，观看进度将被保存。',
+  Rester: '留在此页',
+  'Quitter la lecture': '退出播放',
 } as const

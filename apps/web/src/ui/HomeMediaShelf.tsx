@@ -13,8 +13,10 @@ import type { HomeShelfBrowse, HomeShelfId } from '../home-shelves.ts'
 import { useMotionPolicy } from '../components/reactbits/policy.ts'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { duration, ease, staggerDelay } from '../motion/tokens.ts'
+import { Button } from './Button.tsx'
 import { HorizontalRail } from './HorizontalRail.tsx'
 import { MediaTile } from './MediaTile.tsx'
+import { Skeleton } from './Skeleton.tsx'
 import '../home.css'
 import './home-shelf-formats.css'
 
@@ -162,22 +164,23 @@ export function HomeMediaShelf({
           {title}
         </h2>
         {browse && (onBrowse || loading) && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             className="home-shelf-link"
             onClick={onBrowse}
             disabled={loading}
           >
             {t(browse === 'movies' ? 'Tous les films' : 'Toutes les séries')}
             <ChevronRight size={16} aria-hidden="true" />
-          </button>
+          </Button>
         )}
       </div>
       {loading ? (
         <div className="home-shelf-track home-shelf-skeletons">
           {Array.from({ length: 6 }, (_, index) => (
             <div key={index} className="home-rank-card">
-              <div className="home-skeleton" />
+              <Skeleton variant={poster ? 'poster' : 'backdrop'} />
             </div>
           ))}
         </div>
@@ -223,7 +226,15 @@ export function HomeMediaShelf({
                       .join(', '),
                   })}
                   onClick={() => tileProps.onSelect(item)}
-                />
+                >
+                  <Skeleton
+                    variant="rect"
+                    className="absolute inset-0 size-full rounded-none"
+                  />
+                  <span className="media-card-cover-title" aria-hidden="true">
+                    {item.title}
+                  </span>
+                </button>
               </article>
             )
             return ranked ? (

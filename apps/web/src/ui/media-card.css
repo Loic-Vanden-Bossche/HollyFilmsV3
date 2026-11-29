@@ -5,7 +5,7 @@
   scroll-snap-align: start;
 }
 .media-card-cover {
-  --cover-radius: 0.65rem;
+  --cover-radius: var(--hf-radius-card);
   position: absolute;
   inset: 0;
   container-type: inline-size;
@@ -122,7 +122,7 @@
   gap: 0.5rem;
   padding: 0 1rem;
   font-size: clamp(1rem, 2.5cqw, 1.125rem);
-  border-radius: 0.6rem;
+  border-radius: var(--hf-radius-lg);
   font-weight: 700;
 }
 .media-card-play:hover {
@@ -229,8 +229,11 @@
 }
 .media-tile-placeholder {
   @apply bg-card;
+  position: relative;
+  container-type: inline-size;
+  overflow: hidden;
   display: block;
   width: 100%;
   aspect-ratio: 2 / 3;
-  border-radius: 0.65rem;
+  border-radius: var(--hf-radius-card);
 }

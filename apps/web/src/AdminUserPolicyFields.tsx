@@ -9,6 +9,8 @@ import {
 import { useI18n } from './i18n/I18nProvider.tsx'
 import type { Message } from './i18n/messages.ts'
 import { Button } from './ui/Button.tsx'
+import { Select } from './ui/Select.tsx'
+import { Switch } from './ui/Switch.tsx'
 import { TextInput } from './ui/TextInput.tsx'
 
 type PolicySection = 'account' | 'access' | 'playback' | 'restrictions'
@@ -159,6 +161,7 @@ export function AdminUserPolicyFields({
                 label={t('Fournisseur d’authentification')}
                 defaultLabel={t('Par défaut')}
                 defaultDisabled
+                disabled={!user.canEdit}
                 choices={options.authenticationProviders}
                 value={policy.AuthenticationProviderId ?? ''}
                 onChange={(AuthenticationProviderId) =>
@@ -169,6 +172,7 @@ export function AdminUserPolicyFields({
                 label={t('Fournisseur de réinitialisation du mot de passe')}
                 defaultLabel={t('Par défaut')}
                 defaultDisabled
+                disabled={!user.canEdit}
                 choices={options.passwordResetProviders}
                 value={policy.PasswordResetProviderId ?? ''}
                 onChange={(PasswordResetProviderId) =>
@@ -261,6 +265,7 @@ export function AdminUserPolicyFields({
             />
             <PolicySelect
               label={t('Accès à SyncPlay')}
+              disabled={!user.canEdit}
               value={policy.SyncPlayAccess ?? 'None'}
               choices={adminUserSyncPlayModes.map((id) => ({
                 id,
@@ -294,6 +299,7 @@ export function AdminUserPolicyFields({
           <PolicySelect
             label={t('Classification maximale')}
             defaultLabel={t('Sans restriction')}
+            disabled={!user.canEdit}
             value={ratingValue}
             choices={options.ratings}
             onChange={(id) => {
@@ -325,6 +331,7 @@ export function AdminUserPolicyFields({
                 key={kind}
                 label={t(unratedLabels[kind])}
                 checked={unrated.includes(kind)}
+                disabled={!user.canEdit}
                 onChange={(checked) =>
                   change({
                     BlockUnratedItems: checked
@@ -360,18 +367,14 @@ function PolicyCheck({
   disabled?: boolean
 }) {
   return (
-    <label className="admin-user-check">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        disabled={disabled}
-      />
-      <span>
-        {label}
-        {help && <small>{help}</small>}
-      </span>
-    </label>
+    <Switch
+      label={label}
+      description={help}
+      checked={checked}
+      disabled={disabled}
+      onCheckedChange={onChange}
+      className="admin-user-switch"
+    />
   )
 }
 
@@ -415,6 +418,7 @@ function PolicySelect({
   onChange,
   defaultLabel,
   defaultDisabled,
+  disabled,
 }: {
   label: string
   choices: readonly Option[]
@@ -422,14 +426,16 @@ function PolicySelect({
   onChange: (value: string) => void
   defaultLabel?: string
   defaultDisabled?: boolean
+  disabled?: boolean
 }) {
   return (
     <label className="admin-user-field">
       <span>{label}</span>
-      <select
-        className="glass-input admin-user-select"
+      <Select
+        aria-label={label}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled}
+        onValueChange={onChange}
       >
         {defaultLabel && (
           <option value="" disabled={defaultDisabled}>
@@ -444,7 +450,7 @@ function PolicySelect({
             {choice.name}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   )
 }
@@ -478,7 +484,12 @@ function ResourceList({
   return (
     <fieldset className="admin-user-policy-group" disabled={disabled}>
       <legend>{title}</legend>
-      <PolicyCheck label={allLabel} checked={all} onChange={onAll} />
+      <PolicyCheck
+        label={allLabel}
+        checked={all}
+        disabled={disabled}
+        onChange={onAll}
+      />
       {!all &&
         (entries.length ? (
           <div className="admin-user-policy-grid">
@@ -487,6 +498,7 @@ function ResourceList({
                 key={id}
                 label={name}
                 checked={selected.includes(id)}
+                disabled={disabled}
                 onChange={(checked) =>
                   onSelected(
                     checked
@@ -591,6 +603,7 @@ function AccessSchedule({
         >
           <PolicySelect
             label={t('Jour')}
+            disabled={disabled}
             value={DayOfWeek ?? 'Everyday'}
             choices={adminUserScheduleDays.map((day) => ({
               id: day,
@@ -600,6 +613,7 @@ function AccessSchedule({
           />
           <PolicySelect
             label={t('Début')}
+            disabled={disabled}
             value={String(StartHour ?? 0)}
             choices={choices(StartHour ?? 0).filter(
               (option) => option.id !== '24',
@@ -608,6 +622,7 @@ function AccessSchedule({
           />
           <PolicySelect
             label={t('Fin')}
+            disabled={disabled}
             value={String(EndHour ?? 24)}
             choices={choices(EndHour ?? 24)}
             onChange={(hour) => update(index, { EndHour: Number(hour) })}

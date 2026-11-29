@@ -2,6 +2,8 @@
 
 Frontend React, Vite et TypeScript pour Jellyfin 12, avec une API Fastify et PostgreSQL. Prisma gère le schéma et les migrations du backend.
 
+[Architecture de HollyFilms](docs/architecture.md) · Schémas des services, des parcours utilisateur, des données et du déploiement.
+
 ## Workspaces
 
 - `apps/web` (`@hollyfilms/web`) contient le frontend Vite, Storybook et shadcn/ui.

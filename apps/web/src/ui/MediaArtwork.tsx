@@ -13,6 +13,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'motion/react'
 import { Film } from 'lucide-react'
 import { getLibraryImage } from '@hollyfilms/shared/library'
+import { Skeleton } from './Skeleton.tsx'
 import type { LibraryImage } from '@hollyfilms/shared/library'
 import type { JellyfinSession } from '@hollyfilms/shared/accounts'
 import { distance, duration, ease } from '../motion/tokens.ts'
@@ -184,7 +185,9 @@ function ArtworkFrame({
     if (unavailable) onUnavailable?.()
   }, [unavailable, onUnavailable])
 
-  const showFallback = !decoded && (reveal !== 'logo' || !source || unavailable)
+  const pending =
+    Boolean(source) && !decoded && !unavailable && reveal !== 'logo'
+  const showFallback = !decoded && (!source || unavailable)
   const logoMotion = reveal === 'logo' && !reduced
   const frames = loadedSource ? [loadedSource] : []
   if (src && src !== loadedSource && src !== failedSource) frames.push(src)
@@ -194,6 +197,13 @@ function ArtworkFrame({
       className={'media-artwork ' + className}
       data-decoded={decoded || undefined}
     >
+      {pending && (
+        <Skeleton
+          variant="rect"
+          aria-hidden="true"
+          className="media-artwork-fallback media-artwork-pending absolute inset-0 size-full rounded-none"
+        />
+      )}
       {showFallback && (
         <div className="media-artwork-fallback" aria-hidden="true">
           {fallback ?? <Film strokeWidth={1} />}

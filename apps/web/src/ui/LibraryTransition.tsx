@@ -74,7 +74,7 @@ export function LibraryTransition({
     })
   return (
     <div className="library-transition">
-      <AnimatePresence mode="sync" custom={previous.direction}>
+      <AnimatePresence initial={false} mode="sync" custom={previous.direction}>
         <PageSurface
           key={pageKey}
           pageKey={pageKey}

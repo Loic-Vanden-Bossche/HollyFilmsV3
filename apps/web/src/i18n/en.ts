@@ -1315,4 +1315,9 @@ export default {
     'This device can receive HollyFilms notifications.',
   'Ouvre tes demandes pour consulter la mise à jour.':
     'Open your requests to see the update.',
+  'Quitter la lecture en cours ?': 'Leave active playback?',
+  'La lecture sera arrêtée et votre progression sera enregistrée.':
+    'Playback will stop and your progress will be saved.',
+  Rester: 'Stay',
+  'Quitter la lecture': 'Leave playback',
 } as const

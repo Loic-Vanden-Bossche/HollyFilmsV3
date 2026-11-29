@@ -11,7 +11,10 @@ import type {
   RegistrationSummary,
 } from '@hollyfilms/shared/accounts'
 import { decideRegistration, listRegistrations } from './account-api.ts'
+import { AlertBanner } from './ui/AlertBanner.tsx'
 import { Button } from './ui/Button.tsx'
+import { EmptyState } from './ui/EmptyState.tsx'
+import { Skeleton } from './ui/Skeleton.tsx'
 import { ClickSpark } from './components/reactbits/Effects.tsx'
 import './admin.css'
 
@@ -125,34 +128,47 @@ export function AdminPage({ session }: { session: JellyfinSession }) {
         ))}
       </div>
       {registrations.isPending && (
-        <p role="status" className="surface-placeholder mt-4">
-          {t('Chargement…')}
-        </p>
+        <div
+          role="status"
+          aria-label={t('Chargement…')}
+          className="mt-4 grid gap-3"
+        >
+          <span className="sr-only">{t('Chargement…')}</span>
+          <Skeleton variant="rect" height={84} count={2} />
+        </div>
       )}
       {registrations.isError && (
-        <p role="alert" className="mt-4 text-destructive">
-          {localizeText(
+        <AlertBanner
+          tone="error"
+          className="mt-4"
+          title={localizeText(
             t,
             registrations.error.message,
             'Impossible de consulter les comptes.',
           )}
-        </p>
+        />
       )}
       {registrations.isSuccess && visible.length === 0 && (
-        <p className="admin-empty" role="status">
-          {requests.length === 0
-            ? t('Aucune demande pour le moment.')
-            : t('Aucune demande dans cette catégorie.')}
-        </p>
+        <EmptyState
+          role="status"
+          headingAs="h3"
+          title={
+            requests.length === 0
+              ? t('Aucune demande pour le moment.')
+              : t('Aucune demande dans cette catégorie.')
+          }
+        />
       )}
       {decision.isError && (
-        <p role="alert" className="mt-4 text-destructive">
-          {localizeText(
+        <AlertBanner
+          tone="error"
+          className="mt-4"
+          title={localizeText(
             t,
             decision.error.message,
             'Impossible d’effectuer cette action. Réessaie.',
           )}
-        </p>
+        />
       )}
       {registrations.isSuccess && (
         <ul className="admin-requests" aria-label={t('Demandes d’inscription')}>
@@ -224,7 +240,7 @@ export function AdminPage({ session }: { session: JellyfinSession }) {
                     </Button>
                     {registration.status === 'PENDING' && (
                       <Button
-                        className="text-destructive"
+                        variant="destructive"
                         disabled={decision.isPending}
                         onClick={() =>
                           decision.mutate({

@@ -8,6 +8,7 @@ import { subtitleStatuses } from '../subtitle-status.ts'
 import { useModalPresence } from './use-modal-presence.ts'
 import { duration, ease } from '../motion/tokens.ts'
 import { languageFlag } from './language-flags.ts'
+import { Button } from './Button.tsx'
 import { SubtitleFeedback } from './SubtitleFeedback.tsx'
 import '../requests.css'
 
@@ -107,15 +108,16 @@ export function SubtitleActionDialog({
           ease: ease.out,
         }}
       >
-        <button
-          type="button"
-          className="glass-control media-request-close"
+        <Button
+          variant="ghost"
+          size="icon"
+          className="media-request-close"
           aria-label={t('Fermer la confirmation')}
           disabled={busy}
           onClick={onClose}
         >
-          <X size={18} />
-        </button>
+          <X size={18} aria-hidden="true" />
+        </Button>
         <div className="subtitle-dialog-header">
           <span>
             <Captions size={25} />
@@ -202,45 +204,33 @@ export function SubtitleActionDialog({
         </AnimatePresence>
         <div className="media-request-actions">
           {result ? (
-            <button
-              type="button"
-              autoFocus
-              className="glass-control"
-              onClick={onClose}
-            >
+            <Button autoFocus variant="secondary" onClick={onClose}>
               {t('Fermer')}
-            </button>
+            </Button>
           ) : (
             <>
-              <motion.button
-                type="button"
-                className={
-                  action === 'reject'
-                    ? 'glass-control request-reject'
-                    : 'home-primary bg-brand-gradient text-primary-foreground'
-                }
+              <Button
+                variant={action === 'reject' ? 'destructive' : 'primary'}
                 disabled={busy}
                 onClick={onConfirm}
-                whileTap={reduced ? undefined : { scale: 0.98 }}
               >
                 {action === 'download' ? (
-                  <Download size={16} />
+                  <Download size={16} aria-hidden="true" />
                 ) : action === 'request' ? (
-                  <Send size={16} />
+                  <Send size={16} aria-hidden="true" />
                 ) : (
-                  <X size={16} />
+                  <X size={16} aria-hidden="true" />
                 )}
                 {confirmLabel}
-              </motion.button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 autoFocus
-                className="glass-control"
+                variant="secondary"
                 disabled={busy}
                 onClick={onClose}
               >
                 {t('Annuler')}
-              </button>
+              </Button>
             </>
           )}
         </div>

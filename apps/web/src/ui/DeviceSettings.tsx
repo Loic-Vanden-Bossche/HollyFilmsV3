@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import {
   Bell,
   BellRing,
-  Check,
-  CircleAlert,
   Download,
   MonitorSmartphone,
   RefreshCw,
@@ -15,6 +13,9 @@ import type {
   DeviceAction,
   DevicePushState,
 } from '../pwa/use-device-preferences.ts'
+import { AlertBanner } from './AlertBanner.tsx'
+import { AppLink } from './AppLink.tsx'
+import { Button } from './Button.tsx'
 import { allowPageScrollInterruption } from './page-scroll.ts'
 import '../profile.css'
 
@@ -128,15 +129,15 @@ export function DeviceSettings({
           </p>
         </div>
         {!installed && canInstall && (
-          <button
-            type="button"
-            className="profile-button"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={installing}
             onClick={() => void promptInstall()}
           >
             <Download size={16} aria-hidden="true" />
             {t('Installer HollyFilms')}
-          </button>
+          </Button>
         )}
       </div>
       {installNotice && (
@@ -147,14 +148,10 @@ export function DeviceSettings({
       {updateAvailable && (
         <div className="device-setting">
           <p>{t('Une mise à jour de HollyFilms est prête.')}</p>
-          <button
-            type="button"
-            className="profile-button"
-            onClick={applyUpdate}
-          >
+          <Button variant="secondary" size="sm" onClick={applyUpdate}>
             <RefreshCw size={16} aria-hidden="true" />
             {t('Recharger pour mettre à jour')}
-          </button>
+          </Button>
         </div>
       )}
       <div className="device-setting">
@@ -168,17 +165,17 @@ export function DeviceSettings({
             {t('Alertes sur cet appareil')}
           </h3>
           <p aria-live="polite">{t(descriptions[pushState])}</p>
-          <a href="/notifications" className="profile-text-button">
-            {t('Voir toutes les notifications')}
-          </a>
+          <Button asChild variant="link" size="sm">
+            <AppLink href="/notifications">
+              {t('Voir toutes les notifications')}
+            </AppLink>
+          </Button>
         </div>
         {(pushState === 'ready' || pushState === 'enabled') && (
           <div className="device-actions">
-            <button
-              type="button"
-              className={
-                pushState === 'ready' ? 'profile-button' : 'profile-text-button'
-              }
+            <Button
+              variant={pushState === 'ready' ? 'secondary' : 'link'}
+              size="sm"
               aria-disabled={Boolean(action)}
               onClick={() => {
                 if (!action)
@@ -192,11 +189,11 @@ export function DeviceSettings({
                   : pushState === 'ready'
                     ? t('Activer les alertes')
                     : t('Désactiver les alertes')}
-            </button>
+            </Button>
             {pushState === 'enabled' && canTest && (
-              <button
-                type="button"
-                className="profile-button"
+              <Button
+                variant="secondary"
+                size="sm"
                 aria-disabled={Boolean(action)}
                 onClick={() => {
                   if (!action) onAction('test')
@@ -204,30 +201,23 @@ export function DeviceSettings({
               >
                 <Send size={15} aria-hidden="true" />{' '}
                 {action === 'test' ? t('Envoi…') : t('Envoyer un test')}
-              </button>
+              </Button>
             )}
           </div>
         )}
         {pushState === 'failed' && (
-          <button type="button" className="profile-button" onClick={onRetry}>
+          <Button variant="secondary" size="sm" onClick={onRetry}>
             {t('Réessayer')}
-          </button>
+          </Button>
         )}
       </div>
       {notice && notice.message !== descriptions[pushState] && (
-        <p
-          className={
-            notice.error ? 'profile-notice is-error' : 'profile-notice'
-          }
+        <AlertBanner
+          tone={notice.error ? 'error' : 'success'}
           role={notice.error ? 'alert' : 'status'}
-        >
-          {notice.error ? (
-            <CircleAlert size={16} aria-hidden="true" />
-          ) : (
-            <Check size={16} aria-hidden="true" />
-          )}
-          {t(notice.message)}
-        </p>
+          className="mt-3"
+          title={t(notice.message)}
+        />
       )}
     </section>
   )

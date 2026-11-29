@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeft, Check, X, RotateCcw, Download, Clock3 } from 'lucide-react'
+import { Check, X, RotateCcw, Download, Clock3 } from 'lucide-react'
 import type { JellyfinSession } from '@hollyfilms/shared/accounts'
 import type {
   MediaRequestItem,
@@ -16,10 +16,17 @@ import {
 import { useI18n } from './i18n/I18nProvider.tsx'
 import { localizeError } from './i18n/api-messages.ts'
 import { usePerformanceReducedMotion } from './performance/PerformanceProvider.tsx'
-import { Wordmark } from './ui/Wordmark.tsx'
 import { duration, ease, spring } from './motion/tokens.ts'
+import { AlertBanner } from './ui/AlertBanner.tsx'
+import { AppLink } from './ui/AppLink.tsx'
+import { Button } from './ui/Button.tsx'
+import { EmptyState } from './ui/EmptyState.tsx'
+import { MemberPageShell } from './ui/MemberPageShell.tsx'
+import type { MemberShellAccount } from './ui/member-shell-account.ts'
 import { RequestRow } from './ui/RequestRow.tsx'
 import { Select } from './ui/Select.tsx'
+import { Skeleton } from './ui/Skeleton.tsx'
+import { navigateTo, useAppLocation } from './use-app-route.ts'
 import './requests.css'
 import { SubtitleRequests } from './SubtitleRequests.tsx'
 
@@ -59,21 +66,22 @@ export function RequestsPage({
   session,
   administrator = false,
   embedded = false,
+  account,
 }: {
   session: JellyfinSession
   administrator?: boolean
   embedded?: boolean
+  account?: MemberShellAccount
 }) {
   const { t, locale } = useI18n()
   const reduced = usePerformanceReducedMotion()
   const indicator = useId()
   const cache = useQueryClient()
-  const [section, setSection] = useState(() =>
-    !embedded &&
-    new URLSearchParams(location.search).get('section') === 'subtitles'
+  const loc = useAppLocation()
+  const section =
+    !embedded && new URLSearchParams(loc.search).get('section') === 'subtitles'
       ? 'subtitles'
-      : 'media',
-  )
+      : 'media'
   const [page, setPage] = useState(1)
   const [filter, setFilter] = useState<RequestFilter>('all')
   const [rejecting, setRejecting] = useState<number>()
@@ -125,64 +133,46 @@ export function RequestsPage({
           timeStyle: 'short',
         }).format(parsed)
   }
-  const header = (
-    <header className="requests-header">
-      <a href="/app" aria-label={t('Retour au catalogue')}>
-        <Wordmark compact />
-      </a>
-      <nav>
-        <a className="glass-control request-link" href="/app">
-          <ArrowLeft size={16} />
-          {t('Catalogue')}
-        </a>
-        <a
-          className="glass-control request-link"
-          href={administrator ? '/requests' : '/profile'}
-        >
-          {administrator ? t('Mes demandes') : t('Profil')}
-        </a>
-        {!administrator && options.data?.seerrUrl && (
-          <a className="glass-control request-link" href="/admin?section=media">
-            {t('Gérer les demandes de médias')}
-          </a>
-        )}
-      </nav>
-    </header>
-  )
   const tabs = (
-    <nav className="subtitle-tabs" aria-label={t('Type de demande')}>
-      {(['media', 'subtitles'] as const).map((value) => (
-        <button
-          key={value}
-          className="glass-control"
-          aria-pressed={section === value}
-          onClick={() => {
-            setSection(value)
-            const url = new URL(location.href)
-            url.searchParams.set('section', value)
-            history.replaceState(history.state, '', url.pathname + url.search)
-          }}
-        >
-          {section === value && (
-            <motion.span
-              className="selection-light"
-              aria-hidden="true"
-              layoutId={reduced ? undefined : indicator}
-              transition={spring.control}
-            />
-          )}
-          {t(value === 'media' ? 'Médias' : 'Sous-titres')}
-        </button>
-      ))}
-    </nav>
+    <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <nav className="subtitle-tabs mb-0" aria-label={t('Type de demande')}>
+        {(['media', 'subtitles'] as const).map((value) => (
+          <button
+            key={value}
+            className="glass-control"
+            aria-pressed={section === value}
+            onClick={() => {
+              const url = new URL(window.location.href)
+              url.searchParams.set('section', value)
+              void navigateTo(url.pathname + url.search + url.hash, 'replace')
+            }}
+          >
+            {section === value && (
+              <motion.span
+                className="selection-light"
+                aria-hidden="true"
+                layoutId={reduced ? undefined : indicator}
+                transition={spring.control}
+              />
+            )}
+            {t(value === 'media' ? 'Médias' : 'Sous-titres')}
+          </button>
+        ))}
+      </nav>
+      {!administrator && options.data?.seerrUrl && (
+        <Button asChild variant="secondary" size="sm">
+          <AppLink href="/admin?section=media">
+            {t('Gérer les demandes de médias')}
+          </AppLink>
+        </Button>
+      )}
+    </div>
   )
-  const Page = embedded ? 'section' : 'main'
   const Heading = embedded ? 'h2' : 'h1'
-  return (
-    <Page
+  const content = (
+    <div
       className={embedded ? 'requests-page requests-embedded' : 'requests-page'}
     >
-      {!embedded && header}
       {!embedded && tabs}
       {section === 'subtitles' ? (
         <SubtitleRequests session={session} administrator={administrator} />
@@ -261,14 +251,15 @@ export function RequestsPage({
                 </strong>
               </div>
               {options.data.seerrUrl && (
-                <a
-                  className="request-link"
-                  href={options.data.seerrUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {t('Ouvrir Seerr')}
-                </a>
+                <Button asChild variant="link" size="sm">
+                  <a
+                    href={options.data.seerrUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {t('Ouvrir Seerr')}
+                  </a>
+                </Button>
               )}
             </section>
           )}
@@ -292,71 +283,88 @@ export function RequestsPage({
                 ))}
               </Select>
             </label>
-            <button
-              className="glass-control request-link"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => {
                 void data.refetch()
                 void options.refetch()
               }}
               disabled={data.isFetching}
             >
-              <RotateCcw size={16} />
+              <RotateCcw size={16} aria-hidden="true" />
               {t('Actualiser')}
-            </button>
+            </Button>
           </div>
           {options.isError && (
-            <p role="alert" className="request-error">
-              {localizeError(
+            <AlertBanner
+              tone="error"
+              className="my-3"
+              title={localizeError(
                 t,
                 options.error,
                 'Impossible de charger les services.',
               )}
-            </p>
+            />
           )}
           {decision.isError && (
-            <p role="alert" className="request-error">
-              {localizeError(
+            <AlertBanner
+              tone="error"
+              className="my-3"
+              title={localizeError(
                 t,
                 decision.error,
                 'Impossible de traiter cette demande.',
               )}
-            </p>
+            />
           )}
           {!!data.data?.serviceErrors.length && (
-            <p role="alert" className="request-error">
-              {t('Services indisponibles : {names}', {
+            <AlertBanner
+              tone="error"
+              className="my-3"
+              title={t('Services indisponibles : {names}', {
                 names: data.data.serviceErrors.join(', '),
               })}
-            </p>
+            />
           )}
           {data.isPending ? (
-            <p role="status" className="surface-placeholder">
-              {t('Chargement des demandes…')}
-            </p>
+            <div
+              role="status"
+              aria-label={t('Chargement des demandes…')}
+              className="grid gap-4"
+            >
+              <span className="sr-only">{t('Chargement des demandes…')}</span>
+              <Skeleton variant="rect" height={116} count={3} />
+            </div>
           ) : data.isError ? (
-            <div role="alert" className="request-empty">
-              <p>
-                {localizeError(
-                  t,
-                  data.error,
-                  'Impossible de charger les demandes.',
-                )}
-              </p>
-              <button
-                className="glass-control"
-                onClick={() => void data.refetch()}
-              >
-                {t('Réessayer')}
-              </button>
-            </div>
+            <EmptyState
+              role="alert"
+              headingAs="h2"
+              title={localizeError(
+                t,
+                data.error,
+                'Impossible de charger les demandes.',
+              )}
+              action={
+                <Button variant="secondary" onClick={() => void data.refetch()}>
+                  {t('Réessayer')}
+                </Button>
+              }
+            />
           ) : !data.data?.items.length ? (
-            <div className="request-empty">
-              <Clock3 size={32} />
-              <h2>{t('Aucune demande pour le moment.')}</h2>
-              <a href="/app" className="request-link">
-                {t('Rechercher un titre dans le catalogue')}
-              </a>
-            </div>
+            <EmptyState
+              role="status"
+              headingAs="h2"
+              icon={<Clock3 size={32} />}
+              title={t('Aucune demande pour le moment.')}
+              action={
+                <Button asChild variant="link">
+                  <AppLink href="/app">
+                    {t('Rechercher un titre dans le catalogue')}
+                  </AppLink>
+                </Button>
+              }
+            />
           ) : (
             <section
               className="requests-list"
@@ -509,8 +517,9 @@ export function RequestsPage({
                             (rejecting === item.id ? (
                               <>
                                 <span>{t('Refuser cette demande ?')}</span>
-                                <button
-                                  className="glass-control request-reject"
+                                <Button
+                                  variant="destructive"
+                                  size="sm"
                                   disabled={decision.isPending}
                                   onClick={() =>
                                     decision.mutate({
@@ -520,18 +529,20 @@ export function RequestsPage({
                                   }
                                 >
                                   {t('Confirmer le refus')}
-                                </button>
-                                <button
-                                  className="glass-control"
+                                </Button>
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
                                   onClick={() => setRejecting(undefined)}
                                 >
                                   {t('Annuler')}
-                                </button>
+                                </Button>
                               </>
                             ) : (
                               <>
-                                <button
-                                  className="home-primary bg-brand-gradient text-primary-foreground"
+                                <Button
+                                  variant="primary"
+                                  size="sm"
                                   disabled={decision.isPending}
                                   onClick={() =>
                                     decision.mutate({
@@ -540,22 +551,24 @@ export function RequestsPage({
                                     })
                                   }
                                 >
-                                  <Check size={16} />
+                                  <Check size={16} aria-hidden="true" />
                                   {t('Approuver')}
-                                </button>
-                                <button
-                                  className="glass-control request-reject"
+                                </Button>
+                                <Button
+                                  variant="destructive"
+                                  size="sm"
                                   disabled={decision.isPending}
                                   onClick={() => setRejecting(item.id)}
                                 >
-                                  <X size={16} />
+                                  <X size={16} aria-hidden="true" />
                                   {t('Refuser')}
-                                </button>
+                                </Button>
                               </>
                             ))}
                           {item.status === 4 && (
-                            <button
-                              className="glass-control"
+                            <Button
+                              variant="secondary"
+                              size="sm"
                               disabled={decision.isPending}
                               onClick={() =>
                                 decision.mutate({
@@ -564,9 +577,9 @@ export function RequestsPage({
                                 })
                               }
                             >
-                              <RotateCcw size={16} />
+                              <RotateCcw size={16} aria-hidden="true" />
                               {t('Réessayer')}
-                            </button>
+                            </Button>
                           )}
                         </div>
                       )}
@@ -578,27 +591,36 @@ export function RequestsPage({
           )}
           {data.data && data.data.pages > 1 && (
             <nav className="request-pagination" aria-label={t('Pagination')}>
-              <button
-                className="glass-control"
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={page <= 1 || data.isFetching}
                 onClick={() => setPage(page - 1)}
               >
                 {t('Précédent')}
-              </button>
+              </Button>
               <span>
                 {page} / {data.data.pages}
               </span>
-              <button
-                className="glass-control"
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={page >= data.data.pages || data.isFetching}
                 onClick={() => setPage(page + 1)}
               >
                 {t('Suivant')}
-              </button>
+              </Button>
             </nav>
           )}
         </>
       )}
-    </Page>
+    </div>
+  )
+  return embedded ? (
+    content
+  ) : (
+    <MemberPageShell variant="page" account={account} backHref="/app">
+      {content}
+    </MemberPageShell>
   )
 }

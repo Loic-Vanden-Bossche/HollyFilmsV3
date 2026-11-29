@@ -1,5 +1,6 @@
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { Tooltip } from './Tooltip.tsx'
+import { AppLink } from './AppLink.tsx'
 import { useEffect, useId, useRef, useState } from 'react'
 import { AnimatePresence, motion, useIsPresent } from 'motion/react'
 import { duration, ease } from '../motion/tokens.ts'
@@ -10,6 +11,7 @@ import {
   UserRound,
   Clapperboard,
   Bell,
+  LogOut,
 } from 'lucide-react'
 import { ProfileAvatar } from './ProfileAvatar.tsx'
 import './account-menu.css'
@@ -19,11 +21,15 @@ export function AccountMenu({
   unreadNotifications = 0,
   avatarUrl,
   isAdmin = false,
+  onSignOut,
+  signingOut = false,
 }: {
   username: string
   unreadNotifications?: number
   avatarUrl?: string
   isAdmin?: boolean
+  onSignOut?: () => void
+  signingOut?: boolean
 }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
@@ -89,6 +95,9 @@ export function AccountMenu({
             username={username}
             isAdmin={isAdmin}
             unread={unreadNotifications}
+            onClose={() => setOpen(false)}
+            onSignOut={onSignOut}
+            signingOut={signingOut}
           />
         )}
       </AnimatePresence>
@@ -101,11 +110,17 @@ function AccountLinks({
   username,
   isAdmin,
   unread,
+  onClose,
+  onSignOut,
+  signingOut,
 }: {
   id: string
   username: string
   isAdmin: boolean
   unread: number
+  onClose: () => void
+  onSignOut?: () => void
+  signingOut?: boolean
 }) {
   const { t } = useI18n()
   const present = useIsPresent()
@@ -128,21 +143,21 @@ function AccountLinks({
         <strong>{username}</strong>
         <span>{isAdmin ? t('Administrateur') : t('Mon compte')}</span>
       </div>
-      <a href="/profile">
+      <AppLink href="/profile" onNavigate={onClose}>
         <UserRound size={18} aria-hidden="true" />
         <span>{t('Profil')}</span>
-      </a>
+      </AppLink>
       {isAdmin && (
-        <a href="/admin">
+        <AppLink href="/admin" onNavigate={onClose}>
           <ShieldCheck size={18} aria-hidden="true" />
           <span>{t('Administration')}</span>
-        </a>
+        </AppLink>
       )}
-      <a href="/requests">
+      <AppLink href="/requests" onNavigate={onClose}>
         <Clapperboard size={18} aria-hidden="true" />
         <span>{t('Mes demandes')}</span>
-      </a>
-      <a href="/notifications">
+      </AppLink>
+      <AppLink href="/notifications" onNavigate={onClose}>
         <Bell size={18} aria-hidden="true" />
         <span>{t('Notifications')}</span>
         {unread > 0 && (
@@ -153,7 +168,24 @@ function AccountLinks({
             {unread > 99 ? '99+' : unread}
           </span>
         )}
-      </a>
+      </AppLink>
+      {onSignOut && (
+        <>
+          <div className="account-menu-divider" role="separator" />
+          <button
+            type="button"
+            className="account-menu-signout"
+            disabled={signingOut}
+            onClick={() => {
+              onClose()
+              onSignOut()
+            }}
+          >
+            <LogOut size={18} aria-hidden="true" />
+            <span>{signingOut ? t('Déconnexion…') : t('Se déconnecter')}</span>
+          </button>
+        </>
+      )}
     </motion.nav>
   )
 }

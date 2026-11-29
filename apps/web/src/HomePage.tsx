@@ -1,10 +1,16 @@
 import { usePerformanceReducedMotion as useReducedMotion } from './performance/PerformanceProvider.tsx'
 import { useI18n } from './i18n/I18nProvider.tsx'
 import { homeShelfTitle } from './home-shelf-title.ts'
-import { Tooltip } from './ui/Tooltip.tsx'
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { AnimatePresence, useAnimate } from 'motion/react'
-import { Film, LogOut, Pause, Play, RotateCcw, Search } from 'lucide-react'
+import { Film, Pause, Play, RotateCcw, Search } from 'lucide-react'
 import type {
   CollectionItem,
   LibraryFilter,
@@ -12,8 +18,11 @@ import type {
   MediaItem,
 } from '@hollyfilms/shared/library'
 import type { JellyfinSession } from '@hollyfilms/shared/accounts'
-import { Wordmark } from './ui/Wordmark.tsx'
-import { AccountMenu } from './ui/AccountMenu.tsx'
+import { AlertBanner } from './ui/AlertBanner.tsx'
+import { Button } from './ui/Button.tsx'
+import { EmptyState } from './ui/EmptyState.tsx'
+import { MemberPageShell } from './ui/MemberPageShell.tsx'
+import { Skeleton } from './ui/Skeleton.tsx'
 import { HomeMediaShelf } from './ui/HomeMediaShelf.tsx'
 import { HomeExploreRow } from './ui/HomeExploreRow.tsx'
 import { buildHomeShelves, type HomeShelf } from './home-shelves.ts'
@@ -74,6 +83,8 @@ export type HomePageProps = {
   loadingMore?: boolean
   loadMoreError?: boolean
   signingOut?: boolean
+  skipInitialIntro?: boolean
+  onIntroSeen?: () => void
   onFilter: (filter: LibraryFilter, sort?: LibrarySort) => void
   onSearch: (query: string) => void
   onLoadMore: () => void
@@ -118,6 +129,8 @@ export function HomePage({
   loadingMore,
   loadMoreError,
   signingOut,
+  skipInitialIntro = false,
+  onIntroSeen,
   onFilter,
   onSearch,
   onLoadMore,
@@ -128,7 +141,9 @@ export function HomePage({
   const { t } = useI18n()
   const reduced = useReducedMotion()
   const [scope, animate] = useAnimate<HTMLDivElement>()
-  const [opening, setOpening] = useState(filter === 'all' && !reduced)
+  const [opening, setOpening] = useState(
+    !skipInitialIntro && filter === 'all' && !reduced,
+  )
   const [introElapsed, setIntroElapsed] = useState(false)
   const [entranceKey, setEntranceKey] = useState(0)
   const [skipEntrance, setSkipEntrance] = useState(false)
@@ -211,8 +226,11 @@ export function HomePage({
     [finishOpening, onPlay],
   )
 
+  const notifyIntroSeen = useEffectEvent(() => onIntroSeen?.())
+
   useLayoutEffect(() => {
     if (!opening) return
+    notifyIntroSeen()
     if (reduced) {
       // The OS preference can change during the running entrance.
       // oxlint-disable-next-line react/set-state-in-effect
@@ -507,12 +525,13 @@ export function HomePage({
     <MotionEnvironment
       paused={backgroundPaused || !!playbackOpen || !!selected || searchActive}
     >
-      <div
-        ref={scope}
-        className="home-page"
-        data-opening={opening}
-        inert={playbackOpen}
-        onKeyDown={(event) => {
+      <MemberPageShell
+        variant="catalogue"
+        shellRef={scope}
+        shellClassName="home-page"
+        shellOpening={opening}
+        shellInert={playbackOpen}
+        onShellKeyDown={(event) => {
           if (
             event.key === 'Escape' &&
             searchActive &&
@@ -528,353 +547,328 @@ export function HomePage({
               ?.focus({ preventScroll: true })
           }
         }}
+        backdrop={
+          <CatalogueBackdrop
+            paused={
+              backgroundPaused || !!selected || !!playbackOpen || searchActive
+            }
+          />
+        }
+        skipHref="#home-main"
+        skipLabel={t('Aller au catalogue')}
+        headerClassName="home-topbar"
+        headerSearchOpen={searchActive}
+        brandAdornment={
+          <span>
+            <ShinyText>3.0</ShinyText>
+          </span>
+        }
+        onBrandClick={() => changeFilter('all')}
+        nav={
+          <GooeyNav
+            items={[
+              { value: 'all', label: t('Accueil') },
+              { value: 'favorites', label: t('Favoris') },
+              { value: 'movies', label: t('Films') },
+              { value: 'series', label: t('Séries') },
+              { value: 'collections', label: t('Collections') },
+            ]}
+            value={filter}
+            onChange={changeFilter}
+          />
+        }
+        tools={
+          <SearchBar
+            scopeLabel={
+              filter === 'favorites'
+                ? t('Rechercher dans vos favoris')
+                : filter === 'collections'
+                  ? collectionId
+                    ? t('Rechercher dans cette collection')
+                    : t('Rechercher une collection')
+                  : filter === 'movies'
+                    ? t('Rechercher parmi vos films')
+                    : filter === 'series'
+                      ? t('Rechercher parmi vos séries')
+                      : t('Films & séries de votre bibliothèque')
+            }
+            value={search}
+            expanded={searchActive}
+            loading={
+              searchResults?.state === 'loading' && !selected && !playbackOpen
+            }
+            onChange={onSearch}
+            onExpand={() => {
+              finishOpening()
+              setSearchFocused(true)
+            }}
+            onClose={closeSearch}
+          />
+        }
+        account={{
+          username,
+          unreadNotifications,
+          avatarUrl,
+          isAdmin,
+          onSignOut,
+          signingOut,
+        }}
+        mainId="home-main"
+        mainRef={content}
+        mainClassName="home-page-content"
+        afterMain={
+          <>
+            {!playbackOpen && (
+              <AnimatePresence>
+                {selected && (
+                  <MediaDetails
+                    key={selected.id}
+                    item={selected}
+                    session={session}
+                    userId={userId}
+                    onSelect={setSelected}
+                    onFavorite={onFavorite}
+                    onWatched={onWatched}
+                    onPlay={
+                      onPlay
+                        ? (item, resume, queue) => {
+                            if (!onSelectItem) setSelected(null)
+                            onPlay(item, resume, queue)
+                          }
+                        : undefined
+                    }
+                    onClose={() => setSelected(null)}
+                  />
+                )}
+              </AnimatePresence>
+            )}
+            {opening && (
+              <div className="home-intro">
+                <div className="home-intro-frame" aria-hidden="true" />
+                <div className="home-intro-bloom" aria-hidden="true" />
+                <div className="home-aperture" aria-hidden="true" />
+              </div>
+            )}
+          </>
+        }
       >
-        <CatalogueBackdrop
-          paused={
-            backgroundPaused || !!selected || !!playbackOpen || searchActive
+        <LibraryTransition
+          pageKey={`${filter}:${collectionId ?? ''}:${searchActive ? 'search' : 'page'}`}
+          order={
+            pageOrder + (collectionId ? 0.4 : 0) + (searchActive ? 0.1 : 0)
           }
-        />
-        <div className="home-page-content">
-          <a className="home-skip" href="#home-main">
-            {t('Aller au catalogue')}
-          </a>
-          <header className="home-topbar" data-search={searchActive}>
-            <a
-              className="home-brand"
-              href="/app"
-              onClick={(event) => {
-                if (
-                  !event.ctrlKey &&
-                  !event.metaKey &&
-                  !event.shiftKey &&
-                  !event.altKey
-                ) {
-                  event.preventDefault()
-                  changeFilter('all')
-                }
-              }}
-              aria-label={t('HollyFilms, accueil')}
-            >
-              <Wordmark compact />
-              <span>
-                <ShinyText>3.0</ShinyText>
-              </span>
-            </a>
-            <GooeyNav
-              items={[
-                { value: 'all', label: t('Accueil') },
-                { value: 'favorites', label: t('Favoris') },
-                { value: 'movies', label: t('Films') },
-                { value: 'series', label: t('Séries') },
-                { value: 'collections', label: t('Collections') },
-              ]}
-              value={filter}
-              onChange={changeFilter}
-            />
-            <div className="home-tools">
-              <SearchBar
-                scopeLabel={
-                  filter === 'favorites'
-                    ? t('Rechercher dans vos favoris')
-                    : filter === 'collections'
-                      ? collectionId
-                        ? t('Rechercher dans cette collection')
-                        : t('Rechercher une collection')
-                      : filter === 'movies'
-                        ? t('Rechercher parmi vos films')
-                        : filter === 'series'
-                          ? t('Rechercher parmi vos séries')
-                          : t('Films & séries de votre bibliothèque')
-                }
-                value={search}
-                expanded={searchActive}
-                loading={
-                  searchResults?.state === 'loading' &&
-                  !selected &&
-                  !playbackOpen
-                }
-                onChange={onSearch}
-                onExpand={() => {
-                  finishOpening()
-                  setSearchFocused(true)
-                }}
-                onClose={closeSearch}
-              />
-              <AccountMenu
-                username={username}
-                unreadNotifications={unreadNotifications}
-                avatarUrl={avatarUrl}
-                isAdmin={isAdmin}
-              />
-              <Tooltip>
-                <button
-                  type="button"
-                  className="home-icon-button"
-                  aria-label={
-                    signingOut ? t('Déconnexion en cours') : t('Se déconnecter')
-                  }
-                  disabled={signingOut}
-                  onClick={onSignOut}
-                >
-                  <LogOut size={17} />
-                </button>
-              </Tooltip>
-            </div>
-          </header>
-
-          <main id="home-main" ref={content} tabIndex={-1}>
-            <LibraryTransition
-              pageKey={`${filter}:${collectionId ?? ''}:${searchActive ? 'search' : 'page'}`}
-              order={
-                pageOrder + (collectionId ? 0.4 : 0) + (searchActive ? 0.1 : 0)
+        >
+          {filter === 'collections' && !collectionId ? (
+            browseView
+          ) : searchActive ? (
+            <SearchResults
+              query={search}
+              discovery={discovery}
+              results={
+                search.trim()
+                  ? (searchResults ?? {
+                      items,
+                      total,
+                      state,
+                      hasMore,
+                      loadingMore,
+                      loadMoreError,
+                      onLoadMore,
+                      onRetry,
+                    })
+                  : {
+                      items: items.slice(0, 12),
+                      total: Math.min(12, items.length),
+                      state,
+                      onLoadMore,
+                      onRetry,
+                    }
               }
-            >
-              {filter === 'collections' && !collectionId ? (
-                browseView
-              ) : searchActive ? (
-                <SearchResults
-                  query={search}
-                  discovery={discovery}
-                  results={
-                    search.trim()
-                      ? (searchResults ?? {
-                          items,
-                          total,
-                          state,
-                          hasMore,
-                          loadingMore,
-                          loadMoreError,
-                          onLoadMore,
-                          onRetry,
-                        })
-                      : {
-                          items: items.slice(0, 12),
-                          total: Math.min(12, items.length),
-                          state,
-                          onLoadMore,
-                          onRetry,
-                        }
-                  }
-                  paused={!!selected || !!playbackOpen}
+              paused={!!selected || !!playbackOpen}
+              session={session}
+              userId={userId}
+              onSelect={setSelected}
+              onPlay={onPlay ? playItem : undefined}
+              onFavorite={onFavorite}
+              onWatched={onWatched}
+            />
+          ) : browsing ? (
+            browseView
+          ) : (
+            <>
+              {!featured && state === 'loading' ? (
+                <section
+                  className="home-hero home-carousel home-hero-pending"
+                  aria-label={t('Chargement de la sélection à l’affiche')}
+                  aria-busy="true"
+                >
+                  <div className="home-hero-shade" />
+                  <div className="home-hero-copy">
+                    <p className="home-eyebrow">
+                      <span />
+                      {t('À L’AFFICHE')}
+                    </p>
+                    <div className="hero-pending-title" aria-hidden="true" />
+                    <div className="hero-pending-meta" aria-hidden="true" />
+                    <div className="hero-pending-copy" aria-hidden="true" />
+                    <p className="sr-only" role="status">
+                      {t('Chargement de votre sélection…')}
+                    </p>
+                  </div>
+                </section>
+              ) : featured ? (
+                <HomeCarousel
+                  items={items}
                   session={session}
                   userId={userId}
-                  onSelect={setSelected}
+                  active={!selected && !playbackOpen && !backgroundPaused}
+                  reveal
+                  entranceKey={entranceKey}
+                  skipEntrance={skipEntrance}
+                  onSelect={(item) => {
+                    finishOpening()
+                    setSelected(item)
+                  }}
                   onPlay={onPlay ? playItem : undefined}
                   onFavorite={onFavorite}
-                  onWatched={onWatched}
                 />
-              ) : browsing ? (
-                browseView
               ) : (
-                <>
-                  {!featured && state === 'loading' ? (
-                    <section
-                      className="home-hero home-carousel home-hero-pending"
-                      aria-label={t('Chargement de la sélection à l’affiche')}
-                      aria-busy="true"
-                    >
-                      <div className="home-hero-shade" />
-                      <div className="home-hero-copy">
-                        <p className="home-eyebrow">
-                          <span />
-                          {t('À L’AFFICHE')}
-                        </p>
-                        <div
-                          className="hero-pending-title"
-                          aria-hidden="true"
-                        />
-                        <div className="hero-pending-meta" aria-hidden="true" />
-                        <div className="hero-pending-copy" aria-hidden="true" />
-                        <p className="sr-only" role="status">
-                          {t('Chargement de votre sélection…')}
-                        </p>
-                      </div>
-                    </section>
-                  ) : featured ? (
-                    <HomeCarousel
-                      items={items}
-                      session={session}
-                      userId={userId}
-                      active={!selected && !playbackOpen && !backgroundPaused}
-                      reveal
-                      entranceKey={entranceKey}
-                      skipEntrance={skipEntrance}
-                      onSelect={(item) => {
-                        finishOpening()
-                        setSelected(item)
-                      }}
-                      onPlay={onPlay ? playItem : undefined}
-                      onFavorite={onFavorite}
-                    />
-                  ) : (
-                    <section className="home-hero" aria-labelledby="home-title">
-                      <div className="home-hero-media" aria-hidden="true" />
-                      <div className="home-hero-shade" />
-                      <div className="home-hero-copy">
-                        <p className="home-eyebrow">
-                          <span />
-                          {t('VOTRE BIBLIOTHÈQUE')}
-                        </p>
-                        <h1 id="home-title">{t('Votre bibliothèque.')}</h1>
-                        <p className="home-synopsis">
-                          {state === 'loading'
-                            ? t('Chargement de vos films et séries…')
-                            : state === 'error'
-                              ? t(
-                                  'La bibliothèque est momentanément indisponible.',
-                                )
-                              : t(
-                                  'Les titres de vos bibliothèques apparaîtront ici.',
-                                )}
-                        </p>
-                      </div>
-                    </section>
-                  )}
+                <section className="home-hero" aria-labelledby="home-title">
+                  <div className="home-hero-media" aria-hidden="true" />
+                  <div className="home-hero-shade" />
+                  <div className="home-hero-copy">
+                    <p className="home-eyebrow">
+                      <span />
+                      {t('VOTRE BIBLIOTHÈQUE')}
+                    </p>
+                    <h1 id="home-title">{t('Votre bibliothèque.')}</h1>
+                    <p className="home-synopsis">
+                      {state === 'loading'
+                        ? t('Chargement de vos films et séries…')
+                        : state === 'error'
+                          ? t('La bibliothèque est momentanément indisponible.')
+                          : t(
+                              'Les titres de vos bibliothèques apparaîtront ici.',
+                            )}
+                    </p>
+                  </div>
+                </section>
+              )}
 
-                  <div ref={shelves} className="home-content home-shelves">
-                    {resumeItems.length > 0 && (
+              <div ref={shelves} className="home-content home-shelves">
+                {resumeItems.length > 0 && (
+                  <HomeMediaShelf
+                    id="resume"
+                    title={t('En cours de lecture')}
+                    items={resumeItems}
+                    {...tileActions}
+                  />
+                )}
+                {resumeError && (
+                  <AlertBanner
+                    tone="warning"
+                    className="my-6"
+                    title={t('La reprise de lecture est indisponible.')}
+                    action={
+                      <Button variant="secondary" size="sm" onClick={onRetry}>
+                        {t('Réessayer')}
+                      </Button>
+                    }
+                  />
+                )}
+                {state === 'loading' ? (
+                  <div
+                    className="home-loading"
+                    role="status"
+                    data-shelf-format="poster"
+                  >
+                    <span>{t('Chargement du catalogue…')}</span>
+                    <div
+                      className="home-shelf-track home-shelf-skeletons"
+                      aria-hidden="true"
+                    >
+                      {Array.from({ length: 6 }, (_, i) => (
+                        <Skeleton key={i} variant="poster" />
+                      ))}
+                    </div>
+                  </div>
+                ) : state === 'error' ? (
+                  <EmptyState
+                    role="alert"
+                    headingAs="h3"
+                    icon={<Film size={30} />}
+                    title={t('Impossible de charger le catalogue.')}
+                    description={t('Réessayez dans un instant.')}
+                    action={
+                      <Button variant="primary" onClick={onRetry}>
+                        {t('Réessayer')}
+                        <RotateCcw size={16} aria-hidden="true" />
+                      </Button>
+                    }
+                  />
+                ) : items.length === 0 ? (
+                  <EmptyState
+                    role="status"
+                    headingAs="h3"
+                    icon={<Search size={30} />}
+                    title={t('La bibliothèque est encore vide.')}
+                    description={t(
+                      'Les films et séries accessibles à votre compte apparaîtront ici.',
+                    )}
+                  />
+                ) : (
+                  <>
+                    {selections
+                      .filter(({ id }) => id === 'recent' || id === 'acclaimed')
+                      .map(renderShelf)}
+                    {loadingRatings && !ratedMovies && (
                       <HomeMediaShelf
-                        id="resume"
-                        title={t('En cours de lecture')}
-                        items={resumeItems}
+                        id="acclaimed"
+                        title={t('Les films les mieux notés')}
+                        browse="movies"
+                        items={[]}
+                        loading
                         {...tileActions}
                       />
                     )}
-                    {resumeError && (
-                      <div className="home-inline-error" role="status">
-                        {t('La reprise de lecture est indisponible.')}
-                        <button type="button" onClick={onRetry}>
-                          {t('Réessayer')}
-                        </button>
-                      </div>
-                    )}
-                    {state === 'loading' ? (
-                      <div
-                        className="home-loading"
-                        role="status"
-                        data-shelf-format="poster"
-                      >
-                        <span>{t('Chargement du catalogue…')}</span>
-                        <div
-                          className="home-shelf-track home-shelf-skeletons"
-                          aria-hidden="true"
-                        >
-                          {Array.from({ length: 6 }, (_, i) => (
-                            <div key={i} className="home-skeleton" />
-                          ))}
-                        </div>
-                      </div>
-                    ) : state === 'error' ? (
-                      <div className="home-empty" role="alert">
-                        <Film size={30} />
-                        <h3>{t('Impossible de charger le catalogue.')}</h3>
-                        <p>{t('Réessayez dans un instant.')}</p>
-                        <button
-                          type="button"
-                          className="home-primary"
-                          onClick={onRetry}
-                        >
-                          {t('Réessayer')}
-                          <RotateCcw size={16} />
-                        </button>
-                      </div>
-                    ) : items.length === 0 ? (
-                      <div className="home-empty" role="status">
-                        <Search size={30} />
-                        <h3>{t('La bibliothèque est encore vide.')}</h3>
-                        <p>
-                          {t(
-                            'Les films et séries accessibles à votre compte apparaîtront ici.',
-                          )}
-                        </p>
-                      </div>
-                    ) : (
-                      <>
-                        {selections
-                          .filter(
-                            ({ id }) => id === 'recent' || id === 'acclaimed',
-                          )
-                          .map(renderShelf)}
-                        {loadingRatings && !ratedMovies && (
-                          <HomeMediaShelf
-                            id="acclaimed"
-                            title={t('Les films les mieux notés')}
-                            browse="movies"
-                            items={[]}
-                            loading
-                            {...tileActions}
-                          />
-                        )}
-                        <HomeExploreRow shelves={themes} />
-                        {themes.map(renderShelf)}
-                      </>
-                    )}
-                    <footer className="home-footer">
-                      <span>
-                        HOLLYFILMS <strong>3.0</strong>
-                      </span>
-                      <span>{t('Votre bibliothèque. Votre rythme.')}</span>
-                      {!reduced && (
-                        <button
-                          type="button"
-                          aria-pressed={backgroundPaused}
-                          onClick={() => setBackgroundPaused((value) => !value)}
-                        >
-                          {backgroundPaused ? (
-                            <Play size={13} />
-                          ) : (
-                            <Pause size={13} />
-                          )}
-                          {backgroundPaused
-                            ? t('Animer le fond')
-                            : t('Mettre le fond en pause')}
-                        </button>
+                    <HomeExploreRow shelves={themes} />
+                    {themes.map(renderShelf)}
+                  </>
+                )}
+                <footer className="home-footer">
+                  <span>
+                    HOLLYFILMS <strong>3.0</strong>
+                  </span>
+                  <span>{t('Votre bibliothèque. Votre rythme.')}</span>
+                  {!reduced && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-pressed={backgroundPaused}
+                      onClick={() => setBackgroundPaused((value) => !value)}
+                    >
+                      {backgroundPaused ? (
+                        <Play size={13} aria-hidden="true" />
+                      ) : (
+                        <Pause size={13} aria-hidden="true" />
                       )}
-                      {!reduced && (
-                        <button type="button" onClick={replayOpening}>
-                          <RotateCcw size={13} />
-                          {t('Revoir l’ouverture')}
-                        </button>
-                      )}
-                    </footer>
-                  </div>
-                </>
-              )}
-            </LibraryTransition>
-          </main>
-          {!playbackOpen && (
-            <AnimatePresence>
-              {selected && (
-                <MediaDetails
-                  key={selected.id}
-                  item={selected}
-                  session={session}
-                  userId={userId}
-                  onSelect={setSelected}
-                  onFavorite={onFavorite}
-                  onWatched={onWatched}
-                  onPlay={
-                    onPlay
-                      ? (item, resume, queue) => {
-                          if (!onSelectItem) setSelected(null)
-                          onPlay(item, resume, queue)
-                        }
-                      : undefined
-                  }
-                  onClose={() => setSelected(null)}
-                />
-              )}
-            </AnimatePresence>
+                      {backgroundPaused
+                        ? t('Animer le fond')
+                        : t('Mettre le fond en pause')}
+                    </Button>
+                  )}
+                  {!reduced && (
+                    <Button variant="ghost" size="sm" onClick={replayOpening}>
+                      <RotateCcw size={13} aria-hidden="true" />
+                      {t('Revoir l’ouverture')}
+                    </Button>
+                  )}
+                </footer>
+              </div>
+            </>
           )}
-        </div>
-        {opening && (
-          <div className="home-intro">
-            <div className="home-intro-frame" aria-hidden="true" />
-            <div className="home-intro-bloom" aria-hidden="true" />
-            <div className="home-aperture" aria-hidden="true" />
-          </div>
-        )}
-      </div>
+        </LibraryTransition>
+      </MemberPageShell>
     </MotionEnvironment>
   )
 }

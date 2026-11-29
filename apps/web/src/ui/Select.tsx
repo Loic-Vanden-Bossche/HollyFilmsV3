@@ -1,6 +1,7 @@
 import {
   Children,
   isValidElement,
+  useEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -58,6 +59,25 @@ export function Select({
   const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [container, setContainer] = useState<HTMLElement | undefined>()
+  useEffect(() => {
+    if (!open) return
+    const closeIfInert = () => {
+      if (trigger.current?.closest('[inert], [aria-hidden="true"]'))
+        setOpen(false)
+    }
+    closeIfInert()
+    const observer = new MutationObserver(closeIfInert)
+    const surface = trigger.current?.closest(
+      '.player-viewport, .media-dialog, .home-page, .member-shell',
+    )
+    if (surface)
+      observer.observe(surface, {
+        attributes: true,
+        subtree: true,
+        attributeFilter: ['inert', 'aria-hidden'],
+      })
+    return () => observer.disconnect()
+  }, [open])
   const options = Children.toArray(children).flatMap((child) => {
     if (
       !isValidElement<ComponentProps<'option'>>(child) ||
@@ -167,7 +187,8 @@ export function Select({
     modal: false,
     open,
     onOpenChange: (next: boolean) => {
-      if (next)
+      if (next) {
+        if (trigger.current?.closest('[inert], [aria-hidden="true"]')) return
         setContainer(
           (trigger.current?.closest('dialog') ??
             document.fullscreenElement ??
@@ -176,6 +197,7 @@ export function Select({
             ) ??
             document.body) as HTMLElement,
         )
+      }
       setOpen(next)
     },
   }

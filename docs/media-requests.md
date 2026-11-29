@@ -10,6 +10,14 @@ Seerr doit être relié au **même serveur Jellyfin** que HollyFilms. Un service
 
 En production, utiliser l’objet Terraform sensible `seerr = { url = "https://seerr.chbrx.com", api_key = "…" }`. Ces valeurs vont au Secret API, jamais au conteneur web. Le déploiement habituel reste explicite ; préparer ces variables ne publie pas les modifications.
 
+### Priorité audio des films sur CHBRX
+
+Pour les nouvelles demandes de films, Seerr utilise le profil Radarr `HollyFilms 1080p - French + VO priority`. Parmi les versions 1080p admissibles, Radarr préfère une piste française avec la version originale, puis la version originale seule, puis le français seul.
+
+Les trois priorités audio valent respectivement 1 500, 1 000 et 500 points. Le seuil de 300 permet d’écarter les versions hors profil. La cible d’amélioration à 1 399 permet à Radarr de remplacer une version de repli lorsqu’une version bilingue admissible est trouvée.
+
+Avant le téléchargement, Radarr déduit les langues du nom de la version et des métadonnées de l’indexeur. Le profil classe un titre portant à la fois `MULTI` et `TRUEFRENCH` dans la priorité VF + VO, même si l’indexeur ne détaille pas les pistes. Ce format attribue les 1 500 points audio une seule fois. Les pistes affichées par Jellyfin après l’import permettent de contrôler le fichier réel.
+
 ## Identités et autorisations
 
 Chaque requête vérifie la session utilisateur auprès de Jellyfin. L’identité Seerr est retrouvée par **l’identifiant Jellyfin**, jamais par le nom ou l’adresse email. Au premier envoi explicite, seul ce compte est importé s’il n’existe pas ; consulter une liste ou une recherche ne crée aucun compte.

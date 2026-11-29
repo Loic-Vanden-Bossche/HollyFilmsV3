@@ -154,8 +154,8 @@
 .gallery-caption span {
   display: block;
   margin-bottom: 5px;
-  color: #a4b6cb;
-  font-size: clamp(8px, 0.65vw, 11px);
+  color: var(--hf-text-muted);
+  font-size: clamp(10px, 0.7vw, 11px);
   letter-spacing: 0.05em;
 }
 .gallery-caption strong {

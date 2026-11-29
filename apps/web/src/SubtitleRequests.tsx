@@ -9,6 +9,10 @@ import type {
 } from '@hollyfilms/shared/subtitles'
 import { Captions, RotateCcw, ArrowUpRight } from 'lucide-react'
 import { getSubtitleRequests, rejectSubtitleRequest } from './subtitles-api.ts'
+import { AlertBanner } from './ui/AlertBanner.tsx'
+import { AppLink } from './ui/AppLink.tsx'
+import { Button } from './ui/Button.tsx'
+import { EmptyState } from './ui/EmptyState.tsx'
 import { SubtitlePanel } from './ui/SubtitlePanel.tsx'
 import { subtitleStatuses } from './subtitle-status.ts'
 import { Select } from './ui/Select.tsx'
@@ -139,8 +143,9 @@ export function SubtitleRequests({
             ))}
           </Select>
         </label>
-        <button
-          className="glass-control subtitle-action"
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={data.isFetching}
           onClick={() => void data.refetch()}
         >
@@ -158,7 +163,7 @@ export function SubtitleRequests({
             <RotateCcw size={15} />
           </motion.span>
           {t('Actualiser')}
-        </button>
+        </Button>
       </div>
       {data.isError && data.data && (
         <SubtitleFeedback
@@ -182,29 +187,32 @@ export function SubtitleRequests({
               'Impossible de charger les demandes.',
             )}
           />
-          <button
-            className="glass-control subtitle-action"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => void data.refetch()}
           >
             {t('Réessayer')}
-          </button>
+          </Button>
         </div>
       ) : !data.data.items.length ? (
-        <div className="request-empty">
-          <span className="subtitle-empty-symbol">
-            <Captions size={32} />
-          </span>
-          <h2>{t('Aucune demande de sous-titres pour le moment.')}</h2>
-          <p>
-            {t(
-              'Ouvrez un film ou les sous-titres du lecteur pour demander une langue.',
-            )}
-          </p>
-          <a className="request-link" href="/app">
-            {t('Retour au catalogue')}
-            <ArrowUpRight size={15} />
-          </a>
-        </div>
+        <EmptyState
+          role="status"
+          headingAs="h2"
+          icon={<Captions size={32} />}
+          title={t('Aucune demande de sous-titres pour le moment.')}
+          description={t(
+            'Ouvrez un film ou les sous-titres du lecteur pour demander une langue.',
+          )}
+          action={
+            <Button asChild variant="link" className="request-link">
+              <AppLink href="/app">
+                {t('Retour au catalogue')}
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </AppLink>
+            </Button>
+          }
+        />
       ) : (
         <div className="requests-list">
           <AnimatePresence initial={false} mode="popLayout">
@@ -247,25 +255,33 @@ export function SubtitleRequests({
                       : ''}
                   </p>
                   {row.lastError && (
-                    <p role="alert" className="request-error">
-                      {t(
+                    <AlertBanner
+                      tone="error"
+                      title={t(
                         apiMessage(row.lastError) ??
                           'Impossible de traiter les sous-titres.',
                       )}
-                    </p>
+                    />
                   )}
                   <div className="request-actions">
-                    <a
+                    <Button
+                      asChild
+                      variant="link"
+                      size="sm"
                       className="request-link"
-                      href={`/app?media=${encodeURIComponent(row.itemId)}`}
                     >
-                      {t('Voir la fiche')}
-                    </a>
+                      <AppLink
+                        href={`/app?media=${encodeURIComponent(row.itemId)}`}
+                      >
+                        {t('Voir la fiche')}
+                      </AppLink>
+                    </Button>
                     {administrator &&
                       ['PENDING', 'FAILED'].includes(row.status) && (
                         <>
-                          <button
-                            className="glass-control"
+                          <Button
+                            variant="secondary"
+                            size="sm"
                             aria-expanded={reviewing === row.id}
                             aria-controls={'subtitle-review-' + row.id}
                             onClick={() =>
@@ -277,9 +293,10 @@ export function SubtitleRequests({
                             {reviewing === row.id
                               ? t('Fermer')
                               : t('Rechercher et approuver')}
-                          </button>
-                          <button
-                            className="glass-control request-reject"
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            size="sm"
                             disabled={reject.isPending}
                             onClick={() => {
                               reject.reset()
@@ -287,7 +304,7 @@ export function SubtitleRequests({
                             }}
                           >
                             {t('Refuser')}
-                          </button>
+                          </Button>
                         </>
                       )}
                   </div>
@@ -344,23 +361,25 @@ export function SubtitleRequests({
       </AnimatePresence>
       {data.data && data.data.pages > 1 && (
         <nav className="request-pagination" aria-label={t('Pagination')}>
-          <button
-            className="glass-control"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={page <= 1 || data.isFetching}
             onClick={() => setPage(page - 1)}
           >
             {t('Précédent')}
-          </button>
+          </Button>
           <span>
             {page} / {data.data.pages}
           </span>
-          <button
-            className="glass-control"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={page >= data.data.pages || data.isFetching}
             onClick={() => setPage(page + 1)}
           >
             {t('Suivant')}
-          </button>
+          </Button>
         </nav>
       )}
     </section>

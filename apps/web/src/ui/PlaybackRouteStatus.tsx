@@ -26,7 +26,7 @@ export function PlaybackRouteStatus({
   }
   return (
     <main
-      className="playback-route-status fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-background px-stage text-center text-foreground"
+      className="playback-route-status fixed inset-0 z-player flex flex-col items-center justify-center gap-5 bg-background px-stage text-center text-foreground"
       aria-label={t('Préparation de la lecture')}
     >
       <PlayerProjectionSurface cancelled={!!failure} />

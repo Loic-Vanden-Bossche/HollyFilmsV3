@@ -18,7 +18,7 @@
   aspect-ratio: 2 / 3;
   overflow: hidden;
   border: 0;
-  border-radius: 0.65rem;
+  border-radius: var(--hf-radius-card);
   padding: 0;
   cursor: pointer;
 }
@@ -46,7 +46,7 @@
   --preview-progress: 0;
   position: fixed;
   inset: auto;
-  z-index: 40;
+  z-index: var(--hf-z-preview);
   margin: 0;
   border: 0;
   padding: 0;
@@ -63,7 +63,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: 0.8rem;
+  border-radius: var(--hf-radius-card);
   transform-origin: 0 0;
   transform: var(--preview-shadow-transform, none);
   opacity: var(--preview-progress);
@@ -78,7 +78,7 @@
   max-height: var(--preview-max-height, calc(100dvh - 16px));
   overflow: auto;
   scrollbar-width: thin;
-  border-radius: 0.8rem;
+  border-radius: var(--hf-radius-card);
 }
 .artwork-preview-panel .artwork-preview-hero {
   position: relative;

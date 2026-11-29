@@ -22,7 +22,10 @@ import {
   remapSubtitleIndex,
   subtitleRevision,
 } from './playback/subtitle-tracks.ts'
+import { Button } from './ui/Button.tsx'
 import { Select } from './ui/Select.tsx'
+import { Switch } from './ui/Switch.tsx'
+import { TextInput } from './ui/TextInput.tsx'
 import {
   PlayerSettingsPanel,
   type PlayerMenu,
@@ -33,6 +36,7 @@ import {
   useEffect,
   useEffectEvent,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -75,6 +79,7 @@ import {
   readPlaybackPreferences,
   savePlaybackPreferences,
 } from './playback/preferences.ts'
+import { registerPlaybackGuard } from './use-app-route.ts'
 
 const segmentLabels: Partial<Record<string, Message>> = {
   Intro: 'Passer l’introduction',
@@ -153,7 +158,7 @@ export function PlaybackPlayer({
   session: JellyfinSession
   userId: string
   resume: boolean
-  onClose: () => void
+  onClose: (options?: { skipNavigate?: boolean }) => void
   initialOptions?: StreamOptions
   initialQueue?: PlaybackTarget[]
   queuedNext?: PlaybackTarget[]
@@ -203,6 +208,51 @@ export function PlaybackPlayer({
   } = player
   const devices = usePlaybackDevices(api)
   const closing = useRef(false)
+  const [leavePrompt, setLeavePrompt] = useState(false)
+  const leaveDialogRef = useRef<HTMLDialogElement>(null)
+  const leaveTitleId = useId()
+  const leaveDescId = useId()
+  const leaveResolveRef = useRef<((allow: boolean) => void) | null>(null)
+  const leaveTriggerRef = useRef<HTMLElement | null>(null)
+  const confirmLeavePlayback = useEffectEvent(
+    () =>
+      new Promise<boolean>((resolve) => {
+        if (closing.current) {
+          resolve(true)
+          return
+        }
+        leaveResolveRef.current?.(false)
+        leaveResolveRef.current = resolve
+        leaveTriggerRef.current =
+          document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null
+        setLeavePrompt(true)
+      }),
+  )
+  useEffect(() => {
+    const playId = player.requestedTarget.id
+    const unregister = registerPlaybackGuard({
+      playId,
+      confirmLeave: () => confirmLeavePlayback(),
+    })
+    return () => {
+      unregister()
+      if (leaveResolveRef.current) {
+        const resolve = leaveResolveRef.current
+        leaveResolveRef.current = null
+        resolve(false)
+      }
+    }
+  }, [player.requestedTarget.id])
+  useLayoutEffect(() => {
+    const modal = leaveDialogRef.current
+    if (!leavePrompt || !modal) return
+    if (!modal.open) modal.showModal()
+    return () => {
+      if (modal.open) modal.close()
+    }
+  }, [leavePrompt])
   const media = devices.destination ? devices.status : localMedia
   const state = devices.destination ? 'playing' : localState
   const wait = devices.destination ? null : player.wait
@@ -748,7 +798,7 @@ export function PlaybackPlayer({
     // oxlint-disable-next-line react/exhaustive-deps
   }, [player.ended])
 
-  function close() {
+  function close(options?: { skipNavigate?: boolean }) {
     if (closing.current) return
     closing.current = true
     if (document.pictureInPictureElement)
@@ -761,7 +811,7 @@ export function PlaybackPlayer({
       devices.disconnect(),
       player.close(),
     ])
-    onClose()
+    onClose(options)
     void cleanup.then(() => {
       void queryClient.invalidateQueries({ queryKey: ['library'] })
       void queryClient.invalidateQueries({ queryKey: ['library-resume'] })
@@ -1088,589 +1138,574 @@ export function PlaybackPlayer({
       ? toMediaItem(details.data)
       : item
 
+  const stayInPlayback = () => {
+    if (leaveDialogRef.current?.open) leaveDialogRef.current.close()
+    setLeavePrompt(false)
+    const resolve = leaveResolveRef.current
+    leaveResolveRef.current = null
+    resolve?.(false)
+    const trigger = leaveTriggerRef.current
+    leaveTriggerRef.current = null
+    if (trigger?.isConnected) trigger.focus({ preventScroll: true })
+  }
+  const confirmLeaveAndStop = () => {
+    if (leaveDialogRef.current?.open) leaveDialogRef.current.close()
+    setLeavePrompt(false)
+    const resolve = leaveResolveRef.current
+    leaveResolveRef.current = null
+    leaveTriggerRef.current = null
+    close({ skipNavigate: true })
+    resolve?.(true)
+  }
+
   return (
-    <PlayerShell
-      title={target?.title ?? item.title}
-      continueOpening={continueOpening}
-      state={state}
-      problem={player.problem}
-      interrupted={player.hasFrame}
-      showHeading={!statusVisible || showControls || waitStage > 0}
-      onKeyDown={handleShortcut}
-      onInteraction={(intent) => {
-        if (intent === 'keyboard') keyboardNavigation.current = true
-        if (intent === 'pointer') keyboardNavigation.current = false
-        revealControls()
-      }}
-      onBackHover={holdControls}
-      onClose={() => void close()}
-      onRetry={player.retry}
-      alternativeRecovery={
-        lowerBitrate ? (
-          <button
-            type="button"
-            className="glass-control player-recovery-option"
-            onClick={() => player.recoverAtBitrate(lowerBitrate)}
-          >
-            {t('Réduire la qualité · {rate} Mbit/s', {
-              rate: lowerBitrate / 1_000_000,
-            })}
-          </button>
-        ) : undefined
-      }
-      loading={
-        <PlayerLoading
-          wait={wait}
-          bufferedAhead={playback ? localMedia.bufferedAhead : undefined}
-          method={playback?.stream.method}
-          onRetry={player.retry}
-          lowerBitrate={lowerBitrate}
-          onLowerQuality={
-            lowerBitrate
-              ? () => player.recoverAtBitrate(lowerBitrate)
-              : undefined
-          }
-          onRestoreFocus={() =>
-            videoRef.current?.focus({ preventScroll: true })
-          }
-        />
-      }
-      actions={
-        <PlayerSessionActions
-          casting={Boolean(devices.destination)}
-          syncing={Boolean(sync.group)}
-          disabled={!statusVisible}
-          onCast={(trigger) => {
-            setEditor(undefined)
-            openMenu('devices', trigger)
-            void devices.list()
-          }}
-          onSync={(trigger) => {
-            setEditor(undefined)
-            openMenu('sync', trigger)
-            void sync.list()
-          }}
-        />
-      }
-    >
-      <AnimatePresence>
-        {offsetOpen && (
-          <SubtitleOffset
-            key={editor.opening}
-            value={editor.draft}
-            initial={editor.initial}
-            service={services[editor.slot]}
-            cues={captions.getCues[editor.slot]?.()}
-            trackLabel={
-              (editor.slot === 'primary' ? primaryTrack : secondaryTrack)
-                ?.DisplayTitle ?? t('Sous-titres')
+    <>
+      <PlayerShell
+        title={target?.title ?? item.title}
+        continueOpening={continueOpening}
+        state={state}
+        problem={player.problem}
+        interrupted={player.hasFrame}
+        showHeading={!statusVisible || showControls || waitStage > 0}
+        onKeyDown={handleShortcut}
+        onInteraction={(intent) => {
+          if (intent === 'keyboard') keyboardNavigation.current = true
+          if (intent === 'pointer') keyboardNavigation.current = false
+          revealControls()
+        }}
+        onBackHover={holdControls}
+        onClose={() => void close()}
+        onRetry={player.retry}
+        alternativeRecovery={
+          lowerBitrate ? (
+            <button
+              type="button"
+              className="glass-control player-recovery-option"
+              onClick={() => player.recoverAtBitrate(lowerBitrate)}
+            >
+              {t('Réduire la qualité · {rate} Mbit/s', {
+                rate: lowerBitrate / 1_000_000,
+              })}
+            </button>
+          ) : undefined
+        }
+        loading={
+          <PlayerLoading
+            wait={wait}
+            bufferedAhead={playback ? localMedia.bufferedAhead : undefined}
+            method={playback?.stream.method}
+            onRetry={player.retry}
+            lowerBitrate={lowerBitrate}
+            onLowerQuality={
+              lowerBitrate
+                ? () => player.recoverAtBitrate(lowerBitrate)
+                : undefined
             }
-            video={videoRef.current}
-            origin={playback?.stream.offset ?? 0}
-            canReplay={caps[editor.slot].replay}
-            onChange={(draft) =>
-              setEditor((current) =>
-                current?.opening === editor.opening
-                  ? { ...current, draft }
-                  : current,
-              )
+            onRestoreFocus={() =>
+              videoRef.current?.focus({ preventScroll: true })
             }
-            onTracks={() => {
-              closeOffset()
-              setMenu('subtitles')
-            }}
-            onClose={closeOffset}
           />
-        )}
-      </AnimatePresence>
-      <div
-        ref={stageRef}
-        className="player-stage"
-        data-response={controlResponse}
-        style={
-          {
-            '--primary-bitmap-tint': subtitleStyles.primary.customized
-              ? `url(#${filterId}primary)`
-              : 'none',
-            '--secondary-bitmap-tint': subtitleStyles.secondary.customized
-              ? `url(#${filterId}secondary)`
-              : 'none',
-          } as CSSProperties
+        }
+        actions={
+          <PlayerSessionActions
+            casting={Boolean(devices.destination)}
+            syncing={Boolean(sync.group)}
+            disabled={!statusVisible}
+            onCast={(trigger) => {
+              setEditor(undefined)
+              openMenu('devices', trigger)
+              void devices.list()
+            }}
+            onSync={(trigger) => {
+              setEditor(undefined)
+              openMenu('sync', trigger)
+              void sync.list()
+            }}
+          />
         }
       >
-        {(['primary', 'secondary'] as const).map((slot) => {
-          const track = slot === 'primary' ? primaryTrack : secondaryTrack
-          const { color, customized } = subtitleStyles[slot]
-          if (!customized || !/pgs|dvd|vobsub/i.test(track?.Codec ?? ''))
-            return null
-          const channels = [1, 3, 5].map(
-            (start) => parseInt(color.slice(start, start + 2), 16) / 255,
-          )
-          return (
-            <svg
-              key={slot}
-              width="0"
-              height="0"
-              aria-hidden="true"
-              style={{ position: 'absolute' }}
-            >
-              <filter id={filterId + slot} colorInterpolationFilters="sRGB">
-                <feColorMatrix type="saturate" values="0" />
-                <feComponentTransfer>
-                  <feFuncR type="linear" slope={channels[0]} />
-                  <feFuncG type="linear" slope={channels[1]} />
-                  <feFuncB type="linear" slope={channels[2]} />
-                </feComponentTransfer>
-              </filter>
-            </svg>
-          )
-        })}
-        <video
-          ref={videoRef}
-          className="player-video"
-          playsInline
-          preload="auto"
-          tabIndex={0}
-          aria-label={t('Lecture de {title}', {
-            title: target?.title ?? item.title,
-          })}
-          style={{ objectFit: fit }}
-          onClick={
-            statusVisible
-              ? () => {
-                  toggle()
-                  cueControl('transport')
-                  revealControls()
-                }
-              : undefined
-          }
-          onDoubleClick={fullscreenToggle}
-        />
-        <PlayerArtwork
-          source={
-            artworkItem?.backdrop ??
-            artworkItem?.poster ??
-            item.backdrop ??
-            item.poster
-          }
-          session={session}
-          visible={!devices.destination && (!player.hasFrame || audioOnly)}
-          remote={!!devices.destination}
-        />
-        <PlayerCaptions
-          layout={
-            splitCaptions
-              ? 'split'
-              : primaryTrack && secondaryTrack
-                ? 'paired'
-                : 'single'
-          }
-          primary={captions.primary}
-          secondary={captions.secondary}
-          primaryLanguage={primaryTrack?.Language ?? undefined}
-          secondaryLanguage={secondaryTrack?.Language ?? undefined}
-          styles={subtitleStyles}
-        />
-        {state === 'ready' && media.paused && (
-          <Tooltip>
-            <motion.button
-              type="button"
-              className="player-big-play"
-              aria-label={t('Démarrer la lecture')}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: reduced ? 0 : 0.2 }}
-              onClick={toggle}
-            >
-              <Play fill="currentColor" />
-            </motion.button>
-          </Tooltip>
-        )}
-        {devices.destination && (
-          <div className="player-remote-status">
-            <p>
-              {t('Diffusion sur {device}', {
-                device: devices.destination.label,
-              })}
-            </p>
-          </div>
-        )}
-        <AnimatePresence initial={false}>
-          {continueNext ? (
-            <SegmentPrompt
-              key="continue"
-              label={t('Toujours là ? Continuer')}
-              activate={() => {
-                watched.current = 0
-                open(continueNext)
+        <AnimatePresence>
+          {offsetOpen && (
+            <SubtitleOffset
+              key={editor.opening}
+              value={editor.draft}
+              initial={editor.initial}
+              service={services[editor.slot]}
+              cues={captions.getCues[editor.slot]?.()}
+              trackLabel={
+                (editor.slot === 'primary' ? primaryTrack : secondaryTrack)
+                  ?.DisplayTitle ?? t('Sous-titres')
+              }
+              video={videoRef.current}
+              origin={playback?.stream.offset ?? 0}
+              canReplay={caps[editor.slot].replay}
+              onChange={(draft) =>
+                setEditor((current) =>
+                  current?.opening === editor.opening
+                    ? { ...current, draft }
+                    : current,
+                )
+              }
+              onTracks={() => {
+                closeOffset()
+                setMenu('subtitles')
               }}
+              onClose={closeOffset}
             />
-          ) : statusVisible && player.ended && !autoNext && next ? (
-            <SegmentPrompt
-              key="next"
-              label={t('Lire l’épisode suivant')}
-              activate={() => open(next)}
-            />
-          ) : statusVisible && activeSegment?.Type ? (
-            <SegmentPrompt
-              key={activeSegment.Type}
-              label={t(segmentLabels[activeSegment.Type]!)}
-              activate={() =>
-                seek((activeSegment.EndTicks ?? 0) / ticksPerSecond)
-              }
-            />
-          ) : null}
+          )}
         </AnimatePresence>
-        {statusVisible && (
-          <motion.div
-            initial={{ opacity: 0.6, y: reduced ? 0 : 10 }}
-            animate={{
-              opacity: showControls ? 1 : 0,
-              y: reduced || showControls ? 0 : 14,
-            }}
-            transition={{
-              duration: reduced
-                ? 0
-                : showControls
-                  ? duration.micro
-                  : duration.panel,
-              ease: ease.out,
-            }}
-            className="player-controls-layer"
-            onPointerEnter={() => holdControls(true)}
-            onPointerLeave={() => holdControls(false)}
-            data-visible={showControls}
-            inert={!showControls}
-          >
-            <PlaybackControls
-              visible={showControls}
-              media={media}
-              seekPosition={seekPosition}
-              fullscreen={fullscreen}
-              pip={pip}
-              hasPrevious={Boolean(previous)}
-              hasNext={Boolean(next)}
-              subtitles={Boolean(primaryTrack)}
-              openPanel={
-                menu === 'subtitles'
-                  ? 'subtitles'
-                  : menu && menu !== 'devices' && menu !== 'sync'
-                    ? 'settings'
-                    : undefined
-              }
-              onToggle={toggle}
-              onSeek={seek}
-              onVolume={volume}
-              onMute={mute}
-              onPrevious={() => step(-1)}
-              onNext={() => step(1)}
-              onFullscreen={fullscreenToggle}
-              onPip={
-                !devices.destination &&
-                document.pictureInPictureEnabled &&
-                video?.requestPictureInPicture
-                  ? () => {
-                      if (document.pictureInPictureElement)
-                        void document.exitPictureInPicture().catch(() => {})
-                      else void video.requestPictureInPicture().catch(() => {})
-                    }
-                  : undefined
-              }
-              onSubtitles={
-                !devices.destination
-                  ? (trigger) => toggleMenu('subtitles', trigger)
-                  : undefined
-              }
-              onSettings={(trigger) => toggleMenu('settings', trigger)}
-              onPreview={trickplay}
-              loadPreview={api.previewImage}
-              markers={chapterMarkers}
-            />
-          </motion.div>
-        )}
-        <AnimatePresence initial={false}>
-          {menu && statusVisible && (
-            <PlayerSettingsPanel
-              menu={menu}
-              anchor={currentMenuTrigger()}
-              onClose={closeMenu}
+        <div
+          ref={stageRef}
+          className="player-stage"
+          data-response={controlResponse}
+          style={
+            {
+              '--primary-bitmap-tint': subtitleStyles.primary.customized
+                ? `url(#${filterId}primary)`
+                : 'none',
+              '--secondary-bitmap-tint': subtitleStyles.secondary.customized
+                ? `url(#${filterId}secondary)`
+                : 'none',
+            } as CSSProperties
+          }
+        >
+          {(['primary', 'secondary'] as const).map((slot) => {
+            const track = slot === 'primary' ? primaryTrack : secondaryTrack
+            const { color, customized } = subtitleStyles[slot]
+            if (!customized || !/pgs|dvd|vobsub/i.test(track?.Codec ?? ''))
+              return null
+            const channels = [1, 3, 5].map(
+              (start) => parseInt(color.slice(start, start + 2), 16) / 255,
+            )
+            return (
+              <svg
+                key={slot}
+                width="0"
+                height="0"
+                aria-hidden="true"
+                style={{ position: 'absolute' }}
+              >
+                <filter id={filterId + slot} colorInterpolationFilters="sRGB">
+                  <feColorMatrix type="saturate" values="0" />
+                  <feComponentTransfer>
+                    <feFuncR type="linear" slope={channels[0]} />
+                    <feFuncG type="linear" slope={channels[1]} />
+                    <feFuncB type="linear" slope={channels[2]} />
+                  </feComponentTransfer>
+                </filter>
+              </svg>
+            )
+          })}
+          <video
+            ref={videoRef}
+            className="player-video"
+            playsInline
+            preload="auto"
+            tabIndex={0}
+            aria-label={t('Lecture de {title}', {
+              title: target?.title ?? item.title,
+            })}
+            style={{ objectFit: fit }}
+            onClick={
+              statusVisible
+                ? () => {
+                    toggle()
+                    cueControl('transport')
+                    revealControls()
+                  }
+                : undefined
+            }
+            onDoubleClick={fullscreenToggle}
+          />
+          <PlayerArtwork
+            source={
+              artworkItem?.backdrop ??
+              artworkItem?.poster ??
+              item.backdrop ??
+              item.poster
+            }
+            session={session}
+            visible={!devices.destination && (!player.hasFrame || audioOnly)}
+            remote={!!devices.destination}
+          />
+          <PlayerCaptions
+            layout={
+              splitCaptions
+                ? 'split'
+                : primaryTrack && secondaryTrack
+                  ? 'paired'
+                  : 'single'
+            }
+            primary={captions.primary}
+            secondary={captions.secondary}
+            primaryLanguage={primaryTrack?.Language ?? undefined}
+            secondaryLanguage={secondaryTrack?.Language ?? undefined}
+            styles={subtitleStyles}
+          />
+          {state === 'ready' && media.paused && (
+            <Tooltip>
+              <motion.button
+                type="button"
+                className="player-big-play"
+                aria-label={t('Démarrer la lecture')}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: reduced ? 0 : 0.2 }}
+                onClick={toggle}
+              >
+                <Play fill="currentColor" />
+              </motion.button>
+            </Tooltip>
+          )}
+          {devices.destination && (
+            <div className="player-remote-status">
+              <p>
+                {t('Diffusion sur {device}', {
+                  device: devices.destination.label,
+                })}
+              </p>
+            </div>
+          )}
+          <AnimatePresence initial={false}>
+            {continueNext ? (
+              <SegmentPrompt
+                key="continue"
+                label={t('Toujours là ? Continuer')}
+                activate={() => {
+                  watched.current = 0
+                  open(continueNext)
+                }}
+              />
+            ) : statusVisible && player.ended && !autoNext && next ? (
+              <SegmentPrompt
+                key="next"
+                label={t('Lire l’épisode suivant')}
+                activate={() => open(next)}
+              />
+            ) : statusVisible && activeSegment?.Type ? (
+              <SegmentPrompt
+                key={activeSegment.Type}
+                label={t(segmentLabels[activeSegment.Type]!)}
+                activate={() =>
+                  seek((activeSegment.EndTicks ?? 0) / ticksPerSecond)
+                }
+              />
+            ) : null}
+          </AnimatePresence>
+          {statusVisible && (
+            <motion.div
+              initial={{ opacity: 0.6, y: reduced ? 0 : 10 }}
+              animate={{
+                opacity: showControls ? 1 : 0,
+                y: reduced || showControls ? 0 : 14,
+              }}
+              transition={{
+                duration: reduced
+                  ? 0
+                  : showControls
+                    ? duration.micro
+                    : duration.panel,
+                ease: ease.out,
+              }}
+              className="player-controls-layer"
+              onPointerEnter={() => holdControls(true)}
+              onPointerLeave={() => holdControls(false)}
+              data-visible={showControls}
+              inert={!showControls}
             >
-              {menu === 'settings' && devices.destination && (
-                <div className="player-menu-actions">
-                  <button type="button" onClick={() => setMenu('devices')}>
-                    {t('Diffusion')}
-                  </button>
-                </div>
-              )}
-              {menu === 'settings' && !devices.destination && (
-                <>
-                  <label>
-                    {t('Qualité')}
-                    <Select
-                      aria-label={t('Qualité')}
-                      value={player.options.bitrate ?? 0}
-                      onValueChange={(value) => {
-                        const bitrate = Number(value)
-                        player.replaceStream({
-                          bitrate: bitrate || undefined,
-                          forceTranscode: Boolean(
-                            bitrate ||
-                            player.options.audio != null ||
-                            player.options.burnSubtitle,
-                          ),
-                          subtitle: primary,
-                        })
-                      }}
-                    >
-                      {qualities.map(([value, text]) => (
-                        <option key={value} value={value}>
-                          {localizeText(t, text)}
-                        </option>
-                      ))}
-                    </Select>
-                  </label>
-                  {audio.length > 0 && (
+              <PlaybackControls
+                visible={showControls}
+                media={media}
+                seekPosition={seekPosition}
+                fullscreen={fullscreen}
+                pip={pip}
+                hasPrevious={Boolean(previous)}
+                hasNext={Boolean(next)}
+                subtitles={Boolean(primaryTrack)}
+                openPanel={
+                  menu === 'subtitles'
+                    ? 'subtitles'
+                    : menu && menu !== 'devices' && menu !== 'sync'
+                      ? 'settings'
+                      : undefined
+                }
+                onToggle={toggle}
+                onSeek={seek}
+                onVolume={volume}
+                onMute={mute}
+                onPrevious={() => step(-1)}
+                onNext={() => step(1)}
+                onFullscreen={fullscreenToggle}
+                onPip={
+                  !devices.destination &&
+                  document.pictureInPictureEnabled &&
+                  video?.requestPictureInPicture
+                    ? () => {
+                        if (document.pictureInPictureElement)
+                          void document.exitPictureInPicture().catch(() => {})
+                        else
+                          void video.requestPictureInPicture().catch(() => {})
+                      }
+                    : undefined
+                }
+                onSubtitles={
+                  !devices.destination
+                    ? (trigger) => toggleMenu('subtitles', trigger)
+                    : undefined
+                }
+                onSettings={(trigger) => toggleMenu('settings', trigger)}
+                onPreview={trickplay}
+                loadPreview={api.previewImage}
+                markers={chapterMarkers}
+              />
+            </motion.div>
+          )}
+          <AnimatePresence initial={false}>
+            {menu && statusVisible && (
+              <PlayerSettingsPanel
+                menu={menu}
+                anchor={currentMenuTrigger()}
+                onClose={closeMenu}
+              >
+                {menu === 'settings' && devices.destination && (
+                  <div className="player-menu-actions">
+                    <button type="button" onClick={() => setMenu('devices')}>
+                      {t('Diffusion')}
+                    </button>
+                  </div>
+                )}
+                {menu === 'settings' && !devices.destination && (
+                  <>
                     <label>
-                      {t('Audio')}
+                      {t('Qualité')}
                       <Select
-                        aria-label={t('Audio')}
-                        optionIcon={(value) => {
-                          const flag = languageFlag(
-                            audio.find((track) => String(track.Index) === value)
-                              ?.Language,
-                          )
-                          return flag ? (
-                            <img
-                              className="holly-select-flag"
-                              src={flag}
-                              alt=""
-                              width={20}
-                              height={15}
-                            />
-                          ) : null
+                        aria-label={t('Qualité')}
+                        value={player.options.bitrate ?? 0}
+                        onValueChange={(value) => {
+                          const bitrate = Number(value)
+                          player.replaceStream({
+                            bitrate: bitrate || undefined,
+                            forceTranscode: Boolean(
+                              bitrate ||
+                              player.options.audio != null ||
+                              player.options.burnSubtitle,
+                            ),
+                            subtitle: primary,
+                          })
                         }}
-                        value={
-                          player.options.audio ??
-                          source?.DefaultAudioStreamIndex ??
-                          audio[0].Index
-                        }
-                        onValueChange={(value) => audioSelect(Number(value))}
                       >
-                        {audio.map((track) => (
-                          <option key={track.Index} value={track.Index}>
-                            {trackName(track, t)}
+                        {qualities.map(([value, text]) => (
+                          <option key={value} value={value}>
+                            {localizeText(t, text)}
                           </option>
                         ))}
                       </Select>
                     </label>
-                  )}
-                  {playback && playback.stream.sources.length > 1 && (
-                    <label>
-                      {t('Version')}
-                      <Select
-                        aria-label={t('Version')}
-                        value={source?.Id}
-                        onValueChange={(value) => {
-                          setSelectedSubtitle(undefined)
-                          setSecondarySubtitle(-1)
-                          player.replaceStream({
-                            sourceId: value,
-                            audio: undefined,
-                            subtitle: undefined,
-                            burnSubtitle: false,
-                            forceTranscode: Boolean(player.options.bitrate),
-                          })
-                        }}
-                      >
-                        {playback.stream.sources
-                          .filter((version) => version.Id)
-                          .map((version) => (
-                            <option key={version.Id} value={version.Id!}>
-                              {version.Name ?? version.Container}
+                    {audio.length > 0 && (
+                      <label>
+                        {t('Audio')}
+                        <Select
+                          aria-label={t('Audio')}
+                          optionIcon={(value) => {
+                            const flag = languageFlag(
+                              audio.find(
+                                (track) => String(track.Index) === value,
+                              )?.Language,
+                            )
+                            return flag ? (
+                              <img
+                                className="holly-select-flag"
+                                src={flag}
+                                alt=""
+                                width={20}
+                                height={15}
+                              />
+                            ) : null
+                          }}
+                          value={
+                            player.options.audio ??
+                            source?.DefaultAudioStreamIndex ??
+                            audio[0].Index
+                          }
+                          onValueChange={(value) => audioSelect(Number(value))}
+                        >
+                          {audio.map((track) => (
+                            <option key={track.Index} value={track.Index}>
+                              {trackName(track, t)}
                             </option>
                           ))}
+                        </Select>
+                      </label>
+                    )}
+                    {playback && playback.stream.sources.length > 1 && (
+                      <label>
+                        {t('Version')}
+                        <Select
+                          aria-label={t('Version')}
+                          value={source?.Id}
+                          onValueChange={(value) => {
+                            setSelectedSubtitle(undefined)
+                            setSecondarySubtitle(-1)
+                            player.replaceStream({
+                              sourceId: value,
+                              audio: undefined,
+                              subtitle: undefined,
+                              burnSubtitle: false,
+                              forceTranscode: Boolean(player.options.bitrate),
+                            })
+                          }}
+                        >
+                          {playback.stream.sources
+                            .filter((version) => version.Id)
+                            .map((version) => (
+                              <option key={version.Id} value={version.Id!}>
+                                {version.Name ?? version.Container}
+                              </option>
+                            ))}
+                        </Select>
+                      </label>
+                    )}
+                    <label>
+                      {t('Vitesse')}
+                      <Select
+                        aria-label={t('Vitesse')}
+                        value={media.rate}
+                        onValueChange={(value) => {
+                          if (videoRef.current)
+                            videoRef.current.playbackRate = Number(value)
+                        }}
+                      >
+                        {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((rate) => (
+                          <option key={rate} value={rate}>
+                            {rate}×
+                          </option>
+                        ))}
                       </Select>
                     </label>
-                  )}
-                  <label>
-                    {t('Vitesse')}
-                    <Select
-                      aria-label={t('Vitesse')}
-                      value={media.rate}
-                      onValueChange={(value) => {
-                        if (videoRef.current)
-                          videoRef.current.playbackRate = Number(value)
-                      }}
-                    >
-                      {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((rate) => (
-                        <option key={rate} value={rate}>
-                          {rate}×
-                        </option>
-                      ))}
-                    </Select>
-                  </label>
-                  <label>
-                    {t('Image')}
-                    <Select
-                      aria-label={t('Image')}
-                      value={fit}
-                      onValueChange={(value) => setFit(value as typeof fit)}
-                    >
-                      <option value="contain">{t('Originale')}</option>
-                      <option value="cover">{t('Remplir')}</option>
-                      <option value="fill">{t('Étirer')}</option>
-                    </Select>
-                  </label>
-                  <label>
-                    {t('Répéter')}
-                    <Select
-                      aria-label={t('Répéter')}
-                      value={repeat}
-                      onValueChange={(value) =>
-                        setRepeat(value as typeof repeat)
-                      }
-                    >
-                      <option value="RepeatNone">{t('Désactivé')}</option>
-                      <option value="RepeatOne">{t('Titre actuel')}</option>
-                      <option value="RepeatAll">{t('Toute la file')}</option>
-                    </Select>
-                  </label>
-                  <label>
-                    {t('Lecture automatique')}
-                    <input
-                      type="checkbox"
-                      checked={autoNext}
-                      onChange={(event) => setAutoNext(event.target.checked)}
-                    />
-                  </label>
-                  <label>
-                    {t('Confirmer après 3 épisodes')}
-                    <input
-                      type="checkbox"
-                      checked={askAfterEpisodes}
-                      onChange={(event) =>
-                        setAskAfterEpisodes(event.target.checked)
-                      }
-                    />
-                  </label>
-                  {currentQueue.length > 1 && (
                     <label>
-                      {t('Lecture aléatoire')}
-                      <input
-                        type="checkbox"
-                        checked={shuffle}
-                        onChange={(event) => setShuffle(event.target.checked)}
-                      />
-                    </label>
-                  )}
-                  <div className="player-menu-actions">
-                    {!devices.destination && (
-                      <button
-                        type="button"
-                        onClick={() => setMenu('subtitles')}
+                      {t('Image')}
+                      <Select
+                        aria-label={t('Image')}
+                        value={fit}
+                        onValueChange={(value) => setFit(value as typeof fit)}
                       >
-                        {t('Sous-titres')}
-                      </button>
+                        <option value="contain">{t('Originale')}</option>
+                        <option value="cover">{t('Remplir')}</option>
+                        <option value="fill">{t('Étirer')}</option>
+                      </Select>
+                    </label>
+                    <label>
+                      {t('Répéter')}
+                      <Select
+                        aria-label={t('Répéter')}
+                        value={repeat}
+                        onValueChange={(value) =>
+                          setRepeat(value as typeof repeat)
+                        }
+                      >
+                        <option value="RepeatNone">{t('Désactivé')}</option>
+                        <option value="RepeatOne">{t('Titre actuel')}</option>
+                        <option value="RepeatAll">{t('Toute la file')}</option>
+                      </Select>
+                    </label>
+                    <Switch
+                      label={t('Lecture automatique')}
+                      checked={autoNext}
+                      onCheckedChange={setAutoNext}
+                      className="player-settings-switch"
+                    />
+                    <Switch
+                      label={t('Confirmer après 3 épisodes')}
+                      checked={askAfterEpisodes}
+                      onCheckedChange={setAskAfterEpisodes}
+                      className="player-settings-switch"
+                    />
+                    {currentQueue.length > 1 && (
+                      <Switch
+                        label={t('Lecture aléatoire')}
+                        checked={shuffle}
+                        onCheckedChange={setShuffle}
+                        className="player-settings-switch"
+                      />
                     )}
-                    {currentQueue.length > 1 && !sync.group && (
-                      <button type="button" onClick={() => setMenu('queue')}>
-                        {t('File de lecture')}
+                    <div className="player-menu-actions">
+                      {!devices.destination && (
+                        <button
+                          type="button"
+                          onClick={() => setMenu('subtitles')}
+                        >
+                          {t('Sous-titres')}
+                        </button>
+                      )}
+                      {currentQueue.length > 1 && !sync.group && (
+                        <button type="button" onClick={() => setMenu('queue')}>
+                          {t('File de lecture')}
+                        </button>
+                      )}
+                      {chapters.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setMenu('chapters')}
+                        >
+                          {t('Chapitres')}
+                        </button>
+                      )}
+                      <button type="button" onClick={() => setMenu('trailers')}>
+                        {t('Bandes-annonces')}
                       </button>
-                    )}
-                    {chapters.length > 0 && (
-                      <button type="button" onClick={() => setMenu('chapters')}>
-                        {t('Chapitres')}
+                      <button type="button" onClick={() => setMenu('stats')}>
+                        {t('Statistiques')}
                       </button>
-                    )}
-                    <button type="button" onClick={() => setMenu('trailers')}>
-                      {t('Bandes-annonces')}
-                    </button>
-                    <button type="button" onClick={() => setMenu('stats')}>
-                      {t('Statistiques')}
-                    </button>
-                    {audioOnly && (
-                      <button type="button" onClick={() => setMenu('lyrics')}>
-                        {t('Paroles')}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenu('sync')
-                        void sync.list()
-                      }}
-                    >
-                      SyncPlay
-                    </button>
-                    {!sync.group && (
+                      {audioOnly && (
+                        <button type="button" onClick={() => setMenu('lyrics')}>
+                          {t('Paroles')}
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
-                          setMenu('devices')
-                          void devices.list()
+                          setMenu('sync')
+                          void sync.list()
                         }}
                       >
-                        {t('Diffusion')}
+                        SyncPlay
                       </button>
-                    )}
-                    {video && 'webkitShowPlaybackTargetPicker' in video && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          (
-                            video as HTMLVideoElement & {
-                              webkitShowPlaybackTargetPicker: () => void
-                            }
-                          ).webkitShowPlaybackTargetPicker()
-                        }
-                      >
-                        AirPlay
-                      </button>
-                    )}
-                  </div>
-                </>
-              )}
-              {menu === 'subtitles' && (
-                <>
-                  <label>
-                    {t('Langue')}
-                    {/* Rebuild the option registry when Jellyfin renumbers tracks. */}
-                    <Select
-                      key={subtitlesKey + ':primary'}
-                      aria-label={t('Langue')}
-                      optionIcon={(value) => {
-                        const flag = languageFlag(
-                          subtitles.find(
-                            (track) => String(track.Index) === value,
-                          )?.Language,
-                        )
-                        return flag ? (
-                          <img
-                            className="holly-select-flag"
-                            src={flag}
-                            alt=""
-                            width={20}
-                            height={15}
-                          />
-                        ) : null
-                      }}
-                      value={primary}
-                      onValueChange={(value) => subtitle(Number(value))}
-                    >
-                      <option value={-1}>{t('Désactivés')}</option>
-                      {subtitles.map((track) => (
-                        <option key={track.Index} value={track.Index}>
-                          {trackName(track, t)}
-                        </option>
-                      ))}
-                    </Select>
-                  </label>
-                  {primaryTrack && subtitles.length > 1 && (
+                      {!sync.group && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenu('devices')
+                            void devices.list()
+                          }}
+                        >
+                          {t('Diffusion')}
+                        </button>
+                      )}
+                      {video && 'webkitShowPlaybackTargetPicker' in video && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            (
+                              video as HTMLVideoElement & {
+                                webkitShowPlaybackTargetPicker: () => void
+                              }
+                            ).webkitShowPlaybackTargetPicker()
+                          }
+                        >
+                          AirPlay
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
+                {menu === 'subtitles' && (
+                  <>
                     <label>
-                      {t('Deuxième piste')}
+                      {t('Langue')}
+                      {/* Rebuild the option registry when Jellyfin renumbers tracks. */}
                       <Select
-                        key={subtitlesKey + ':secondary'}
-                        aria-label={t('Deuxième piste')}
+                        key={subtitlesKey + ':primary'}
+                        aria-label={t('Langue')}
                         optionIcon={(value) => {
                           const flag = languageFlag(
                             subtitles.find(
@@ -1687,393 +1722,460 @@ export function PlaybackPlayer({
                             />
                           ) : null
                         }}
-                        value={secondaryTrack?.Index ?? -1}
-                        onValueChange={(value) => {
-                          setSubtitleProblem('')
-                          setSecondarySubtitle(Number(value))
-                        }}
+                        value={primary}
+                        onValueChange={(value) => subtitle(Number(value))}
                       >
-                        <option value={-1}>{t('Désactivée')}</option>
-                        {subtitles
-                          .filter((track) => track.Index !== primary)
-                          .map((track) => (
-                            <option key={track.Index} value={track.Index}>
-                              {trackName(track, t)}
-                            </option>
-                          ))}
+                        <option value={-1}>{t('Désactivés')}</option>
+                        {subtitles.map((track) => (
+                          <option key={track.Index} value={track.Index}>
+                            {trackName(track, t)}
+                          </option>
+                        ))}
                       </Select>
                     </label>
-                  )}
-                  <SubtitleSyncActions
-                    primary={
-                      primaryTrack && {
-                        canAdjust: caps.primary.adjust,
-                        loading: primaryTiming.loading,
-                      }
-                    }
-                    secondary={
-                      secondaryTrack && {
-                        canAdjust: caps.secondary.adjust,
-                        loading: secondaryTiming.loading,
-                      }
-                    }
-                    onOpen={openSync}
-                  />
-                  {primaryTrack && !devices.destination && (
-                    <SubtitleAppearance
-                      styles={subtitleStyles}
-                      hasSecondary={Boolean(secondaryTrack)}
-                      burned={Boolean(
-                        player.options.burnSubtitle ||
-                        primaryTrack?.DeliveryMethod === 'Encode',
-                      )}
-                      onChange={(slot, style) =>
-                        setSubtitleStyles((current) => ({
-                          ...current,
-                          [slot]: style,
-                        }))
-                      }
-                    />
-                  )}
-                  {subtitleProblem && (
-                    <p role="alert">
-                      {localizeText(
-                        t,
-                        subtitleProblem,
-                        'Cette piste de sous-titres ne peut pas être affichée.',
-                      )}
-                    </p>
-                  )}
-                  {primary >= 0 &&
-                    (subtitleProblem || player.options.burnSubtitle) && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const burn = !player.options.burnSubtitle
-                          setSubtitleProblem('')
-                          player.replaceStream({
-                            subtitle: primary,
-                            burnSubtitle: burn,
-                            forceTranscode:
-                              burn ||
-                              Boolean(
-                                player.options.audio != null ||
-                                player.options.bitrate,
-                              ),
-                          })
-                        }}
-                      >
-                        {player.options.burnSubtitle
-                          ? t('Afficher dans le navigateur')
-                          : t('Incruster dans la vidéo')}
-                      </button>
-                    )}
-                  {playback && !devices.destination && (
-                    <PlayerSubtitleTools
-                      key={`${playback.target.id}:${source?.Id}`}
-                    >
-                      <SubtitlePanel
-                        session={session}
-                        itemId={playback.target.id}
-                        sourceId={source?.Id}
-                        onChanged={reloadSubtitles}
-                      />
-                    </PlayerSubtitleTools>
-                  )}
-                </>
-              )}
-              {menu === 'queue' &&
-                currentQueue.map((entry) => (
-                  <button
-                    className="player-menu-list"
-                    type="button"
-                    key={entry.id}
-                    aria-current={entry.id === target?.id}
-                    onClick={() => open(entry)}
-                  >
-                    {entry.title}
-                  </button>
-                ))}
-              {menu === 'chapters' &&
-                chapters.map((chapter, chapterIndex) => (
-                  <button
-                    className="player-menu-list"
-                    type="button"
-                    key={chapterIndex}
-                    onClick={() => {
-                      player.seek(
-                        (chapter.StartPositionTicks ?? 0) / ticksPerSecond,
-                      )
-                      setMenu(undefined)
-                    }}
-                  >
-                    {formatTime(
-                      (chapter.StartPositionTicks ?? 0) / ticksPerSecond,
-                    )}{' '}
-                    ·{' '}
-                    {chapter.Name ??
-                      t('Chapitre {number}', { number: chapterIndex + 1 })}
-                  </button>
-                ))}
-              {menu === 'trailers' && (
-                <>
-                  {trailers.isPending && <p>{t('Chargement…')}</p>}
-                  {trailers.isError && (
-                    <p>{t('Impossible de charger les bandes-annonces.')}</p>
-                  )}
-                  {trailers.data?.map((entry) => {
-                    const preview = itemTarget(entry)
-                    return (
-                      preview && (
-                        <button
-                          className="player-menu-list"
-                          type="button"
-                          key={preview.id}
-                          onClick={() => open(preview, 0)}
+                    {primaryTrack && subtitles.length > 1 && (
+                      <label>
+                        {t('Deuxième piste')}
+                        <Select
+                          key={subtitlesKey + ':secondary'}
+                          aria-label={t('Deuxième piste')}
+                          optionIcon={(value) => {
+                            const flag = languageFlag(
+                              subtitles.find(
+                                (track) => String(track.Index) === value,
+                              )?.Language,
+                            )
+                            return flag ? (
+                              <img
+                                className="holly-select-flag"
+                                src={flag}
+                                alt=""
+                                width={20}
+                                height={15}
+                              />
+                            ) : null
+                          }}
+                          value={secondaryTrack?.Index ?? -1}
+                          onValueChange={(value) => {
+                            setSubtitleProblem('')
+                            setSecondarySubtitle(Number(value))
+                          }}
                         >
-                          {preview.title}
-                        </button>
-                      )
-                    )
-                  })}
-                  {details.data?.RemoteTrailers?.filter(
-                    (entry) => entry.Url && /^https:\/\//i.test(entry.Url),
-                  ).map((entry) => (
-                    <a
-                      className="player-menu-list"
-                      key={entry.Url}
-                      href={entry.Url!}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {entry.Name ?? t('Bande-annonce')}
-                    </a>
-                  ))}
-                  {!trailers.isPending &&
-                    !trailers.isError &&
-                    !trailers.data?.length &&
-                    !details.data?.RemoteTrailers?.length && (
-                      <p>{t('Aucune bande-annonce disponible.')}</p>
+                          <option value={-1}>{t('Désactivée')}</option>
+                          {subtitles
+                            .filter((track) => track.Index !== primary)
+                            .map((track) => (
+                              <option key={track.Index} value={track.Index}>
+                                {trackName(track, t)}
+                              </option>
+                            ))}
+                        </Select>
+                      </label>
                     )}
-                </>
-              )}
-              {menu === 'sync' && (
-                <>
-                  {sync.group ? (
-                    <>
-                      <p>
-                        {sync.group.GroupName} ·{' '}
-                        {t(
-                          (sync.group.Participants?.length ?? 1) === 1
-                            ? '{count} participant'
-                            : '{count} participants',
-                          { count: sync.group.Participants?.length ?? 1 },
+                    <SubtitleSyncActions
+                      primary={
+                        primaryTrack && {
+                          canAdjust: caps.primary.adjust,
+                          loading: primaryTiming.loading,
+                        }
+                      }
+                      secondary={
+                        secondaryTrack && {
+                          canAdjust: caps.secondary.adjust,
+                          loading: secondaryTiming.loading,
+                        }
+                      }
+                      onOpen={openSync}
+                    />
+                    {primaryTrack && !devices.destination && (
+                      <SubtitleAppearance
+                        styles={subtitleStyles}
+                        hasSecondary={Boolean(secondaryTrack)}
+                        burned={Boolean(
+                          player.options.burnSubtitle ||
+                          primaryTrack?.DeliveryMethod === 'Encode',
+                        )}
+                        onChange={(slot, style) =>
+                          setSubtitleStyles((current) => ({
+                            ...current,
+                            [slot]: style,
+                          }))
+                        }
+                      />
+                    )}
+                    {subtitleProblem && (
+                      <p role="alert">
+                        {localizeText(
+                          t,
+                          subtitleProblem,
+                          'Cette piste de sous-titres ne peut pas être affichée.',
                         )}
                       </p>
-                      <button type="button" onClick={() => void sync.leave()}>
-                        {t('Quitter le groupe')}
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <label>
-                        {t('Nom du groupe')}
-                        <input
-                          type="text"
-                          value={groupName}
-                          onChange={(event) => setGroupName(event.target.value)}
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => void sync.create(groupName)}
+                    )}
+                    {primary >= 0 &&
+                      (subtitleProblem || player.options.burnSubtitle) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const burn = !player.options.burnSubtitle
+                            setSubtitleProblem('')
+                            player.replaceStream({
+                              subtitle: primary,
+                              burnSubtitle: burn,
+                              forceTranscode:
+                                burn ||
+                                Boolean(
+                                  player.options.audio != null ||
+                                  player.options.bitrate,
+                                ),
+                            })
+                          }}
+                        >
+                          {player.options.burnSubtitle
+                            ? t('Afficher dans le navigateur')
+                            : t('Incruster dans la vidéo')}
+                        </button>
+                      )}
+                    {playback && !devices.destination && (
+                      <PlayerSubtitleTools
+                        key={`${playback.target.id}:${source?.Id}`}
                       >
-                        {t('Créer un groupe')}
-                      </button>
-                      {sync.groups
-                        .filter((group) => group.GroupId)
-                        .map((group) => (
+                        <SubtitlePanel
+                          session={session}
+                          itemId={playback.target.id}
+                          sourceId={source?.Id}
+                          onChanged={reloadSubtitles}
+                        />
+                      </PlayerSubtitleTools>
+                    )}
+                  </>
+                )}
+                {menu === 'queue' &&
+                  currentQueue.map((entry) => (
+                    <button
+                      className="player-menu-list"
+                      type="button"
+                      key={entry.id}
+                      aria-current={entry.id === target?.id}
+                      onClick={() => open(entry)}
+                    >
+                      {entry.title}
+                    </button>
+                  ))}
+                {menu === 'chapters' &&
+                  chapters.map((chapter, chapterIndex) => (
+                    <button
+                      className="player-menu-list"
+                      type="button"
+                      key={chapterIndex}
+                      onClick={() => {
+                        player.seek(
+                          (chapter.StartPositionTicks ?? 0) / ticksPerSecond,
+                        )
+                        setMenu(undefined)
+                      }}
+                    >
+                      {formatTime(
+                        (chapter.StartPositionTicks ?? 0) / ticksPerSecond,
+                      )}{' '}
+                      ·{' '}
+                      {chapter.Name ??
+                        t('Chapitre {number}', { number: chapterIndex + 1 })}
+                    </button>
+                  ))}
+                {menu === 'trailers' && (
+                  <>
+                    {trailers.isPending && <p>{t('Chargement…')}</p>}
+                    {trailers.isError && (
+                      <p>{t('Impossible de charger les bandes-annonces.')}</p>
+                    )}
+                    {trailers.data?.map((entry) => {
+                      const preview = itemTarget(entry)
+                      return (
+                        preview && (
                           <button
                             className="player-menu-list"
                             type="button"
-                            key={group.GroupId}
-                            onClick={() => void sync.join(group.GroupId!)}
+                            key={preview.id}
+                            onClick={() => open(preview, 0)}
                           >
-                            {group.GroupName}
+                            {preview.title}
+                          </button>
+                        )
+                      )
+                    })}
+                    {details.data?.RemoteTrailers?.filter(
+                      (entry) => entry.Url && /^https:\/\//i.test(entry.Url),
+                    ).map((entry) => (
+                      <a
+                        className="player-menu-list"
+                        key={entry.Url}
+                        href={entry.Url!}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {entry.Name ?? t('Bande-annonce')}
+                      </a>
+                    ))}
+                    {!trailers.isPending &&
+                      !trailers.isError &&
+                      !trailers.data?.length &&
+                      !details.data?.RemoteTrailers?.length && (
+                        <p>{t('Aucune bande-annonce disponible.')}</p>
+                      )}
+                  </>
+                )}
+                {menu === 'sync' && (
+                  <>
+                    {sync.group ? (
+                      <>
+                        <p>
+                          {sync.group.GroupName} ·{' '}
+                          {t(
+                            (sync.group.Participants?.length ?? 1) === 1
+                              ? '{count} participant'
+                              : '{count} participants',
+                            { count: sync.group.Participants?.length ?? 1 },
+                          )}
+                        </p>
+                        <button type="button" onClick={() => void sync.leave()}>
+                          {t('Quitter le groupe')}
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <label>
+                          {t('Nom du groupe')}
+                          <TextInput
+                            type="text"
+                            value={groupName}
+                            onChange={(event) =>
+                              setGroupName(event.target.value)
+                            }
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => void sync.create(groupName)}
+                        >
+                          {t('Créer un groupe')}
+                        </button>
+                        {sync.groups
+                          .filter((group) => group.GroupId)
+                          .map((group) => (
+                            <button
+                              className="player-menu-list"
+                              type="button"
+                              key={group.GroupId}
+                              onClick={() => void sync.join(group.GroupId!)}
+                            >
+                              {group.GroupName}
+                            </button>
+                          ))}
+                        <button type="button" onClick={() => void sync.list()}>
+                          {t('Actualiser')}
+                        </button>
+                      </>
+                    )}
+                    {sync.error && (
+                      <p role="alert">
+                        {localizeText(
+                          t,
+                          sync.error,
+                          'Impossible de synchroniser la lecture avec ce groupe.',
+                        )}
+                      </p>
+                    )}
+                  </>
+                )}
+                {menu === 'devices' && (
+                  <>
+                    {devices.destination ? (
+                      <>
+                        <p>{devices.destination.label}</p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const resume = devices.target
+                            const position = devices.status.position
+                            void devices.disconnect().then(() => {
+                              if (resume) open(resume, position)
+                            })
+                          }}
+                        >
+                          {t('Reprendre ici')}
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        {devices.devices.map((device) => (
+                          <button
+                            className="player-menu-list"
+                            type="button"
+                            key={device.Id}
+                            disabled={devices.pending || !target}
+                            onClick={() =>
+                              target &&
+                              devices.connect(
+                                device,
+                                { ...target, start: media.position },
+                                currentQueue,
+                                player.close,
+                              )
+                            }
+                          >
+                            {device.DeviceName ?? device.Client}
                           </button>
                         ))}
-                      <button type="button" onClick={() => void sync.list()}>
-                        {t('Actualiser')}
-                      </button>
-                    </>
-                  )}
-                  {sync.error && (
-                    <p role="alert">
-                      {localizeText(
-                        t,
-                        sync.error,
-                        'Impossible de synchroniser la lecture avec ce groupe.',
-                      )}
-                    </p>
-                  )}
-                </>
-              )}
-              {menu === 'devices' && (
-                <>
-                  {devices.destination ? (
-                    <>
-                      <p>{devices.destination.label}</p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const resume = devices.target
-                          const position = devices.status.position
-                          void devices.disconnect().then(() => {
-                            if (resume) open(resume, position)
-                          })
-                        }}
-                      >
-                        {t('Reprendre ici')}
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      {devices.devices.map((device) => (
+                        {devices.canCast && (
+                          <button
+                            type="button"
+                            disabled={devices.pending || !target}
+                            onClick={() =>
+                              target &&
+                              videoRef.current &&
+                              devices.cast(
+                                videoRef.current,
+                                { ...target, start: media.position },
+                                player.close,
+                              )
+                            }
+                          >
+                            Google Cast
+                          </button>
+                        )}
+                        {!devices.canCast && (
+                          <p>
+                            {t(
+                              'Pour utiliser Chromecast, ouvrez HollyFilms depuis son adresse HTTPS accessible à votre téléviseur.',
+                            )}
+                          </p>
+                        )}
+                        {!devices.devices.length && (
+                          <p>{t('Aucun autre appareil connecté.')}</p>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => void devices.list()}
+                        >
+                          {t('Actualiser')}
+                        </button>
+                      </>
+                    )}
+                    {devices.error && (
+                      <p role="alert">
+                        {localizeText(
+                          t,
+                          devices.error,
+                          'Impossible de communiquer avec l’appareil.',
+                        )}
+                      </p>
+                    )}
+                  </>
+                )}
+                {menu === 'stats' && playback && (
+                  <dl className="player-stats">
+                    <div>
+                      <dt>{t('Lecture')}</dt>
+                      <dd>
+                        {
+                          {
+                            DirectPlay: t('Lecture directe'),
+                            DirectStream: t('Remux'),
+                            Transcode: t('Transcodage'),
+                          }[playback.stream.method]
+                        }
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t('Flux')}</dt>
+                      <dd>{playback.stream.hls ? 'HLS' : source?.Container}</dd>
+                    </div>
+                    <div>
+                      <dt>{t('Résolution')}</dt>
+                      <dd>
+                        {video?.videoWidth} × {video?.videoHeight}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t('Images perdues')}</dt>
+                      <dd>
+                        {video?.getVideoPlaybackQuality?.()
+                          .droppedVideoFrames ?? 0}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t('Tampon')}</dt>
+                      <dd>
+                        {media.bufferedAhead != null
+                          ? media.bufferedAhead.toFixed(1) + ' ' + t('s')
+                          : '—'}
+                      </dd>
+                    </div>
+                    {source?.Bitrate && (
+                      <div>
+                        <dt>{t('Débit source')}</dt>
+                        <dd>{(source.Bitrate / 1_000_000).toFixed(1)} Mb/s</dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
+                {menu === 'lyrics' && (
+                  <>
+                    {lyrics.isPending && <p>{t('Chargement…')}</p>}
+                    {(lyrics.isError || lyrics.data?.length === 0) && (
+                      <p>{t('Paroles indisponibles.')}</p>
+                    )}
+                    {lyrics.data?.map((line, index) =>
+                      line.Start != null ? (
                         <button
                           className="player-menu-list"
                           type="button"
-                          key={device.Id}
-                          disabled={devices.pending || !target}
-                          onClick={() =>
-                            target &&
-                            devices.connect(
-                              device,
-                              { ...target, start: media.position },
-                              currentQueue,
-                              player.close,
-                            )
-                          }
+                          key={index}
+                          aria-current={index === currentLyric}
+                          onClick={() => seek(line.Start! / ticksPerSecond)}
                         >
-                          {device.DeviceName ?? device.Client}
+                          {line.Text}
                         </button>
-                      ))}
-                      {devices.canCast && (
-                        <button
-                          type="button"
-                          disabled={devices.pending || !target}
-                          onClick={() =>
-                            target &&
-                            videoRef.current &&
-                            devices.cast(
-                              videoRef.current,
-                              { ...target, start: media.position },
-                              player.close,
-                            )
-                          }
-                        >
-                          Google Cast
-                        </button>
-                      )}
-                      {!devices.canCast && (
-                        <p>
-                          {t(
-                            'Pour utiliser Chromecast, ouvrez HollyFilms depuis son adresse HTTPS accessible à votre téléviseur.',
-                          )}
-                        </p>
-                      )}
-                      {!devices.devices.length && (
-                        <p>{t('Aucun autre appareil connecté.')}</p>
-                      )}
-                      <button type="button" onClick={() => void devices.list()}>
-                        {t('Actualiser')}
-                      </button>
-                    </>
-                  )}
-                  {devices.error && (
-                    <p role="alert">
-                      {localizeText(
-                        t,
-                        devices.error,
-                        'Impossible de communiquer avec l’appareil.',
-                      )}
-                    </p>
-                  )}
-                </>
-              )}
-              {menu === 'stats' && playback && (
-                <dl className="player-stats">
-                  <div>
-                    <dt>{t('Lecture')}</dt>
-                    <dd>
-                      {
-                        {
-                          DirectPlay: t('Lecture directe'),
-                          DirectStream: t('Remux'),
-                          Transcode: t('Transcodage'),
-                        }[playback.stream.method]
-                      }
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t('Flux')}</dt>
-                    <dd>{playback.stream.hls ? 'HLS' : source?.Container}</dd>
-                  </div>
-                  <div>
-                    <dt>{t('Résolution')}</dt>
-                    <dd>
-                      {video?.videoWidth} × {video?.videoHeight}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t('Images perdues')}</dt>
-                    <dd>
-                      {video?.getVideoPlaybackQuality?.().droppedVideoFrames ??
-                        0}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t('Tampon')}</dt>
-                    <dd>
-                      {media.bufferedAhead != null
-                        ? media.bufferedAhead.toFixed(1) + ' ' + t('s')
-                        : '—'}
-                    </dd>
-                  </div>
-                  {source?.Bitrate && (
-                    <div>
-                      <dt>{t('Débit source')}</dt>
-                      <dd>{(source.Bitrate / 1_000_000).toFixed(1)} Mb/s</dd>
-                    </div>
-                  )}
-                </dl>
-              )}
-              {menu === 'lyrics' && (
-                <>
-                  {lyrics.isPending && <p>{t('Chargement…')}</p>}
-                  {(lyrics.isError || lyrics.data?.length === 0) && (
-                    <p>{t('Paroles indisponibles.')}</p>
-                  )}
-                  {lyrics.data?.map((line, index) =>
-                    line.Start != null ? (
-                      <button
-                        className="player-menu-list"
-                        type="button"
-                        key={index}
-                        aria-current={index === currentLyric}
-                        onClick={() => seek(line.Start! / ticksPerSecond)}
-                      >
-                        {line.Text}
-                      </button>
-                    ) : (
-                      <p key={index}>{line.Text}</p>
-                    ),
-                  )}
-                </>
-              )}
-            </PlayerSettingsPanel>
-          )}
-        </AnimatePresence>
-      </div>
-    </PlayerShell>
+                      ) : (
+                        <p key={index}>{line.Text}</p>
+                      ),
+                    )}
+                  </>
+                )}
+              </PlayerSettingsPanel>
+            )}
+          </AnimatePresence>
+        </div>
+      </PlayerShell>
+      {leavePrompt && (
+        <dialog
+          ref={leaveDialogRef}
+          className="player-leave-dialog"
+          aria-labelledby={leaveTitleId}
+          aria-describedby={leaveDescId}
+          onCancel={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            stayInPlayback()
+          }}
+        >
+          <h3 id={leaveTitleId}>{t('Quitter la lecture en cours ?')}</h3>
+          <p id={leaveDescId}>
+            {t(
+              'La lecture sera arrêtée et votre progression sera enregistrée.',
+            )}
+          </p>
+          <div className="player-leave-actions">
+            <Button autoFocus variant="secondary" onClick={stayInPlayback}>
+              {t('Rester')}
+            </Button>
+            <Button variant="primary" onClick={confirmLeaveAndStop}>
+              {t('Quitter la lecture')}
+            </Button>
+          </div>
+        </dialog>
+      )}
+    </>
   )
 }

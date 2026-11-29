@@ -1,7 +1,11 @@
 import { usePerformanceReducedMotion as useReducedMotion } from '../performance/PerformanceProvider.tsx'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { useMediaLocalization } from '../MediaLocalizations.tsx'
+import { AlertBanner } from './AlertBanner.tsx'
+import { Button } from './Button.tsx'
+import { EmptyState } from './EmptyState.tsx'
 import { Select } from './Select.tsx'
+import { Skeleton } from './Skeleton.tsx'
 import { motion, useIsPresent } from 'motion/react'
 import { useEffect, useState, type CSSProperties } from 'react'
 import {
@@ -158,8 +162,9 @@ export function LibraryView({
       >
         <div className="library-featured-copy">
           <div className="library-feature-actions">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               className="library-outline-button"
               data-artwork-open="details"
               onClick={(event) =>
@@ -168,8 +173,8 @@ export function LibraryView({
                 )
               }
             >
-              {t('Voir la fiche')} <ArrowUpRight size={16} />
-            </button>
+              {t('Voir la fiche')} <ArrowUpRight size={16} aria-hidden="true" />
+            </Button>
           </div>
           <small>
             {t(featured.kind)}
@@ -328,12 +333,15 @@ export function LibraryView({
           )}
           <div className="library-page-heading">
             {collectionId && (
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 className="library-back-button"
                 onClick={() => onCollection?.()}
               >
-                <ArrowLeft size={16} /> {t('Toutes les collections')}
-              </button>
+                <ArrowLeft size={16} aria-hidden="true" />{' '}
+                {t('Toutes les collections')}
+              </Button>
             )}
             <motion.p className="library-kicker" {...reveal()}>
               <Layers3 size={16} />{' '}
@@ -432,65 +440,76 @@ export function LibraryView({
               aria-hidden="true"
             >
               {Array.from({ length: 6 }, (_, i) => (
-                <div
-                  className={
-                    collectionIndex ? 'collection-skeleton' : 'home-skeleton'
-                  }
+                <Skeleton
                   key={i}
+                  variant={collectionIndex ? 'backdrop' : 'poster'}
                 />
               ))}
             </div>
           </div>
         ) : state === 'error' ? (
-          <div className="library-empty" role="alert">
-            <RotateCcw size={30} />
-            <h3>{t('Chargement indisponible')}</h3>
-            <p>{t('Votre bibliothèque n’a pas pu être chargée.')}</p>
-            <button className="home-primary" onClick={onRetry}>
-              {t('Réessayer')}
-            </button>
-          </div>
+          <EmptyState
+            role="alert"
+            headingAs="h3"
+            icon={<RotateCcw size={30} />}
+            title={t('Chargement indisponible')}
+            description={t('Votre bibliothèque n’a pas pu être chargée.')}
+            action={
+              <Button variant="primary" onClick={onRetry}>
+                {t('Réessayer')}
+              </Button>
+            }
+          />
         ) : !(collectionIndex ? collections.length : items.length) ? (
-          <motion.div className="library-empty" role="status" {...reveal()}>
-            {page === 'favorites' ? (
-              <Heart size={32} />
-            ) : collectionIndex ? (
-              <Layers3 size={32} />
-            ) : (
-              <Film size={32} />
-            )}
-            <h3>
-              {page === 'favorites'
-                ? t('Vos prochains coups de cœur vous attendent.')
-                : search.trim()
-                  ? t('Aucune collection ne correspond.')
-                  : collectionIndex
-                    ? t('Aucune collection pour le moment.')
-                    : collectionId
-                      ? t('Cette collection est vide.')
-                      : t('Aucun titre pour le moment.')}
-            </h3>
-            <p>
-              {page === 'favorites'
-                ? t(
-                    'Utilisez le cœur sur un film ou une série pour le retrouver ici.',
-                  )
-                : collectionIndex
+          <motion.div role="status" {...reveal()}>
+            <EmptyState
+              role="status"
+              headingAs="h3"
+              icon={
+                page === 'favorites' ? (
+                  <Heart size={32} />
+                ) : collectionIndex ? (
+                  <Layers3 size={32} />
+                ) : (
+                  <Film size={32} />
+                )
+              }
+              title={
+                page === 'favorites'
+                  ? t('Vos prochains coups de cœur vous attendent.')
+                  : search.trim()
+                    ? t('Aucune collection ne correspond.')
+                    : collectionIndex
+                      ? t('Aucune collection pour le moment.')
+                      : collectionId
+                        ? t('Cette collection est vide.')
+                        : t('Aucun titre pour le moment.')
+              }
+              description={
+                page === 'favorites'
                   ? t(
-                      'Les collections accessibles avec votre compte apparaîtront ici.',
+                      'Utilisez le cœur sur un film ou une série pour le retrouver ici.',
                     )
-                  : t(
-                      'Les titres accessibles avec votre compte apparaîtront ici.',
-                    )}
-            </p>
-            {page === 'favorites' && (
-              <button
-                className="home-primary"
-                onClick={() => onNavigate('movies')}
-              >
-                {t('Explorer les films')} <ArrowUpRight size={17} />
-              </button>
-            )}
+                  : collectionIndex
+                    ? t(
+                        'Les collections accessibles avec votre compte apparaîtront ici.',
+                      )
+                    : t(
+                        'Les titres accessibles avec votre compte apparaîtront ici.',
+                      )
+              }
+              action={
+                page === 'favorites' ? (
+                  <Button
+                    variant="primary"
+                    onClick={() => onNavigate('movies')}
+                  >
+                    {t('Explorer les films')}{' '}
+                    <ArrowUpRight size={17} aria-hidden="true" />
+                  </Button>
+                ) : undefined
+              }
+            />
           </motion.div>
         ) : (
           <motion.div
@@ -567,14 +586,15 @@ export function LibraryView({
                         onSelect={() => onCollection?.(item.id)}
                       >
                         <div className="collection-preview-copy">
-                          <button
-                            type="button"
+                          <Button
+                            variant="secondary"
+                            size="sm"
                             data-preview-select
                             onClick={() => onCollection?.(item.id)}
-                            className="glass-control"
                           >
-                            {t('Explorer')} <ArrowUpRight size={16} />
-                          </button>
+                            {t('Explorer')}{' '}
+                            <ArrowUpRight size={16} aria-hidden="true" />
+                          </Button>
                           <small>{countLabel}</small>
                           {item.overview && <p>{item.overview}</p>}
                         </div>
@@ -604,13 +624,16 @@ export function LibraryView({
               onLoadMore={onLoadMore}
             />
             {loadMoreError && (
-              <p className="home-inline-error" role="alert">
-                {t('La suite n’a pas pu être chargée.')}
-              </p>
+              <AlertBanner
+                tone="error"
+                className="my-6"
+                title={t('La suite n’a pas pu être chargée.')}
+              />
             )}
             {hasMore && (
-              <button
-                className="home-more glass-control"
+              <Button
+                variant="secondary"
+                className="home-more"
                 disabled={loadingMore}
                 onClick={onLoadMore}
               >
@@ -621,8 +644,8 @@ export function LibraryView({
                     : collectionIndex
                       ? t('Afficher plus de collections')
                       : t('Afficher plus de titres')}
-                <ArrowUpRight size={17} />
-              </button>
+                <ArrowUpRight size={17} aria-hidden="true" />
+              </Button>
             )}
           </motion.div>
         )}
@@ -767,8 +790,8 @@ function MoviesIntro({
           )}
           <div className="library-feature-actions">
             {onPlay && (
-              <button
-                type="button"
+              <Button
+                variant="primary"
                 className="home-primary"
                 data-artwork-open="player"
                 onClick={(event) =>
@@ -777,12 +800,12 @@ function MoviesIntro({
                   )
                 }
               >
-                <Play size={16} fill="currentColor" />{' '}
+                <Play size={16} fill="currentColor" aria-hidden="true" />{' '}
                 {featured.progress > 0 ? t('Reprendre') : t('Lire')}
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
+              variant="secondary"
               className="library-outline-button media-tile-select"
               data-artwork-open="details"
               onClick={(event) =>
@@ -791,8 +814,8 @@ function MoviesIntro({
                 )
               }
             >
-              {t('Voir la fiche')} <ArrowUpRight size={16} />
-            </button>
+              {t('Voir la fiche')} <ArrowUpRight size={16} aria-hidden="true" />
+            </Button>
           </div>
         </div>
       )}

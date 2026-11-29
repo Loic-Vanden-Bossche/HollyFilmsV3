@@ -19,7 +19,9 @@ import {
 import { AdminUserPolicyFields } from './AdminUserPolicyFields.tsx'
 import { useI18n } from './i18n/I18nProvider.tsx'
 import { localizeText } from './i18n/messages.ts'
+import { AlertBanner } from './ui/AlertBanner.tsx'
 import { Button } from './ui/Button.tsx'
+import { Skeleton } from './ui/Skeleton.tsx'
 import { TextInput } from './ui/TextInput.tsx'
 import { useModalPresence } from './ui/use-modal-presence.ts'
 import './admin-user-editor.css'
@@ -93,15 +95,16 @@ export function AdminUserEditor({
               </p>
             )}
           </div>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             aria-label={t('Fermer')}
             className="admin-user-editor-close"
             disabled={busy}
             onClick={close}
           >
             <X size={20} aria-hidden="true" />
-          </button>
+          </Button>
         </header>
         {!account ? (
           <CreateAccount
@@ -124,7 +127,14 @@ export function AdminUserEditor({
         ) : (
           <div className="admin-user-editor-body">
             {details.isPending ? (
-              <p role="status">{t('Chargement…')}</p>
+              <div
+                role="status"
+                aria-label={t('Chargement…')}
+                className="grid gap-3"
+              >
+                <span className="sr-only">{t('Chargement…')}</span>
+                <Skeleton variant="rect" height={64} count={2} />
+              </div>
             ) : (
               <>
                 <EditorError error={details.error} />
@@ -147,13 +157,14 @@ function EditorError({ error }: { error: Error | null }) {
   const { t } = useI18n()
   return (
     error && (
-      <p className="admin-user-editor-error" role="alert">
-        {localizeText(
+      <AlertBanner
+        tone="error"
+        title={localizeText(
           t,
           error.message,
           'Impossible d’effectuer cette action. Réessaie.',
         )}
-      </p>
+      />
     )
   )
 }
@@ -454,8 +465,8 @@ function EditAccount({
                         {t('Annuler')}
                       </Button>
                       <Button
+                        variant="destructive"
                         disabled={pending}
-                        className="admin-user-delete"
                         onClick={() => remove.mutate()}
                       >
                         {t('Confirmer la suppression')}
@@ -464,8 +475,8 @@ function EditAccount({
                   </>
                 ) : (
                   <Button
+                    variant="destructive"
                     disabled={pending}
-                    className="admin-user-delete"
                     onClick={() => {
                       remove.reset()
                       setConfirmDelete(true)
@@ -524,7 +535,14 @@ function EditAccount({
               </form>
             )}
             {optionsNeeded && options.isPending && (
-              <p role="status">{t('Chargement…')}</p>
+              <div
+                role="status"
+                aria-label={t('Chargement…')}
+                className="grid gap-3"
+              >
+                <span className="sr-only">{t('Chargement…')}</span>
+                <Skeleton variant="rect" height={56} count={2} />
+              </div>
             )}
             {optionsNeeded && options.isError && (
               <>
@@ -561,7 +579,9 @@ function EditAccount({
       </div>
       <footer className="admin-user-editor-footer">
         <div className="admin-user-editor-feedback">
-          {notice && <p role="status">{notice}</p>}
+          {notice && (
+            <AlertBanner tone="success" role="status" title={notice} />
+          )}
           <EditorError error={save.error} />
         </div>
         {user.canEdit && (

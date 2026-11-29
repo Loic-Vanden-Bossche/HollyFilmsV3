@@ -93,40 +93,58 @@ export const Settings: Story = {
     const editor = within(
       await canvas.findByRole('dialog', { name: 'Camille' }),
     )
-    const hidden = await editor.findByRole('checkbox', {
+    const hidden = await editor.findByRole('switch', {
       name: /Masquer sur l’écran de connexion/,
     })
-    await expect(hidden).toBeChecked()
+    await expect(hidden).toHaveAttribute('aria-checked', 'true')
     await userEvent.click(hidden)
     await userEvent.click(
       editor.getByRole('button', { name: 'Accès aux ressources' }),
     )
-    const allowAll = await editor.findByRole('checkbox', {
+    const allowAll = await editor.findByRole('switch', {
       name: 'Toutes les bibliothèques',
     })
     await userEvent.click(allowAll)
     await userEvent.click(
       within(editor.getByRole('group', { name: /^Bibliothèques$/ })).getByRole(
-        'checkbox',
+        'switch',
         { name: 'Cinéma' },
       ),
     )
     await userEvent.click(
       editor.getByRole('button', { name: 'Contrôle parental' }),
     )
-    await userEvent.selectOptions(
+    const selectOption = async (
+      trigger: HTMLElement,
+      value: string,
+      optionLabel: string,
+    ) => {
+      if (trigger.tagName === 'SELECT') {
+        await userEvent.selectOptions(trigger, value)
+        return
+      }
+      await userEvent.click(trigger)
+      await userEvent.click(
+        await within(trigger.ownerDocument.body).findByRole('option', {
+          name: optionLabel,
+        }),
+      )
+    }
+    await selectOption(
       await editor.findByRole('combobox', { name: 'Classification maximale' }),
       'fr-12',
+      'Interdit aux moins de 12 ans',
     )
     await userEvent.click(
       editor.getByRole('button', { name: 'Ajouter un créneau' }),
     )
-    await userEvent.selectOptions(
+    await selectOption(
       within(editor.getByRole('group', { name: 'Créneau 1' })).getByRole(
         'combobox',
         { name: 'Jour' },
       ),
       'Weekend',
+      'Week-end',
     )
     await userEvent.click(
       editor.getByRole('button', { name: 'Enregistrer les paramètres' }),

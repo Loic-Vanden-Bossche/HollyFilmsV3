@@ -1,25 +1,28 @@
 @reference '../index.css';
 
 .holly-tooltip-positioner {
-  z-index: 200;
+  z-index: var(--hf-z-tooltip);
   max-width: min(280px, var(--available-width));
 }
 .holly-tooltip {
   @apply border border-glass-edge text-foreground;
   position: relative;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--hf-radius-lg);
   padding: 8px 12px;
   font-size: 12px;
   font-weight: 500;
   line-height: 1.45;
   text-align: center;
   overflow-wrap: anywhere;
-  background: linear-gradient(135deg, #162a3af5, #0b1525fa);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--hf-surface-2) 96%, transparent),
+    color-mix(in srgb, var(--hf-surface-1) 98%, transparent)
+  );
+  -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
-  box-shadow:
-    0 8px 24px #0005,
-    inset 0 1px #ffffff0a;
+  box-shadow: var(--hf-shadow-glass-control);
   transform-origin: var(--transform-origin);
 }
 .holly-tooltip::after {
@@ -30,14 +33,25 @@
   background: linear-gradient(
     90deg,
     transparent,
-    #4ade80,
-    #3b82f6,
+    var(--hf-brand-start),
+    var(--hf-brand-end),
     transparent
   );
 }
 @media (prefers-reduced-transparency: reduce) {
   .holly-tooltip {
-    background: #0d1929;
+    background: var(--hf-glass-solid-fallback);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .holly-tooltip {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }

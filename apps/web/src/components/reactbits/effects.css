@@ -56,7 +56,7 @@
 .rb-rotating-text {
   position: relative;
   perspective: 500px;
-  height: 76px;
+  min-height: 76px;
 }
 .rb-rotating-text > div {
   transform-origin: 50% 80%;
@@ -255,9 +255,9 @@
   cursor: pointer;
 }
 .rb-elastic-slider:focus-within {
-  outline: 2px solid #7dded8;
+  outline: 2px solid var(--hf-ring);
   outline-offset: 3px;
-  border-radius: 10px;
+  border-radius: var(--hf-radius-lg);
 }
 .rb-magic-bento {
   display: grid;
@@ -266,10 +266,14 @@
   margin-bottom: 32px;
 }
 .rb-bento-cell {
-  border: 1px solid #7dded826;
-  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--hf-link) 15%, transparent);
+  border-radius: var(--hf-radius-panel);
   padding: 28px;
-  background: linear-gradient(140deg, #132b3d90, #0d1726);
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--hf-surface-3) 75%, transparent),
+    var(--hf-surface-1)
+  );
   overflow: hidden;
 }
 .rb-bento-cell:first-child {
@@ -362,10 +366,11 @@
   position: absolute;
   inset: 7px;
   overflow: hidden;
-  border: 1px solid #b0f5e829;
-  border-radius: 16px;
-  background: #132238;
-  box-shadow: 0 14px 40px #0006;
+  border: 1px solid
+    color-mix(in srgb, var(--hf-highlight-mint) 16%, transparent);
+  border-radius: var(--hf-radius-card);
+  background: var(--hf-surface-2);
+  box-shadow: var(--hf-shadow-glass);
 }
 .rb-dome-poster img {
   width: 100%;
@@ -389,8 +394,8 @@
 }
 .rb-dome-caption span {
   display: block;
-  color: #a4b6cb;
-  font-size: 8px;
+  color: var(--hf-text-muted);
+  font-size: 10px;
   margin-bottom: 5px;
 }
 .rb-dome-caption strong {
@@ -438,7 +443,7 @@
 .rb-staggered-menu[data-exiting] {
   display: block;
   pointer-events: none;
-  z-index: 10;
+  z-index: var(--hf-z-dialog);
 }
 .rb-menu-panel {
   transform-origin: var(--dialog-origin, top);
@@ -448,10 +453,15 @@
   width: min(1440px, 100%);
   margin: auto;
   padding: 32px clamp(24px, 5vw, 80px);
-  border: 1px solid #7dded829;
-  border-radius: 28px;
+  border: 1px solid color-mix(in srgb, var(--hf-link) 16%, transparent);
+  border-radius: var(--hf-radius-panel);
   background:
-    radial-gradient(ellipse at 100% 0, #3b82f61c, transparent 60%), #0d1726;
+    radial-gradient(
+      ellipse at 100% 0,
+      color-mix(in srgb, var(--hf-brand-end) 11%, transparent),
+      transparent 60%
+    ),
+    var(--hf-surface-1);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -567,7 +577,7 @@
   display: block;
   height: 85%;
   aspect-ratio: 2/3;
-  border-radius: 12px;
+  border-radius: var(--hf-radius-card);
   overflow: hidden;
   transform: rotate(-8deg);
 }
@@ -615,7 +625,7 @@
   }
   .rb-menu-panel footer {
     flex-direction: column;
-    font-size: 8px;
+    font-size: 10px;
   }
   .rb-flowing-menu > button {
     min-height: 140px;
@@ -667,11 +677,33 @@
     backdrop-filter: none !important;
   }
   .rb-gradual-blur {
-    background: linear-gradient(transparent, #080f1b);
+    background: linear-gradient(transparent, var(--hf-surface-0));
   }
   .rb-staggered-menu::backdrop {
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background: #080f1b;
+    background: var(--hf-surface-0);
+  }
+}
+@media (forced-colors: active) {
+  .rb-gooey-pill {
+    forced-color-adjust: none;
+    border: 1px solid Highlight;
+    background: Highlight;
+  }
+  .rb-gooey-nav button[aria-current] {
+    color: HighlightText;
+  }
+  .rb-elastic-track {
+    forced-color-adjust: none;
+    background: Canvas;
+    border: 1px solid CanvasText;
+  }
+  .rb-elastic-track i {
+    background: Highlight;
+  }
+  .rb-shiny-highlight {
+    display: none;
   }
 }
 
@@ -684,7 +716,7 @@
   z-index: 3;
 }
 .auth-effect-frame {
-  border-radius: 24px;
+  border-radius: var(--hf-radius-panel);
 }
 .auth-effect-frame > .rb-spotlight {
   border-radius: inherit;
@@ -695,7 +727,7 @@
 }
 .hero-play-border,
 .landing-action-border {
-  border-radius: 999px;
+  border-radius: var(--hf-radius-control);
 }
 .hero-favorite,
 .admin-request-avatar {
@@ -703,31 +735,6 @@
 }
 .player-menu > div > .player-menu-actions {
   margin-top: 8px;
-}
-.home-page .home-brand {
-  flex-shrink: 0;
-}
-@media (max-width: 740px) {
-  .home-brand {
-    flex-basis: calc(100% - 140px);
-  }
-  .home-tools .home-search {
-    order: 4;
-  }
-}
-@media (max-width: 430px) {
-  .home-brand > span:last-child {
-    display: none;
-  }
-  .home-brand {
-    flex-basis: calc(100% - 140px);
-  }
-  .home-topbar {
-    gap: 12px 4px;
-  }
-  .home-icon-button {
-    min-width: 34px;
-  }
 }
 
 .rb-click-spark i {

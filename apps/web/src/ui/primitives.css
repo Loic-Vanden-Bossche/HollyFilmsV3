@@ -1,0 +1,143 @@
+@reference '../index.css';
+
+.holly-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: 44px;
+  height: 24px;
+  padding: 2px;
+  border-radius: var(--hf-radius-control);
+  border: 1px solid var(--hf-border-input);
+  background: var(--hf-surface-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--hf-micro) var(--hf-ease-out),
+    border-color var(--hf-micro) var(--hf-ease-out);
+}
+.holly-switch[data-checked] {
+  border-color: transparent;
+  background: linear-gradient(
+    105deg in oklab,
+    var(--hf-brand-start),
+    var(--hf-brand-end)
+  );
+}
+.holly-switch:focus-visible {
+  outline: 2px solid var(--hf-ring);
+  outline-offset: 2px;
+}
+.holly-switch[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.holly-switch-thumb {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--hf-radius-control);
+  background: var(--hf-text-primary);
+  box-shadow: 0 1px 3px #03081066;
+  transform: translateX(0);
+  transition:
+    transform var(--hf-micro) var(--hf-ease-out),
+    background-color var(--hf-micro) var(--hf-ease-out);
+}
+.holly-switch[data-checked] .holly-switch-thumb {
+  transform: translateX(20px);
+  background: var(--hf-surface-0);
+}
+
+.holly-skeleton {
+  background: linear-gradient(
+    110deg,
+    var(--hf-surface-muted) 25%,
+    var(--hf-surface-secondary) 50%,
+    var(--hf-surface-muted) 75%
+  );
+  background-size: 200% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-performance='light']) .holly-skeleton {
+    animation: holly-skeleton-shimmer 1.8s var(--hf-ease-in-out) infinite;
+  }
+}
+@keyframes holly-skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+:root[data-performance='light'] .holly-skeleton {
+  background: var(--hf-surface-muted);
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .holly-switch,
+  .holly-switch-thumb {
+    transition: none;
+  }
+  .holly-skeleton {
+    background: var(--hf-surface-muted);
+    animation: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .holly-alert-banner,
+  .holly-empty-state {
+    background-color: var(--hf-glass-solid-fallback);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .holly-switch {
+    forced-color-adjust: none;
+    background: ButtonFace;
+    border: 2px solid ButtonBorder;
+  }
+  .holly-switch-thumb {
+    background: ButtonText;
+  }
+  .holly-switch[data-checked] {
+    background: Highlight;
+    border-color: Highlight;
+  }
+  .holly-switch[data-checked] .holly-switch-thumb {
+    background: HighlightText;
+  }
+  .holly-switch-field,
+  .holly-switch-text {
+    opacity: 1;
+  }
+  .holly-switch-field:has(.holly-switch[data-disabled]) .holly-switch-text,
+  .holly-switch-field:has(.holly-switch[data-disabled]) .holly-switch-text > * {
+    color: GrayText;
+  }
+  .holly-switch[data-disabled] {
+    background: ButtonFace;
+    border-color: GrayText;
+    opacity: 1;
+  }
+  .holly-switch[data-disabled] .holly-switch-thumb {
+    background: GrayText;
+  }
+  .holly-alert-banner,
+  .holly-empty-state {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :root:not([data-performance='light']) .holly-skeleton,
+  .holly-skeleton {
+    forced-color-adjust: none;
+    background: Canvas;
+    border: 1px solid CanvasText;
+    animation: none;
+  }
+}

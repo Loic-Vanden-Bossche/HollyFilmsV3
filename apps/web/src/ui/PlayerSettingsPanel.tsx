@@ -15,6 +15,7 @@ import {
 import { duration, ease } from '../motion/tokens.ts'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { usePerformanceReducedMotion } from '../performance/PerformanceProvider.tsx'
+import { Button } from './Button.tsx'
 import { Tooltip } from './Tooltip.tsx'
 import '../player.css'
 
@@ -146,14 +147,15 @@ export function PlayerSettingsPanel({
         </motion.span>
         <h2>{title === 'SyncPlay' ? title : t(title)}</h2>
         <Tooltip>
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             className="player-icon player-menu-close"
-            type="button"
             aria-label={t('Fermer les options')}
             onClick={onClose}
           >
-            <X size={18} />
-          </button>
+            <X size={18} aria-hidden="true" />
+          </Button>
         </Tooltip>
       </header>
       <motion.div

@@ -1,7 +1,7 @@
 @reference '../index.css';
 .holly-select-trigger,
 .holly-select-native select {
-  @apply border border-glass-edge bg-glass-control text-foreground;
+  @apply border border-input bg-glass-control text-foreground;
   display: flex;
   width: 100%;
   min-width: 0;
@@ -10,7 +10,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 12px;
-  border-radius: 11px;
+  border-radius: var(--hf-radius-lg);
   font: inherit;
   font-size: 13px;
   text-align: left;
@@ -54,18 +54,23 @@
   rotate: 180deg;
 }
 .holly-select-positioner {
-  z-index: 100;
+  z-index: var(--hf-z-popover);
   outline: none;
 }
 .holly-select-popup {
   @apply border border-glass-edge text-foreground shadow-glass-control;
-  background: linear-gradient(150deg, #162739f7, #0d1726fc);
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--hf-surface-2) 97%, transparent),
+    color-mix(in srgb, var(--hf-surface-1) 99%, transparent)
+  );
+  -webkit-backdrop-filter: blur(24px);
   backdrop-filter: blur(24px);
   width: var(--anchor-width);
   min-width: min(180px, var(--available-width));
   max-width: var(--available-width);
   max-height: min(320px, var(--available-height));
-  border-radius: 14px;
+  border-radius: var(--hf-radius-card);
   padding: 5px;
   overflow: hidden;
   transform-origin: var(--transform-origin);
@@ -81,7 +86,7 @@
   flex-direction: column;
 }
 .holly-select-search {
-  @apply border border-glass-edge text-link;
+  @apply border border-input text-link;
   display: flex;
   flex: none;
   align-items: center;
@@ -89,8 +94,8 @@
   min-width: 0;
   margin-bottom: 4px;
   padding-inline: 10px;
-  border-radius: 9px;
-  background: #0a1524;
+  border-radius: var(--hf-radius-lg);
+  background: var(--hf-surface-0);
 }
 .holly-select-search:focus-within {
   @apply border-ring;
@@ -155,7 +160,11 @@
 }
 .holly-select-option[data-selected] {
   @apply text-link;
-  background: linear-gradient(100deg, #4ade8014, #3b82f614);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--hf-brand-start) 8%, transparent),
+    color-mix(in srgb, var(--hf-brand-end) 8%, transparent)
+  );
 }
 .holly-select-option[data-highlighted][data-selected] {
   @apply bg-accent;
@@ -179,7 +188,7 @@
   inset: 24% auto 24% 2px;
   width: 2px;
   border-radius: 2px;
-  background: linear-gradient(#4ade80, #3b82f6);
+  background: linear-gradient(var(--hf-brand-start), var(--hf-brand-end));
 }
 .holly-select-native,
 .holly-select-native-control {
@@ -218,7 +227,32 @@
 }
 @media (prefers-reduced-transparency: reduce) {
   .holly-select-popup {
-    @apply bg-card;
+    background: var(--hf-glass-solid-fallback);
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .holly-select-trigger,
+  .holly-select-native select,
+  .holly-select-popup,
+  .holly-select-search {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid ButtonBorder;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .holly-select-option[data-highlighted] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .holly-select-option[data-selected] {
+    border: 1px solid Highlight;
+  }
+  .holly-select-option[data-highlighted]::before {
+    background: HighlightText;
   }
 }

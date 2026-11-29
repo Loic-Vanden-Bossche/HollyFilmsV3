@@ -20,7 +20,26 @@ export default {
         sans: ['DM Sans', 'sans-serif'],
         logo: ['HollyFilms', 'sans-serif'],
       },
-      borderRadius: { panel: '24px', card: '16px', control: '9999px' },
+      borderRadius: {
+        lg: '8px',
+        card: '16px',
+        panel: '24px',
+        control: '9999px',
+      },
+      zIndex: {
+        backdrop: '-1',
+        base: '0',
+        'card-overlay': '10',
+        topbar: '20',
+        dropdown: '30',
+        preview: '40',
+        intro: '50',
+        dialog: '60',
+        player: '70',
+        popover: '80',
+        tooltip: '90',
+        'skip-link': '100',
+      },
       spacing: { stage: 'clamp(20px, 4vw, 64px)' },
       colors: {
         background,
@@ -35,12 +54,13 @@ export default {
         success: colors.green[300],
         destructive: { DEFAULT: '#fda4af', foreground: background },
         border,
-        input: '#536b84',
+        input: '#627b96',
         glass: {
           DEFAULT: '#0d1726d9',
           strong: '#0d1726ed',
           control: '#ecf4fb0a',
           edge: '#ecf4fb1f',
+          'solid-fallback': '#101b2bf5',
         },
         ring,
         chart: {
@@ -60,6 +80,8 @@ export default {
       boxShadow: {
         glass: 'inset 0 1px 0 #ecf4fb1f, 0 16px 48px #03081040',
         'glass-control': 'inset 0 1px 0 #ecf4fb14, 0 4px 16px #03081020',
+        'aurora-hover':
+          '0 16px 36px -10px rgb(59 130 246 / 25%), 0 0 24px 2px rgb(74 222 128 / 18%)',
       },
       backdropBlur: { glass: '24px' },
     },

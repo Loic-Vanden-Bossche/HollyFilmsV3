@@ -6,10 +6,7 @@ import { duration, ease, staggerDelay } from './motion/tokens.ts'
 import { usePerformanceReducedMotion } from './performance/PerformanceProvider.tsx'
 import { PerformancePreference } from './performance/PerformancePreference.tsx'
 import {
-  ArrowLeft,
   Camera,
-  Check,
-  CircleAlert,
   LockKeyhole,
   LogOut,
   ShieldCheck,
@@ -17,9 +14,19 @@ import {
   UserRound,
 } from 'lucide-react'
 import type { AccountProfile } from '@hollyfilms/shared/profile'
+import { AlertBanner } from './ui/AlertBanner.tsx'
+import { AppLink } from './ui/AppLink.tsx'
+import { Button } from './ui/Button.tsx'
+import { EmptyState } from './ui/EmptyState.tsx'
 import { LanguageSelect } from './ui/LanguageSelect.tsx'
-import { Wordmark } from './ui/Wordmark.tsx'
+import { MemberPageShell } from './ui/MemberPageShell.tsx'
+import {
+  useMemberShellAccount,
+  type MemberShellAccount,
+} from './ui/member-shell-account.ts'
 import { ProfileAvatar } from './ui/ProfileAvatar.tsx'
+import { Skeleton } from './ui/Skeleton.tsx'
+import { TextInput } from './ui/TextInput.tsx'
 import './profile.css'
 
 export type ProfilePageProps = {
@@ -27,6 +34,7 @@ export type ProfilePageProps = {
   avatarUrl?: string
   state: 'loading' | 'ready' | 'error'
   signingOut?: boolean
+  account?: MemberShellAccount
   deviceSettings?: ReactNode
   onRetry: () => void
   onUpload: (file: File) => Promise<void>
@@ -40,6 +48,7 @@ export function ProfilePage({
   avatarUrl,
   state,
   signingOut,
+  account,
   deviceSettings,
   onRetry,
   onUpload,
@@ -104,33 +113,40 @@ export function ProfilePage({
       delay: reduced ? 0 : staggerDelay(order),
     },
   })
+  const contextAccount = useMemberShellAccount()
+  const shellAccount: MemberShellAccount | undefined =
+    account ??
+    contextAccount ??
+    (profile
+      ? {
+          username: profile.name,
+          avatarUrl,
+          isAdmin: profile.isAdministrator,
+          onSignOut,
+          signingOut,
+        }
+      : undefined)
   const feedback = notice && (
-    <motion.p
+    <motion.div
       key={notice.text}
-      className={notice.error ? 'profile-notice is-error' : 'profile-notice'}
-      role={notice.error ? 'alert' : 'status'}
       initial={{ opacity: 0.55, y: reduced ? 0 : 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: duration.micro, ease: ease.out }}
+      className="mt-3"
     >
-      {notice.error ? (
-        <CircleAlert size={17} aria-hidden="true" />
-      ) : (
-        <Check size={17} aria-hidden="true" />
-      )}
-      {localizeText(t, notice.text, 'Impossible d’enregistrer. Réessaie.')}
-    </motion.p>
+      <AlertBanner
+        tone={notice.error ? 'error' : 'success'}
+        role={notice.error ? 'alert' : 'status'}
+        title={localizeText(
+          t,
+          notice.text,
+          'Impossible d’enregistrer. Réessaie.',
+        )}
+      />
+    </motion.div>
   )
   return (
-    <main className="profile-page">
-      <header className="profile-topbar">
-        <a href="/app" aria-label={t('HollyFilms, accueil')}>
-          <Wordmark />
-        </a>
-        <a href="/app" className="profile-back">
-          <ArrowLeft size={17} /> {t('Retour au catalogue')}
-        </a>
-      </header>
+    <MemberPageShell variant="page" account={shellAccount} backHref="/app">
       <motion.div className="profile-heading" {...entry(0)}>
         <span className="profile-eyebrow">{t('VOTRE ESPACE')}</span>
         <h1>
@@ -142,22 +158,30 @@ export function ProfilePage({
       {state === 'loading' && (
         <div className="profile-grid" role="status">
           <div className="profile-panel profile-identity profile-pending">
-            <span className="profile-portrait" aria-hidden="true" />
-            {t('Chargement du profil…')}
+            <Skeleton variant="circle" width={142} height={142} />
+            <Skeleton variant="text" count={2} width="70%" />
+            <span className="sr-only">{t('Chargement du profil…')}</span>
           </div>
           <div className="profile-settings" aria-hidden="true">
-            <div className="profile-panel surface-placeholder" />
-            <div className="profile-panel surface-placeholder" />
+            <div className="profile-panel grid gap-4">
+              <Skeleton variant="text" count={3} />
+            </div>
+            <div className="profile-panel grid gap-4">
+              <Skeleton variant="text" count={3} />
+            </div>
           </div>
         </div>
       )}
       {state === 'error' && (
-        <div className="profile-panel">
-          <p role="alert">{t('Impossible de charger le profil.')}</p>
-          <button className="profile-button" onClick={onRetry}>
-            {t('Réessayer')}
-          </button>
-        </div>
+        <EmptyState
+          role="alert"
+          title={t('Impossible de charger le profil.')}
+          action={
+            <Button variant="primary" onClick={onRetry}>
+              {t('Réessayer')}
+            </Button>
+          }
+        />
       )}
       {profile && state === 'ready' && (
         <div className="profile-grid">
@@ -209,30 +233,32 @@ export function ProfilePage({
                       )
                   }}
                 />
-                <button
+                <Button
                   ref={changePhoto}
-                  className="profile-button profile-primary"
+                  variant="primary"
                   disabled={busy}
                   onClick={() => fileInput.current?.click()}
                 >
-                  <Camera size={17} /> {t('Changer la photo')}
-                </button>
+                  <Camera size={17} aria-hidden="true" />{' '}
+                  {t('Changer la photo')}
+                </Button>
                 <p className="profile-hint">
                   {t('JPG, PNG ou WebP · 2 Mo maximum')}
                 </p>
                 {profile.imageTag && (
-                  <button
+                  <Button
                     ref={resetPhoto}
-                    className="profile-text-button"
+                    variant="link"
+                    size="sm"
                     disabled={busy}
                     aria-expanded={confirmPhoto}
                     onClick={() => setConfirmPhoto(true)}
                   >
-                    <Trash2 size={15} />
+                    <Trash2 size={15} aria-hidden="true" />
                     {profile.google?.picture
                       ? t('Revenir à la photo Google')
                       : t('Supprimer la photo')}
-                  </button>
+                  </Button>
                 )}
                 <div
                   className="profile-confirm"
@@ -250,16 +276,18 @@ export function ProfilePage({
                     <div className="profile-confirm-body">
                       <p>{t('Supprimer la photo personnalisée ?')}</p>
                       <div>
-                        <button
+                        <Button
                           ref={cancelPhoto}
-                          className="profile-button"
+                          variant="secondary"
+                          size="sm"
                           disabled={busy}
                           onClick={() => setConfirmPhoto(false)}
                         >
                           {t('Annuler')}
-                        </button>
-                        <button
-                          className="profile-button"
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
                           disabled={busy}
                           onClick={() =>
                             void save(
@@ -273,7 +301,7 @@ export function ProfilePage({
                           }
                         >
                           {t('Confirmer')}
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   </div>
@@ -342,14 +370,15 @@ export function ProfilePage({
                         'Votre mot de passe est géré par votre compte Google. Votre connexion HollyFilms reste inchangée.',
                       )}
                     </p>
-                    <a
-                      className="profile-text-button"
-                      href="https://myaccount.google.com/security"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t('Gérer la sécurité Google ↗')}
-                    </a>
+                    <Button asChild variant="link" size="sm">
+                      <a
+                        href="https://myaccount.google.com/security"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {t('Gérer la sécurité Google ↗')}
+                      </a>
+                    </Button>
                   </div>
                 </div>
               ) : !profile.canEdit ? (
@@ -401,7 +430,7 @@ export function ProfilePage({
                     {profile.hasPassword && (
                       <label>
                         {t('Mot de passe actuel')}
-                        <input
+                        <TextInput
                           name="current"
                           type="password"
                           autoComplete="current-password"
@@ -413,7 +442,7 @@ export function ProfilePage({
                       <div className="profile-password-pair">
                         <label>
                           {t('Nouveau mot de passe')}
-                          <input
+                          <TextInput
                             name="next"
                             type="password"
                             autoComplete="new-password"
@@ -423,7 +452,7 @@ export function ProfilePage({
                         </label>
                         <label>
                           {t('Confirmer le mot de passe')}
-                          <input
+                          <TextInput
                             name="confirm"
                             type="password"
                             autoComplete="new-password"
@@ -441,26 +470,23 @@ export function ProfilePage({
                       </p>
                     )}
                     <div className="profile-form-actions">
-                      <button
-                        type="submit"
-                        className="profile-button profile-primary"
-                      >
+                      <Button type="submit" variant="primary">
                         {busy
                           ? t('Enregistrement…')
                           : removePassword
                             ? t('Confirmer la suppression')
                             : t('Enregistrer le mot de passe')}
-                      </button>
+                      </Button>
                       {!profile.isAdministrator && profile.hasPassword && (
-                        <button
-                          type="button"
-                          className="profile-text-button"
+                        <Button
+                          variant="link"
+                          size="sm"
                           onClick={() => setRemovePassword(!removePassword)}
                         >
                           {removePassword
                             ? t('Annuler')
                             : t('Supprimer le mot de passe')}
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </fieldset>
@@ -479,23 +505,26 @@ export function ProfilePage({
               </div>
               <div className="profile-session-actions">
                 {profile.isAdministrator && (
-                  <a href="/admin" className="profile-button">
-                    <ShieldCheck size={17} /> {t('Administration')}
-                  </a>
+                  <Button asChild variant="secondary">
+                    <AppLink href="/admin">
+                      <ShieldCheck size={17} aria-hidden="true" />{' '}
+                      {t('Administration')}
+                    </AppLink>
+                  </Button>
                 )}
-                <button
-                  className="profile-button"
+                <Button
+                  variant="secondary"
                   disabled={busy || signingOut}
                   onClick={onSignOut}
                 >
-                  <LogOut size={17} />
+                  <LogOut size={17} aria-hidden="true" />
                   {signingOut ? t('Déconnexion…') : t('Se déconnecter')}
-                </button>
+                </Button>
               </div>
             </motion.section>
           </div>
         </div>
       )}
-    </main>
+    </MemberPageShell>
   )
 }

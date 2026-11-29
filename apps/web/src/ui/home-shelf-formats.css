@@ -3,11 +3,14 @@
 /* Keep the shelf's document-edge gutters and the partial next tile. */
 .home-shelf-cover-slot {
   @apply bg-card;
+  position: relative;
+  container-type: inline-size;
+  overflow: hidden;
   width: 100%;
   display: block;
   aspect-ratio: 16 / 9;
   border: 0;
-  border-radius: 0.65rem;
+  border-radius: var(--hf-radius-card);
 }
 .home-shelves [data-shelf-format='poster'] .home-shelf-cover-slot {
   aspect-ratio: 2 / 3;

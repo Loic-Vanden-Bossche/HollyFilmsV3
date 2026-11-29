@@ -26,7 +26,9 @@ import { useI18n } from '../i18n/I18nProvider.tsx'
 import { localizeError, apiMessage } from '../i18n/api-messages.ts'
 import { usePerformanceReducedMotion } from '../performance/PerformanceProvider.tsx'
 import { useMotionPolicy } from '../components/reactbits/policy.ts'
+import { AppLink } from './AppLink.tsx'
 import { Select } from './Select.tsx'
+import { Switch } from './Switch.tsx'
 import { Tooltip } from './Tooltip.tsx'
 import { languageFlag } from './language-flags.ts'
 import { SubtitleFeedback, SubtitleStatusBadge } from './SubtitleFeedback.tsx'
@@ -434,18 +436,16 @@ export function SubtitlePanel({
           )}
           {library.data.administrator ? (
             <>
-              <label className="subtitle-match">
-                <input
-                  type="checkbox"
-                  checked={perfect}
-                  disabled={busy}
-                  onChange={(event) => {
-                    setPerfect(event.target.checked)
-                    resetSearch()
-                  }}
-                />
-                {t('Correspondance exacte uniquement')}
-              </label>
+              <Switch
+                label={t('Correspondance exacte uniquement')}
+                checked={perfect}
+                disabled={busy}
+                onCheckedChange={(checked) => {
+                  setPerfect(checked)
+                  resetSearch()
+                }}
+                className="subtitle-match"
+              />
               <motion.button
                 className="subtitle-action subtitle-primary bg-brand-gradient text-primary-foreground"
                 whileHover={reduced ? undefined : { y: -1 }}
@@ -673,7 +673,7 @@ export function SubtitlePanel({
                 )}
               </motion.div>
             ))}
-          <a
+          <AppLink
             className="subtitle-history"
             href={
               library.data.administrator
@@ -682,8 +682,8 @@ export function SubtitlePanel({
             }
           >
             {t('Suivre les demandes de sous-titres')}
-            <ArrowUpRight size={15} />
-          </a>
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </AppLink>
         </>
       )}
       <AnimatePresence>

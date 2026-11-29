@@ -179,6 +179,7 @@ export const LongList: Story = {
     })
     const body = within(canvasElement.ownerDocument.body)
     const native = trigger.tagName === 'SELECT'
+    if (!native) await userEvent.click(trigger)
     const locale = detectLocale([
       canvasElement.ownerDocument.documentElement.lang,
     ])
@@ -187,7 +188,6 @@ export const LongList: Story = {
       'Filtrer les options de « {field} »',
       { field: 'Qualité' },
     )
-    if (!native) await userEvent.click(trigger)
     const search = await body.findByLabelText(searchLabel)
     await userEvent.type(search, 'introuvable')
     await expect(

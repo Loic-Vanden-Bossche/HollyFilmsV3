@@ -2,7 +2,7 @@
   position: absolute;
   --sync-gap: 0.625rem;
   transform-origin: bottom right;
-  z-index: 8;
+  z-index: var(--hf-z-card-overlay);
   top: max(1rem, env(safe-area-inset-top));
   right: max(1rem, env(safe-area-inset-right));
   width: min(24rem, calc(100% - 2rem));
@@ -10,11 +10,16 @@
   overflow: auto;
   overscroll-behavior: contain;
   padding: 1rem;
-  border: 1px solid #83c7cb40;
-  border-radius: 1.15rem;
-  color: #ecf4fb;
-  background: linear-gradient(145deg, #152639fa, #080f1bf5);
-  box-shadow: 0 14px 42px #0006;
+  border: 1px solid color-mix(in srgb, var(--hf-link) 25%, transparent);
+  border-radius: var(--hf-radius-panel);
+  color: var(--hf-text-primary);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--hf-surface-2) 98%, transparent),
+    color-mix(in srgb, var(--hf-surface-0) 96%, transparent)
+  );
+  box-shadow: var(--hf-shadow-glass);
+  -webkit-backdrop-filter: blur(var(--performance-blur, 14px));
   backdrop-filter: blur(var(--performance-blur, 14px));
   font-size: 0.875rem;
 }
@@ -77,9 +82,9 @@
 .subtitle-sync input {
   padding: 0.45rem 0.7rem;
   min-height: 2.5rem;
-  border: 1px solid #9bbad42f;
-  border-radius: 0.65rem;
-  background: #1c2d40;
+  border: 1px solid var(--hf-border-input);
+  border-radius: var(--hf-radius-lg);
+  background: var(--hf-surface-0);
   color: inherit;
   text-align: center;
   cursor: pointer;
@@ -90,6 +95,7 @@
   justify-content: center;
   gap: 0.5rem;
   min-width: 0;
+  background: var(--hf-surface-1);
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -97,7 +103,7 @@
   flex-shrink: 0;
 }
 .subtitle-sync :is(button, input):focus-visible {
-  outline: 2px solid #b0f5e8;
+  outline: 2px solid var(--hf-ring);
   outline-offset: 2px;
 }
 .subtitle-sync button:disabled {
@@ -241,5 +247,22 @@
   }
   .subtitle-sync button {
     min-height: 44px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .subtitle-sync {
+    background: var(--hf-glass-solid-fallback);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .subtitle-sync {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

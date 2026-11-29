@@ -13,6 +13,7 @@ import {
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeft, RotateCcw } from 'lucide-react'
 import type { PlayerState } from '../playback/use-playback.ts'
+import { Button } from './Button.tsx'
 import { Wordmark } from './Wordmark.tsx'
 import { lockBodyScroll } from './body-scroll-lock.ts'
 import { ArtworkHeroContext } from './artwork-hero-context.ts'
@@ -212,9 +213,9 @@ export function PlayerShell({
                     'Vérifiez votre connexion et la disponibilité de ce titre.',
                   )}
             </p>
-            <button type="button" className="home-primary" onClick={onRetry}>
-              <RotateCcw size={18} /> {t('Réessayer')}
-            </button>
+            <Button variant="primary" onClick={onRetry}>
+              <RotateCcw size={18} aria-hidden="true" /> {t('Réessayer')}
+            </Button>
             {alternativeRecovery}
           </motion.div>
         )}

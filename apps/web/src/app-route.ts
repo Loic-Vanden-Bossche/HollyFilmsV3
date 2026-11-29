@@ -15,6 +15,69 @@ export type AppRoute = {
   paused?: boolean
 }
 
+export type AppDestination =
+  | { kind: 'landing' }
+  | { kind: 'login' }
+  | { kind: 'library'; route: AppRoute }
+  | { kind: 'profile' }
+  | { kind: 'requests'; section: 'media' | 'subtitles' }
+  | { kind: 'notifications' }
+  | { kind: 'admin'; section: 'users' | 'media' | 'subtitles' }
+  | { kind: 'unknown' }
+
+const noticeIdPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i
+
+export function parseAppLocation(
+  pathname: string,
+  search = '',
+): AppDestination {
+  const path = pathname.replace(/\/+$/, '') || '/'
+  const params = new URLSearchParams(search)
+  if (path === '/') return { kind: 'landing' }
+  if (path === '/login') return { kind: 'login' }
+  if (/^\/app(?:\/(favorites|movies|series|collections))?$/.test(path)) {
+    return { kind: 'library', route: readAppRoute(search, path) }
+  }
+  if (path === '/profile') return { kind: 'profile' }
+  if (path === '/requests') {
+    return {
+      kind: 'requests',
+      section: params.get('section') === 'subtitles' ? 'subtitles' : 'media',
+    }
+  }
+  if (path === '/notifications') return { kind: 'notifications' }
+  if (path === '/admin') {
+    const section = params.get('section')
+    return {
+      kind: 'admin',
+      section:
+        section === 'media' || section === 'subtitles' ? section : 'users',
+    }
+  }
+  if (path === '/admin/requests') {
+    return {
+      kind: 'admin',
+      section: params.get('section') === 'subtitles' ? 'subtitles' : 'media',
+    }
+  }
+  return { kind: 'unknown' }
+}
+
+export function isPrivateDestination(destination: AppDestination): boolean {
+  return (
+    destination.kind === 'library' ||
+    destination.kind === 'profile' ||
+    destination.kind === 'requests' ||
+    destination.kind === 'notifications' ||
+    destination.kind === 'admin'
+  )
+}
+
+export function readNoticeParam(search: string): string | undefined {
+  const value = new URLSearchParams(search).get('notice')
+  return value && noticeIdPattern.test(value) ? value : undefined
+}
+
 const id = (value: string | null) =>
   value && /^[\w-]{1,128}$/.test(value) ? value : undefined
 function number(value: string | null, min = 0) {

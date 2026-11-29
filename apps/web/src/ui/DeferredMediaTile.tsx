@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { motion, useInView } from 'motion/react'
 import { MediaTile } from './MediaTile.tsx'
+import { Skeleton } from './Skeleton.tsx'
 import { staggerDelay } from '../motion/tokens.ts'
 import { cinemaMotion } from '../components/reactbits/policy.ts'
 
@@ -63,7 +64,15 @@ export const DeferredMediaTile = memo(function DeferredMediaTile({
             setFocused(true)
           }}
           onClick={() => props.onSelect(props.item)}
-        />
+        >
+          <Skeleton
+            variant="rect"
+            className="absolute inset-0 size-full rounded-none"
+          />
+          <span className="media-card-cover-title" aria-hidden="true">
+            {props.item.title}
+          </span>
+        </button>
       )}
     </motion.div>
   )

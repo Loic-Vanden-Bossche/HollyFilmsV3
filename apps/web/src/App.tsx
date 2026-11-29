@@ -15,8 +15,10 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from 'react'
 import {
   authOptions,
@@ -32,6 +34,8 @@ import {
   getJellyfinUser,
   isJellyfinAccessDenied,
 } from '@hollyfilms/shared/jellyfin'
+
+type JellyfinUser = Awaited<ReturnType<typeof getJellyfinUser>>
 import { LoginForm } from './LoginForm.tsx'
 import {
   clearSession,
@@ -39,12 +43,27 @@ import {
   subscribeToSession,
   writeSession,
 } from './session.ts'
+import { AlertBanner } from './ui/AlertBanner.tsx'
+import { AppLink } from './ui/AppLink.tsx'
 import { Button } from './ui/Button.tsx'
 import { Wordmark } from './ui/Wordmark.tsx'
 import { GlassPanel } from './ui/GlassPanel.tsx'
 import { JellyfinStatus } from './ui/JellyfinStatus.tsx'
+import {
+  MemberShellAccountContext,
+  type MemberShellAccount,
+} from './ui/member-shell-account.ts'
 import { PlaybackRouteStatus } from './ui/PlaybackRouteStatus.tsx'
-import { navigateApp, takeAppReturn, useAppRoute } from './use-app-route.ts'
+import { isPrivateDestination, type AppDestination } from './app-route.ts'
+import {
+  navigateApp,
+  navigateTo,
+  takeAppReturn,
+  useAppLocation,
+  useAppRoute,
+} from './use-app-route.ts'
+import { useProfile } from './use-profile.ts'
+import { useNotificationInbox } from './notification-inbox.ts'
 import { usePerformanceController } from './performance/PerformanceProvider.tsx'
 import { bindPerformancePreference } from './performance/preferences.ts'
 import { releaseDeviceNotifications } from './pwa/notifications.ts'
@@ -52,23 +71,6 @@ import { setPwaViewer } from './pwa/runtime.ts'
 import { markNotificationsRead } from './notification-api.ts'
 
 const jellyfinUrl = new URL('/jellyfin', window.location.origin).href
-const isAdminPage = /^\/admin(?:\/requests)?\/?$/.test(window.location.pathname)
-const isProfilePage = /^\/profile\/?$/.test(window.location.pathname)
-const isNotificationsPage = /^\/notifications\/?$/.test(
-  window.location.pathname,
-)
-const isRequestsPage = /^\/requests\/?$/.test(window.location.pathname)
-const isLibraryPage =
-  /^\/app(?:\/(favorites|movies|series|collections))?\/?$/.test(
-    window.location.pathname,
-  )
-const isPrivatePage =
-  isAdminPage ||
-  isProfilePage ||
-  isNotificationsPage ||
-  isRequestsPage ||
-  isLibraryPage
-const secondaryButton = 'glass-control rounded-lg px-4 py-2 text-sm font-medium'
 const AdminDashboard = lazy(() =>
   import('./AdminDashboard.tsx').then((module) => ({
     default: module.AdminDashboard,
@@ -155,7 +157,7 @@ export default function App({
         writeSession(response.result.session)
         setSession(response.result.session)
         setLoginNotice(undefined)
-        window.location.assign(takeAppReturn())
+        void navigateTo(takeAppReturn(), 'replace')
       } else {
         setLoginNotice(statusNotice(response.result.status))
       }
@@ -169,6 +171,7 @@ export default function App({
     <QueryClientProvider key={scope.generation} client={scope.client}>
       <ArtworkHeroProvider>
         <SessionRoutes
+          key={scope.generation}
           session={scope.session}
           setSession={setSession}
           loginNotice={loginNotice}
@@ -177,6 +180,54 @@ export default function App({
         />
       </ArtworkHeroProvider>
     </QueryClientProvider>
+  )
+}
+
+function AuthenticatedMemberScope({
+  session,
+  user,
+  inPlaybackOnly,
+  isSigningOut,
+  onSignOut,
+  children,
+}: {
+  session: JellyfinSession
+  user: JellyfinUser
+  inPlaybackOnly: boolean
+  isSigningOut: boolean
+  onSignOut: () => void
+  children: ReactNode
+}) {
+  const profile = useProfile(session, !inPlaybackOnly)
+  const inbox = useNotificationInbox(
+    session,
+    user.id,
+    !inPlaybackOnly && !isSigningOut,
+  )
+  const username = profile.data?.name ?? user.name
+  const unreadNotifications = inbox.data?.pages[0]?.unread
+  const account = useMemo<MemberShellAccount>(
+    () => ({
+      username,
+      unreadNotifications,
+      avatarUrl: profile.avatarUrl,
+      isAdmin: user.isAdministrator,
+      onSignOut,
+      signingOut: isSigningOut,
+    }),
+    [
+      username,
+      unreadNotifications,
+      profile.avatarUrl,
+      user.isAdministrator,
+      onSignOut,
+      isSigningOut,
+    ],
+  )
+  return (
+    <MemberShellAccountContext.Provider value={account}>
+      {children}
+    </MemberShellAccountContext.Provider>
   )
 }
 
@@ -194,9 +245,21 @@ function SessionRoutes({
   isCompletingGoogle: boolean
 }) {
   const { t } = useI18n()
+  const loc = useAppLocation()
   const route = useAppRoute()
   const client = useQueryClient()
   const [isSigningOut, setIsSigningOut] = useState(false)
+  const [seenHomeIntro, setSeenHomeIntro] = useState(false)
+  const markHomeIntroSeen = useCallback(() => setSeenHomeIntro(true), [])
+  const destination: AppDestination = loc.destination
+  const isAdminPage = destination.kind === 'admin'
+  const isProfilePage = destination.kind === 'profile'
+  const isNotificationsPage = destination.kind === 'notifications'
+  const isRequestsPage = destination.kind === 'requests'
+  const isLibraryPage = destination.kind === 'library'
+  const isLoginPage = destination.kind === 'login'
+  const isPrivatePage = isPrivateDestination(destination)
+
   const options = useQuery({
     queryKey: ['auth-options'],
     queryFn: ({ signal }) => authOptions(signal),
@@ -223,27 +286,7 @@ function SessionRoutes({
             window.setTimeout(() => {
               if (!signal.aborted) void loadHomeScreen().catch(() => {})
             }, 0)
-          const user = await verified
-          if (
-            isLibraryPage &&
-            route.filter === 'all' &&
-            !route.search.trim() &&
-            !route.media &&
-            !route.play
-          ) {
-            void import('./home-queries.ts')
-              .then(({ prefetchHomeRows }) => {
-                const active = readSession()
-                if (
-                  !signal.aborted &&
-                  active?.deviceId === session.deviceId &&
-                  active.accessToken === session.accessToken
-                )
-                  prefetchHomeRows(client, jellyfinUrl, session, user.id)
-              })
-              .catch(() => {})
-          }
-          return user
+          return await verified
         }
       : skipToken,
     retry: false,
@@ -270,24 +313,62 @@ function SessionRoutes({
     return () => setPwaViewer(null)
   }, [viewer])
   useEffect(() => {
-    const notice = new URLSearchParams(location.search).get('notice')
     if (
-      !viewer ||
       !session ||
-      !notice ||
-      !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(notice)
+      !user.isSuccess ||
+      !isLibraryPage ||
+      route.filter !== 'all' ||
+      route.search.trim() ||
+      route.media ||
+      route.play
     )
       return
     let active = true
+    void loadHomeScreen().catch(() => {})
+    void import('./home-queries.ts')
+      .then(({ prefetchHomeRows }) => {
+        const current = readSession()
+        if (
+          active &&
+          current?.deviceId === session.deviceId &&
+          current.accessToken === session.accessToken
+        )
+          prefetchHomeRows(client, jellyfinUrl, session, user.data.id)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [
+    client,
+    session,
+    user.isSuccess,
+    user.data?.id,
+    isLibraryPage,
+    route.filter,
+    route.search,
+    route.media,
+    route.play,
+  ])
+  useEffect(() => {
+    if (session && user.isSuccess && isLoginPage) {
+      void navigateTo('/app', 'replace')
+    }
+  }, [session, user.isSuccess, isLoginPage])
+  const notice = loc.notice
+  useEffect(() => {
+    if (!viewer || !session || !notice) return
+    let active = true
     const markOpened = () => {
-      if (new URLSearchParams(location.search).get('notice') !== notice) return
+      if (new URLSearchParams(window.location.search).get('notice') !== notice)
+        return
       void markNotificationsRead(session, notice)
         .then(() => {
           if (!active) return
-          const url = new URL(location.href)
+          const url = new URL(window.location.href)
           if (url.searchParams.get('notice') === notice) {
             url.searchParams.delete('notice')
-            history.replaceState(history.state, '', url)
+            void navigateTo(url.pathname + url.search + url.hash, 'replace')
           }
           void client.invalidateQueries({
             queryKey: ['notifications', session.deviceId, viewer],
@@ -301,7 +382,7 @@ function SessionRoutes({
       active = false
       window.removeEventListener('online', markOpened)
     }
-  }, [client, session, viewer])
+  }, [client, session, viewer, notice])
   useEffect(() => {
     if (!session || !sessionRejected || isSigningOut) return
     const remaining = clearSession(session)
@@ -325,13 +406,7 @@ function SessionRoutes({
       writeSession(result.session)
       setSession(result.session)
       setLoginNotice(undefined)
-      window.location.assign(
-        isPrivatePage
-          ? window.location.pathname +
-              window.location.search +
-              window.location.hash
-          : '/app',
-      )
+      await navigateTo(isPrivatePage ? loc.href : '/app', 'replace')
     } else {
       setLoginNotice(statusNotice(result.status))
     }
@@ -367,7 +442,12 @@ function SessionRoutes({
         notice={loginNotice ? localizeText(t, loginNotice) : undefined}
         completingGoogle={isCompletingGoogle}
         authenticated={Boolean(session && user.isSuccess)}
-        initialAuth={isPrivatePage ? 'login' : null}
+        initialAuth={
+          isPrivatePage || (isLoginPage && !session) ? 'login' : null
+        }
+        onAuthClose={() => {
+          if (isLoginPage) void navigateTo('/', 'replace')
+        }}
         onSignIn={signIn}
       />
     )
@@ -405,43 +485,47 @@ function SessionRoutes({
       </main>
     )
 
-  if (!isAdminPage && user.isSuccess) {
+  if (user.isSuccess && (!isAdminPage || user.data.isAdministrator)) {
+    const inPlaybackOnly = isLibraryPage && Boolean(route.play)
     return (
-      <Suspense fallback={opening}>
-        {isNotificationsPage ? (
-          <NotificationsPage session={session} userId={user.data.id} />
-        ) : isRequestsPage ? (
-          <RequestsPage session={session} />
-        ) : isProfilePage ? (
-          <ProfileScreen
-            session={session}
-            onSignOut={() => void signOut()}
-            signingOut={isSigningOut}
-          />
-        ) : (
-          <HomeScreen
-            routeOpenedAt={route.openedAt}
-            key={session.deviceId}
-            session={session}
-            user={user.data}
-            onSignOut={() => void signOut()}
-            signingOut={isSigningOut}
-          />
-        )}
-      </Suspense>
+      <AuthenticatedMemberScope
+        session={session}
+        user={user.data}
+        inPlaybackOnly={inPlaybackOnly}
+        isSigningOut={isSigningOut}
+        onSignOut={() => void signOut()}
+      >
+        <Suspense fallback={opening}>
+          {isAdminPage ? (
+            <AdminDashboard key={session.deviceId} session={session} />
+          ) : isNotificationsPage ? (
+            <NotificationsPage session={session} userId={user.data.id} />
+          ) : isRequestsPage ? (
+            <RequestsPage session={session} />
+          ) : isProfilePage ? (
+            <ProfileScreen
+              session={session}
+              onSignOut={() => void signOut()}
+              signingOut={isSigningOut}
+            />
+          ) : (
+            <HomeScreen
+              routeOpenedAt={route.openedAt}
+              key={session.deviceId}
+              session={session}
+              user={user.data}
+              skipInitialIntro={seenHomeIntro}
+              onIntroSeen={markHomeIntroSeen}
+              onSignOut={() => void signOut()}
+              signingOut={isSigningOut}
+            />
+          )}
+        </Suspense>
+      </AuthenticatedMemberScope>
     )
   }
 
   if (user.isPending || (isLibraryPage && route.play)) return opening
-
-  if (isAdminPage && user.data?.isAdministrator)
-    return (
-      <Suspense fallback={opening}>
-        <main className="member-shell mx-auto flex min-h-svh w-full max-w-7xl flex-col gap-8 px-4 py-6 sm:px-8 sm:py-9">
-          <AdminDashboard key={session.deviceId} session={session} />
-        </main>
-      </Suspense>
-    )
 
   return (
     <main className="member-shell mx-auto flex min-h-svh w-full max-w-xl flex-col justify-center gap-6 px-6 py-10 sm:px-10">
@@ -463,46 +547,57 @@ function SessionRoutes({
                 {t('Connecté en tant que')} <strong>{user.data.name}</strong>.
               </p>
             )}
-            {user.isError && !sessionRejected && (
-              <p className="text-destructive">
-                {t('Impossible de vérifier la session auprès du serveur.')}
-              </p>
-            )}
           </div>
+          {user.isError && !sessionRejected && (
+            <AlertBanner
+              tone="error"
+              className="mt-3"
+              title={t('Impossible de vérifier la session auprès du serveur.')}
+            />
+          )}
           {isAdminPage && user.isSuccess && !user.data.isAdministrator && (
-            <p role="alert" className="mt-3 text-sm text-destructive">
-              {t('Un compte administrateur est requis.')}
-            </p>
+            <AlertBanner
+              tone="error"
+              className="mt-3"
+              title={t('Un compte administrateur est requis.')}
+            />
           )}
 
           <div className="mt-6 flex flex-wrap gap-3">
             {user.data?.isAdministrator && (
-              <a href="/admin" className={secondaryButton}>
-                {t('Administration')}
-              </a>
+              <Button asChild variant="secondary">
+                <AppLink href="/admin">{t('Administration')}</AppLink>
+              </Button>
             )}
             {isAdminPage && user.isSuccess && !user.data.isAdministrator && (
-              <a href="/app" className={secondaryButton}>
-                {t('Retour au compte')}
-              </a>
+              <Button asChild variant="secondary">
+                <AppLink href="/app">{t('Retour au compte')}</AppLink>
+              </Button>
             )}
             {user.isError && !sessionRejected && (
               <Button
+                variant="primary"
                 onClick={() => void user.refetch()}
                 disabled={user.isFetching || isSigningOut}
               >
                 {t('Réessayer')}
               </Button>
             )}
-            <Button onClick={() => void signOut()} disabled={isSigningOut}>
+            <Button
+              variant="secondary"
+              onClick={() => void signOut()}
+              disabled={isSigningOut}
+            >
               {isSigningOut ? t('Déconnexion…') : t('Se déconnecter')}
             </Button>
           </div>
         </GlassPanel>
       ) : isCompletingGoogle ? (
-        <p role="status" className="glass-panel rounded-2xl p-6">
-          {t('Connexion Google en cours…')}
-        </p>
+        <AlertBanner
+          tone="info"
+          role="status"
+          title={t('Connexion Google en cours…')}
+        />
       ) : (
         <LoginForm
           notice={loginNotice ? localizeText(t, loginNotice) : undefined}

@@ -22,6 +22,8 @@ import type {
 import type { JellyfinSession } from '@hollyfilms/shared/accounts'
 import { getMediaDetails } from '@hollyfilms/shared/media-details'
 import { PlaybackRouteStatus } from './ui/PlaybackRouteStatus.tsx'
+import { AlertBanner } from './ui/AlertBanner.tsx'
+import { Button } from './ui/Button.tsx'
 import { HomePage } from './HomePage.tsx'
 import { MediaLocalizations } from './MediaLocalizations.tsx'
 import { homeShelfQuery, resumeQuery } from './home-queries.ts'
@@ -75,12 +77,16 @@ export function HomeScreen({
   session,
   routeOpenedAt,
   user,
+  skipInitialIntro,
+  onIntroSeen,
   onSignOut,
   signingOut,
 }: {
   session: JellyfinSession
   routeOpenedAt?: number
   user: { id: string; name: string; isAdministrator: boolean }
+  skipInitialIntro?: boolean
+  onIntroSeen?: () => void
   onSignOut: () => void
   signingOut: boolean
 }) {
@@ -550,10 +556,14 @@ export function HomeScreen({
         queuedNext={playback.queuedNext}
         queuedLast={playback.queuedLast}
         remoteCommand={remoteCommand}
-        onClose={() => {
+        onClose={(options) => {
           setRemoteCommand(undefined)
-          setPlayback(null)
-          navigateApp({ play: undefined })
+          if (options?.skipNavigate) {
+            queueMicrotask(() => setPlayback(null))
+          } else {
+            setPlayback(null)
+            navigateApp({ play: undefined })
+          }
           void client.invalidateQueries({ queryKey: ['library'] })
           void client.invalidateQueries({ queryKey: ['library-resume'] })
           void client.invalidateQueries({
@@ -686,33 +696,43 @@ export function HomeScreen({
             if (route.collection) void collection.refetch()
             if (filter === 'all' || filter === 'series') void resume.refetch()
           }}
+          skipInitialIntro={skipInitialIntro}
+          onIntroSeen={onIntroSeen}
           onSignOut={onSignOut}
           signingOut={signingOut}
         />
       </MediaLocalizations>
       {!route.play && route.media && !selected && (
-        <div className="glass-panel fixed inset-x-4 bottom-6 z-50 mx-auto max-w-lg rounded-2xl p-5">
-          <p role={selectedDetails.isError ? 'alert' : 'status'}>
-            {selectedDetails.isError
-              ? t('Ce média est indisponible ou tu n’y as pas accès.')
-              : t('Ouverture du média…')}
-          </p>
-          <div className="mt-4 flex gap-4">
-            {selectedDetails.isError && (
-              <button
-                className="detail-text-button"
-                onClick={() => void selectedDetails.refetch()}
-              >
-                {t('Réessayer')}
-              </button>
-            )}
-            <button
-              className="detail-text-button"
-              onClick={() => navigateApp({ media: undefined })}
-            >
-              {t('Fermer')}
-            </button>
-          </div>
+        <div className="fixed inset-x-4 bottom-6 z-dialog mx-auto max-w-lg">
+          <AlertBanner
+            tone={selectedDetails.isError ? 'error' : 'info'}
+            role={selectedDetails.isError ? 'alert' : 'status'}
+            title={
+              selectedDetails.isError
+                ? t('Ce média est indisponible ou tu n’y as pas accès.')
+                : t('Ouverture du média…')
+            }
+            action={
+              <div className="flex flex-wrap gap-2">
+                {selectedDetails.isError && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void selectedDetails.refetch()}
+                  >
+                    {t('Réessayer')}
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => navigateApp({ media: undefined })}
+                >
+                  {t('Fermer')}
+                </Button>
+              </div>
+            }
+          />
         </div>
       )}
       {player}

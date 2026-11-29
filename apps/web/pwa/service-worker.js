@@ -5,7 +5,7 @@ const publicFiles = new Set(/* vite-public */ [])
 const releaseAssets = new Set(/* vite-assets */ [])
 const messages = new Map(/* vite-messages */ [])
 const applicationPath =
-  /^\/(?:(?:app(?:\/(?:movies|series|collections|favorites))?|notifications|profile|(?:admin\/)?requests|admin)\/?)?$/
+  /^\/(?:(?:app(?:\/(?:movies|series|collections|favorites))?|notifications|profile|(?:admin\/)?requests|admin|login)\/?)?$/
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

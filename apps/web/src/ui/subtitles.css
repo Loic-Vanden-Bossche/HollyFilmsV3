@@ -9,7 +9,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #b0f5e8;
+  color: var(--hf-highlight-mint);
 }
 .subtitle-heading > div {
   flex: 1;
@@ -21,7 +21,7 @@
 }
 .subtitle-heading p {
   font-size: 12px;
-  color: #a4b6cb;
+  color: var(--hf-text-muted);
   margin-top: 4px;
   line-height: 1.5;
 }
@@ -33,14 +33,18 @@
   flex-shrink: 0;
   width: 42px;
   height: 42px;
-  border: 1px solid #7dded830;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #4ade8014, #3b82f614);
-  color: #b0f5e8;
+  border: 1px solid color-mix(in srgb, var(--hf-link) 19%, transparent);
+  border-radius: var(--hf-radius-lg);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--hf-brand-start) 8%, transparent),
+    color-mix(in srgb, var(--hf-brand-end) 8%, transparent)
+  );
+  color: var(--hf-highlight-mint);
 }
 .subtitle-heading > button {
   padding: 9px;
-  border-radius: 10px;
+  border-radius: var(--hf-radius-lg);
 }
 .subtitle-fields {
   display: grid;
@@ -63,7 +67,7 @@
   width: 100%;
   padding: 12px 14px;
   border: 1px solid #7dded821;
-  border-radius: 12px;
+  border-radius: var(--hf-radius-lg);
   background: #080f1b55;
   cursor: pointer;
   color: #a4b6cb;
@@ -106,14 +110,18 @@
   gap: 10px;
 }
 .subtitle-candidate {
-  border-radius: 18px;
+  border-radius: var(--hf-radius-card);
   padding: clamp(14px, 3vw, 20px);
   display: grid;
   gap: 9px;
   min-width: 0;
   overflow-wrap: anywhere;
-  border: 1px solid #7dded82e;
-  background: linear-gradient(135deg, #192b3cbb, #0d1728cc);
+  border: 1px solid color-mix(in srgb, var(--hf-link) 18%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--hf-surface-2) 85%, transparent),
+    color-mix(in srgb, var(--hf-surface-1) 80%, transparent)
+  );
 }
 .subtitle-candidate-heading {
   display: flex;
@@ -130,16 +138,16 @@
 .subtitle-file-symbol {
   width: 34px;
   height: 34px;
-  border-radius: 11px;
+  border-radius: var(--hf-radius-lg);
 }
 .subtitle-results-count {
   font-size: 11px;
   letter-spacing: 0.06em;
-  color: #a4b6cb;
+  color: var(--hf-text-muted);
   margin: 4px 0;
 }
 .subtitle-candidate > p {
-  color: #a4b6cb;
+  color: var(--hf-text-muted);
   font-size: 12px;
 }
 .subtitle-action {
@@ -148,7 +156,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  border-radius: 10px;
+  border-radius: var(--hf-radius-lg);
   font-size: 12px;
   font-weight: 600;
   width: fit-content;
@@ -219,7 +227,7 @@
   gap: 6px;
   padding: 7px 10px;
   border: 1px solid #7dded82e;
-  border-radius: 10px;
+  border-radius: var(--hf-radius-lg);
   color: #b0f5e8;
   background: #7dded80d;
   font-size: 11px;
@@ -312,9 +320,13 @@
   display: grid;
   gap: 16px;
   padding: 17px;
-  border: 1px solid #7dded82e;
-  border-radius: 16px;
-  background: linear-gradient(130deg, #17334366, #0c172966);
+  border: 1px solid color-mix(in srgb, var(--hf-link) 18%, transparent);
+  border-radius: var(--hf-radius-card);
+  background: linear-gradient(
+    130deg,
+    color-mix(in srgb, var(--hf-surface-3) 40%, transparent),
+    color-mix(in srgb, var(--hf-surface-1) 40%, transparent)
+  );
   min-width: 0;
 }
 .subtitle-feedback-copy {
@@ -345,18 +357,18 @@
   overflow-wrap: anywhere;
 }
 .subtitle-feedback-card[data-tone='error'] {
-  border-color: #fda4af33;
-  background: #fda4af09;
+  border-color: color-mix(in srgb, var(--hf-destructive) 20%, transparent);
+  background: color-mix(in srgb, var(--hf-destructive) 4%, transparent);
 }
 .subtitle-feedback-card[data-tone='error'] .subtitle-feedback-icon {
-  color: #fda4af;
+  color: var(--hf-destructive);
 }
 .subtitle-feedback-card[data-tone='success'] {
-  border-color: #4ade8033;
-  background: #4ade800a;
+  border-color: color-mix(in srgb, var(--hf-brand-start) 20%, transparent);
+  background: color-mix(in srgb, var(--hf-brand-start) 4%, transparent);
 }
 .subtitle-feedback-card[data-tone='success'] .subtitle-feedback-icon {
-  color: #9cf0c7;
+  color: var(--hf-success);
 }
 .subtitle-loading-track {
   height: 3px;
@@ -469,7 +481,7 @@
 .subtitle-detail {
   margin-block: 24px;
   padding: clamp(16px, 3vw, 28px);
-  border-radius: 20px;
+  border-radius: var(--hf-radius-panel);
 }
 .subtitle-detail > summary {
   cursor: pointer;
@@ -491,7 +503,7 @@
 }
 .subtitle-tabs button {
   padding: 10px 16px;
-  border-radius: 12px;
+  border-radius: var(--hf-radius-lg);
 }
 .subtitle-tabs [aria-pressed='true'] {
   color: #b0f5e8;

@@ -7,7 +7,7 @@ import {
   type InfiniteData,
 } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
-import { Plus, Clock3, RotateCcw, Check } from 'lucide-react'
+import { Plus, Clock3, RotateCcw } from 'lucide-react'
 import type { JellyfinSession } from '@hollyfilms/shared/accounts'
 import type {
   DiscoveryTitle,
@@ -32,9 +32,14 @@ import {
   staggerDelay,
 } from '../motion/tokens.ts'
 import { claimRequestFollowUp } from '../request-follow-up.ts'
+import { AlertBanner } from './AlertBanner.tsx'
+import { AppLink } from './AppLink.tsx'
+import { Button } from './Button.tsx'
+import { EmptyState } from './EmptyState.tsx'
 import { MediaRequestDialog } from './MediaRequestDialog.tsx'
 import { MediaArtwork } from './MediaArtwork.tsx'
 import { ArtworkPreview } from './ArtworkPreview.tsx'
+import { Skeleton } from './Skeleton.tsx'
 import '../requests.css'
 
 export function DiscoveryResults({
@@ -161,54 +166,71 @@ export function DiscoveryResults({
           </p>
           <h2>{t('Titres à demander')}</h2>
         </div>
-        <a className="request-link" href="/requests">
-          {t('Mes demandes')}
-        </a>
+        <Button asChild variant="link" size="sm" className="request-link">
+          <AppLink href="/requests">{t('Mes demandes')}</AppLink>
+        </Button>
       </div>
       <AnimatePresence initial={false}>
         {success && !confirming && (
-          <motion.p
+          <motion.div
             key={success.id}
-            role="status"
-            className="request-feedback"
             initial={{ opacity: 0, y: reduced ? 0 : -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: reduced ? duration.press : duration.micro }}
+            className="mb-4"
           >
-            <Check size={16} aria-hidden="true" />
-            {success.status === 1
-              ? t('Demande envoyée. Elle attend une approbation.')
-              : [2, 5].includes(success.status)
-                ? t('Demande approuvée automatiquement.')
-                : t(
-                    'Demande déjà enregistrée. Consultez son statut dans Mes demandes.',
-                  )}
-          </motion.p>
+            <AlertBanner
+              tone="success"
+              role="status"
+              title={
+                success.status === 1
+                  ? t('Demande envoyée. Elle attend une approbation.')
+                  : [2, 5].includes(success.status)
+                    ? t('Demande approuvée automatiquement.')
+                    : t(
+                        'Demande déjà enregistrée. Consultez son statut dans Mes demandes.',
+                      )
+              }
+            />
+          </motion.div>
         )}
       </AnimatePresence>
       {options.isError || (results.isError && !searching) ? (
-        <div className="request-empty" role="alert">
-          <p>{t('La découverte de titres est indisponible.')}</p>
-          <button
-            className="glass-control"
-            onClick={() => {
-              void options.refetch()
-              void results.refetch()
-            }}
-          >
-            <RotateCcw size={16} />
-            {t('Réessayer')}
-          </button>
-        </div>
+        <EmptyState
+          role="alert"
+          headingAs="h3"
+          title={t('La découverte de titres est indisponible.')}
+          action={
+            <Button
+              variant="secondary"
+              onClick={() => {
+                void options.refetch()
+                void results.refetch()
+              }}
+            >
+              <RotateCcw size={16} aria-hidden="true" />
+              {t('Réessayer')}
+            </Button>
+          }
+        />
       ) : options.data?.enabled === false ? (
-        <p className="request-empty">
-          {t('Le service de demandes n’est pas configuré.')}
-        </p>
+        <EmptyState
+          role="status"
+          headingAs="h3"
+          title={t('Le service de demandes n’est pas configuré.')}
+        />
       ) : options.isPending ||
         results.isPending ||
         (replacing && !items.length) ? (
-        <p role="status">{t('Recherche en cours…')}</p>
+        <div role="status" aria-label={t('Recherche en cours…')}>
+          <span className="sr-only">{t('Recherche en cours…')}</span>
+          <div className="discovery-grid" aria-hidden="true">
+            {Array.from({ length: 6 }, (_, i) => (
+              <Skeleton key={i} variant="poster" />
+            ))}
+          </div>
+        </div>
       ) : (
         <>
           <div className="discovery-grid" aria-busy={replacing}>
@@ -304,20 +326,23 @@ export function DiscoveryResults({
             })}
           </div>
           {!items.length && (
-            <p className="request-empty">
-              {t('Aucun autre titre à demander pour cette recherche.')}
-            </p>
+            <EmptyState
+              role="status"
+              headingAs="h3"
+              title={t('Aucun autre titre à demander pour cette recherche.')}
+            />
           )}
           {results.hasNextPage && (
-            <button
-              className="home-more glass-control"
+            <Button
+              variant="secondary"
+              className="home-more"
               disabled={replacing || results.isFetchingNextPage}
               onClick={() => void results.fetchNextPage()}
             >
               {results.isFetchingNextPage
                 ? t('Chargement…')
                 : t('Afficher plus de résultats')}
-            </button>
+            </Button>
           )}
         </>
       )}

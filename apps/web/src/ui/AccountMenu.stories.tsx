@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, waitFor } from 'storybook/test'
+import { expect, fn, waitFor } from 'storybook/test'
 import { AccountMenu } from './AccountMenu.tsx'
 import { avatarFixture } from '../profile-fixtures.ts'
 
 const meta = {
   title: 'UI/Menu du compte',
   component: AccountMenu,
-  args: { username: 'Alex', avatarUrl: avatarFixture },
+  args: { username: 'Alex', avatarUrl: avatarFixture, onSignOut: fn() },
   decorators: [
     (Story) => (
       <div
@@ -14,7 +14,7 @@ const meta = {
           display: 'flex',
           justifyContent: 'flex-end',
           maxWidth: 420,
-          minHeight: 260,
+          minHeight: 320,
         }}
       >
         <Story />
@@ -27,7 +27,7 @@ type Story = StoryObj<typeof meta>
 
 export const Member: Story = {
   args: { unreadNotifications: 3 },
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(
       canvas.getByRole('button', { name: 'Menu du compte : Alex' }),
     )
@@ -47,6 +47,10 @@ export const Member: Story = {
     await expect(
       canvas.queryByRole('link', { name: 'Demandes de médias' }),
     ).not.toBeInTheDocument()
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Se déconnecter' }),
+    )
+    await expect(args.onSignOut).toHaveBeenCalledOnce()
   },
 }
 export const Administrator: Story = {
@@ -64,6 +68,16 @@ export const Administrator: Story = {
     await expect(
       canvas.queryByRole('link', { name: 'Demandes de médias' }),
     ).not.toBeInTheDocument()
+  },
+}
+export const SigningOut: Story = {
+  args: { signingOut: true },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Menu du compte : Alex' }),
+    )
+    const button = canvas.getByRole('button', { name: 'Déconnexion…' })
+    await expect(button).toBeDisabled()
   },
 }
 export const KeyboardAndDismiss: Story = {

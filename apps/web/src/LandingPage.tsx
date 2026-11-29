@@ -25,6 +25,7 @@ import type { ShowcaseItem } from '@hollyfilms/shared/showcase'
 import { LoginForm } from './LoginForm.tsx'
 import googleLogo from './assets/logos/google-gradient-96.png'
 import { LanguageSelect } from './ui/LanguageSelect.tsx'
+import { AppLink } from './ui/AppLink.tsx'
 import { Wordmark } from './ui/Wordmark.tsx'
 import { ProjectorBackdrop } from './ui/ProjectorBackdrop.tsx'
 import { useLandingMotion } from './use-landing-motion.ts'
@@ -75,6 +76,7 @@ type Props = {
   completingGoogle?: boolean
   authenticated?: boolean
   initialAuth?: 'login' | null
+  onAuthClose?: () => void
   onSignIn: (username: string, password: string) => Promise<void>
 }
 
@@ -86,6 +88,7 @@ export function LandingPage({
   completingGoogle,
   authenticated,
   initialAuth = null,
+  onAuthClose,
   onSignIn,
 }: Props) {
   const { t } = useI18n()
@@ -94,6 +97,7 @@ export function LandingPage({
     notice || completingGoogle ? 'login' : initialAuth,
   )
   const [previousNotice, setPreviousNotice] = useState(notice)
+  const [previousInitialAuth, setPreviousInitialAuth] = useState(initialAuth)
   const { scope, clock, stopped, reduced } = useLandingMotion(
     paused,
     Boolean(auth),
@@ -106,6 +110,10 @@ export function LandingPage({
   if (notice !== previousNotice) {
     setPreviousNotice(notice)
     if (notice) setAuth('login')
+  }
+  if (initialAuth !== previousInitialAuth) {
+    setPreviousInitialAuth(initialAuth)
+    setAuth(notice || completingGoogle ? 'login' : initialAuth)
   }
 
   return (
@@ -120,19 +128,19 @@ export function LandingPage({
           </div>
 
           <header className="showcase-nav">
-            <a
+            <AppLink
               href="/"
               className="showcase-logo"
               aria-label={t('HollyFilms, accueil')}
             >
               <Wordmark compact />
-            </a>
+            </AppLink>
             <div className="showcase-nav-actions">
               <LanguageSelect compact />
               {authenticated ? (
-                <a className="nav-signin glass-control" href="/app">
+                <AppLink className="nav-signin glass-control" href="/app">
                   {t('Mon espace')} <ArrowUpRight size={16} />
-                </a>
+                </AppLink>
               ) : (
                 <button
                   className="nav-signin glass-control"
@@ -206,9 +214,9 @@ export function LandingPage({
               </div>
               <div className="hero-actions">
                 {authenticated ? (
-                  <a className="cinema-cta" href="/app">
+                  <AppLink className="cinema-cta" href="/app">
                     {t('Ouvrir HollyFilms')} <ArrowUpRight size={18} />
-                  </a>
+                  </AppLink>
                 ) : (
                   <>
                     <StarBorder className="landing-action-border">
@@ -294,7 +302,10 @@ export function LandingPage({
             <AuthDialog
               key={auth}
               still={reduced || paused}
-              onClose={() => setAuth(null)}
+              onClose={() => {
+                setAuth(null)
+                onAuthClose?.()
+              }}
             >
               {completingGoogle ? (
                 <p role="status" className="p-10">

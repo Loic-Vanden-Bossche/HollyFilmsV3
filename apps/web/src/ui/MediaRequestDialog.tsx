@@ -16,7 +16,10 @@ import type {
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { usePerformanceReducedMotion } from '../performance/PerformanceProvider.tsx'
 import { useModalPresence } from './use-modal-presence.ts'
-import { duration, ease, scale, spring } from '../motion/tokens.ts'
+import { duration, ease, spring } from '../motion/tokens.ts'
+import { AlertBanner } from './AlertBanner.tsx'
+import { AppLink } from './AppLink.tsx'
+import { Button } from './Button.tsx'
 import '../requests.css'
 
 const fallbackFocus = (opener: HTMLElement) =>
@@ -96,15 +99,16 @@ export function MediaRequestDialog({
           ease: ease.out,
         }}
       >
-        <button
-          className="glass-control media-request-close"
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon"
+          className="media-request-close"
           aria-label={t('Fermer')}
           onClick={onClose}
           disabled={busy}
         >
-          <X size={18} />
-        </button>
+          <X size={18} aria-hidden="true" />
+        </Button>
         <motion.div
           className="media-request-film"
           initial={reduced ? false : { opacity: 0, y: 10 }}
@@ -179,23 +183,20 @@ export function MediaRequestDialog({
               )}
               <div className="media-request-actions">
                 {offerRequests && (
-                  <a
-                    autoFocus
-                    href="/requests"
-                    className="home-primary bg-brand-gradient text-primary-foreground"
-                  >
-                    {t('Voir mes demandes')}
-                    <ArrowRight size={17} />
-                  </a>
+                  <Button asChild variant="primary">
+                    <AppLink autoFocus href="/requests">
+                      {t('Voir mes demandes')}
+                      <ArrowRight size={17} aria-hidden="true" />
+                    </AppLink>
+                  </Button>
                 )}
-                <button
+                <Button
                   autoFocus={!offerRequests}
-                  type="button"
-                  className="glass-control"
+                  variant="secondary"
                   onClick={onClose}
                 >
                   {t('Continuer à explorer')}
-                </button>
+                </Button>
               </div>
             </>
           ) : (
@@ -217,26 +218,19 @@ export function MediaRequestDialog({
               </p>
               <AnimatePresence initial={false}>
                 {error && (
-                  <motion.p
+                  <motion.div
                     key="error"
-                    role="alert"
-                    className="request-error"
                     initial={{ opacity: 0, y: reduced ? 0 : -4 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
+                    className="mt-3"
                   >
-                    {error}
-                  </motion.p>
+                    <AlertBanner tone="error" title={error} />
+                  </motion.div>
                 )}
               </AnimatePresence>
               <div className="media-request-actions">
-                <motion.button
-                  type="button"
-                  className="home-primary bg-brand-gradient text-primary-foreground"
-                  whileTap={reduced ? undefined : { scale: scale.pressed }}
-                  disabled={busy}
-                  onClick={onConfirm}
-                >
+                <Button variant="primary" disabled={busy} onClick={onConfirm}>
                   <motion.span
                     aria-hidden="true"
                     animate={{ rotate: busy && !reduced ? 360 : 0 }}
@@ -249,16 +243,15 @@ export function MediaRequestDialog({
                     {busy ? <LoaderCircle size={17} /> : <Send size={17} />}
                   </motion.span>
                   {busy ? t('Envoi…') : t('Confirmer')}
-                </motion.button>
-                <button
+                </Button>
+                <Button
                   autoFocus
-                  type="button"
-                  className="glass-control"
+                  variant="secondary"
                   disabled={busy}
                   onClick={onClose}
                 >
                   {t('Annuler')}
-                </button>
+                </Button>
               </div>
             </>
           )}

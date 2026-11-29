@@ -246,6 +246,7 @@ try {
     null,
   )
   await otherOrigin.close()
+  await b.getByRole('button', { name: /^Menu du compte/ }).click()
   await b.getByRole('button', { name: 'Se déconnecter', exact: true }).click()
   for (const page of [a, b]) {
     await page.locator('.showcase').waitFor()

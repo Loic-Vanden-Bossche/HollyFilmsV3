@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { appRouteUrl, readAppRoute } from '../src/app-route.ts'
+import {
+  appRouteUrl,
+  isPrivateDestination,
+  parseAppLocation,
+  readAppRoute,
+  readNoticeParam,
+} from '../src/app-route.ts'
 
 test('route round-trips the catalogue, modal and player without session data', () => {
   const route = {
@@ -117,4 +123,65 @@ test('a shelf link survives opening its film and clears when leaving the homepag
   )
   assert.equal(appRouteUrl(shelf, { filter: 'movies' }), '/app/movies')
   assert.equal(appRouteUrl(shelf, { search: 'Signal' }), '/app?q=Signal')
+})
+
+test('parseAppLocation classifies all top-level SPA routes, sections and unknown paths', () => {
+  assert.deepEqual(parseAppLocation('/', ''), { kind: 'landing' })
+  assert.deepEqual(parseAppLocation('/login', ''), { kind: 'login' })
+  assert.deepEqual(parseAppLocation('/login/', ''), { kind: 'login' })
+  assert.deepEqual(parseAppLocation('/profile/', ''), { kind: 'profile' })
+  assert.deepEqual(parseAppLocation('/notifications', ''), {
+    kind: 'notifications',
+  })
+  assert.deepEqual(parseAppLocation('/requests', ''), {
+    kind: 'requests',
+    section: 'media',
+  })
+  assert.deepEqual(parseAppLocation('/requests/', '?section=subtitles'), {
+    kind: 'requests',
+    section: 'subtitles',
+  })
+  assert.deepEqual(parseAppLocation('/admin', ''), {
+    kind: 'admin',
+    section: 'users',
+  })
+  assert.deepEqual(parseAppLocation('/admin/', '?section=media'), {
+    kind: 'admin',
+    section: 'media',
+  })
+  assert.deepEqual(parseAppLocation('/admin', '?section=subtitles'), {
+    kind: 'admin',
+    section: 'subtitles',
+  })
+  assert.deepEqual(parseAppLocation('/admin/requests', ''), {
+    kind: 'admin',
+    section: 'media',
+  })
+  assert.deepEqual(parseAppLocation('/admin/requests/', '?section=subtitles'), {
+    kind: 'admin',
+    section: 'subtitles',
+  })
+  const movies = parseAppLocation('/app/movies/', '?sort=title')
+  assert.equal(movies.kind, 'library')
+  if (movies.kind === 'library') {
+    assert.equal(movies.route.filter, 'movies')
+    assert.equal(movies.route.sort, 'title')
+  }
+  assert.deepEqual(parseAppLocation('/unknown/route', ''), { kind: 'unknown' })
+  assert.equal(isPrivateDestination(parseAppLocation('/', '')), false)
+  assert.equal(isPrivateDestination(parseAppLocation('/login', '')), false)
+  assert.equal(isPrivateDestination(parseAppLocation('/unknown', '')), false)
+  assert.equal(isPrivateDestination(parseAppLocation('/app', '')), true)
+  assert.equal(isPrivateDestination(parseAppLocation('/profile', '')), true)
+  assert.equal(isPrivateDestination(parseAppLocation('/requests', '')), true)
+  assert.equal(
+    isPrivateDestination(parseAppLocation('/notifications', '')),
+    true,
+  )
+  assert.equal(isPrivateDestination(parseAppLocation('/admin', '')), true)
+  assert.equal(
+    readNoticeParam('?notice=12345678-1234-1234-1234-123456789abc'),
+    '12345678-1234-1234-1234-123456789abc',
+  )
+  assert.equal(readNoticeParam('?notice=invalid'), undefined)
 })

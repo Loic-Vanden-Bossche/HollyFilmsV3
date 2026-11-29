@@ -34,7 +34,12 @@
   inset: auto 17% 3px;
   height: 2px;
   border-radius: 3px;
-  background: linear-gradient(90deg, #4ade80, #7dded8 55%, #3b82f6);
+  background: linear-gradient(
+    90deg,
+    var(--hf-brand-start),
+    var(--hf-link) 55%,
+    var(--hf-brand-end)
+  );
   pointer-events: none;
 }
 .admin-requests,
@@ -46,7 +51,7 @@
   align-content: center;
   gap: 14px;
   min-height: 132px;
-  color: #a4b6cb;
+  color: var(--hf-text-muted);
 }
 .surface-placeholder::before,
 .surface-placeholder::after {
@@ -54,8 +59,12 @@
   display: block;
   width: min(16rem, 54%);
   height: 8px;
-  border-radius: 99px;
-  background: linear-gradient(90deg, #7dded824, #3b82f616);
+  border-radius: var(--hf-radius-control);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--hf-link) 14%, transparent),
+    color-mix(in srgb, var(--hf-brand-end) 9%, transparent)
+  );
   animation: surface-acknowledge var(--hf-scene) var(--hf-ease-out);
 }
 .surface-placeholder::after {
@@ -70,10 +79,10 @@
 }
 .profile-fields input:focus-visible,
 .glass-input:focus-visible {
-  border-color: #7dded8;
+  border-color: var(--hf-ring);
 }
 .glass-input[aria-invalid='true']:focus-visible {
-  border-color: var(--color-destructive, #fb7185);
+  border-color: var(--hf-destructive);
 }
 .request-technical[open] > dl,
 .profile-password-pair,

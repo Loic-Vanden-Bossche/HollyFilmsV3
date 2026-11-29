@@ -52,7 +52,9 @@ export function Tooltip({
     const observer = new MutationObserver(() => {
       if (trigger.current?.closest('[inert], [aria-hidden="true"]')) close()
     })
-    const surface = trigger.current?.closest('.player-viewport, .media-dialog')
+    const surface = trigger.current?.closest(
+      '.player-viewport, .media-dialog, .home-page, .member-shell',
+    )
     if (surface)
       observer.observe(surface, {
         attributes: true,

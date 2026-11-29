@@ -12,12 +12,13 @@
 }
 .home-hero-pending {
   background:
-    radial-gradient(ellipse at 75% 35%, #16394866, transparent 65%), #080f1b;
+    radial-gradient(ellipse at 75% 35%, #16394866, transparent 65%),
+    var(--hf-surface-0);
 }
 .hero-pending-title,
 .hero-pending-meta,
 .hero-pending-copy {
-  border-radius: 12px;
+  border-radius: var(--hf-radius-card);
   background: linear-gradient(110deg, #accbda0a, #80c9c015, #accbda08);
 }
 .hero-pending-title {
@@ -101,17 +102,18 @@
   align-items: center;
 }
 .hero-metadata > span {
-  @apply border border-glass-edge bg-glass-control text-foreground;
+  @apply border border-glass-edge text-foreground;
   display: inline-flex;
   gap: 7px;
   align-items: center;
-  border-radius: 8px;
+  border-radius: var(--hf-radius-lg);
   padding: 7px 10px;
   font-size: 12px;
   font-weight: 550;
+  -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
   box-shadow: inset 0 1px 0 #ecf4fb08;
-  background: #080f1b66;
+  background: color-mix(in srgb, var(--hf-surface-0) 68%, transparent);
 }
 .hero-metadata .hero-score {
   @apply text-accent-foreground;
@@ -145,17 +147,20 @@
   font-size: 14px;
   min-height: 50px;
   padding-inline: 26px;
-  border-radius: 999px;
+  border-radius: var(--hf-radius-control);
 }
 .hero-glass {
-  @apply border border-glass-edge bg-glass-control text-foreground shadow-glass-control;
+  @apply text-foreground shadow-glass-control;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   min-width: 44px;
   min-height: 44px;
-  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--hf-text-primary) 42%, transparent);
+  background: color-mix(in srgb, var(--hf-surface-0) 68%, transparent);
+  border-radius: var(--hf-radius-control);
+  -webkit-backdrop-filter: blur(24px) saturate(130%);
   backdrop-filter: blur(24px) saturate(130%);
   transition:
     background 0.2s,
@@ -201,10 +206,10 @@
   align-items: center;
 }
 .hero-preview-label {
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: 0.17em;
   margin-right: 10px;
-  color: #ecf4fb99;
+  color: color-mix(in srgb, var(--hf-text-primary) 60%, transparent);
 }
 .hero-pagination {
   position: absolute;
@@ -220,7 +225,7 @@
 }
 .hero-pagination-heading > span:first-child {
   @apply text-muted-foreground;
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.2em;
 }
 .hero-counter {
@@ -357,8 +362,45 @@
 @media (prefers-reduced-transparency: reduce) {
   .hero-glass,
   .hero-metadata > span {
-    @apply bg-card;
+    background: var(--hf-glass-solid-fallback);
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .hero-dots button {
+    border: 1px solid ButtonBorder;
+  }
+  .hero-dots button > span {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .hero-dots button[aria-current] > span {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .hero-progress {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+  .hero-progress > div {
+    background: Highlight;
+  }
+  .hero-glass,
+  .hero-metadata > span {
+    border: 1px solid ButtonBorder;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .hero-glass[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
   }
 }
 
