@@ -116,11 +116,15 @@ export function addRequestRoutes(
     async (request): Promise<DiscoveryPage> => {
       const identity = await authorizeRequest(config, request)
       const user = await seerr.user(identity.id)
+      // Seerr's search validator rejects the form-encoded spellings for spaces and asterisks.
       const query = new URLSearchParams({
         query: request.query.q,
         page: request.query.page ?? '1',
         language: request.query.language ?? 'fr',
       })
+        .toString()
+        .replaceAll('+', '%20')
+        .replaceAll('*', '%2A')
       const data = await seerr.call<{
         results: SeerrTitle[]
         page: number

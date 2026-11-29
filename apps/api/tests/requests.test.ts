@@ -171,6 +171,10 @@ test('requests use Jellyfin identities, Seerr approval and measured downloads', 
       return
     }
     if (path === 'search') {
+      if (/[+*]/.test(url.search)) {
+        res.writeHead(400).end('{}')
+        return
+      }
       json({
         page: Number(url.searchParams.get('page')),
         totalPages: 2,
@@ -337,6 +341,25 @@ test('requests use Jellyfin identities, Seerr approval and measured downloads', 
         ).json().items[0].id,
         1,
       )
+    },
+  )
+  await t.test(
+    'search percent-encodes spaces and reserved characters for Seerr',
+    async () => {
+      for (const [query, encoded] of [
+        ['The dallas', 'The%20dallas'],
+        ['Noël + A&B*', 'No%C3%ABl%20%2B%20A%26B%2A'],
+      ]) {
+        const response = await app.inject({
+          url: '/api/requests/search?' + new URLSearchParams({ q: query }),
+          headers: headers(),
+        })
+        assert.equal(response.statusCode, 200, response.body)
+        assert.equal(
+          calls.at(-1)?.path,
+          `/api/v1/search?query=${encoded}&page=1&language=fr`,
+        )
+      }
     },
   )
   await t.test(
