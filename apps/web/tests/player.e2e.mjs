@@ -1817,8 +1817,8 @@ test(
     const historyBeforeReload = await page.evaluate(() => history.length)
     assert.equal(
       historyBeforeReload,
-      playbackHistoryLength + 2,
-      'only close and reopen add history entries, never playback progress',
+      playbackHistoryLength + 1,
+      'reopening adds an entry, while closing and playback progress replace it',
     )
     await page.reload()
     await page.locator('.player-viewport[data-state="ready"]').waitFor()
