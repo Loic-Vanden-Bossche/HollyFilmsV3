@@ -983,6 +983,9 @@ test(
     await playerView
       .getByRole('button', { name: 'Paramètres de lecture' })
       .click()
+    await options()
+      .getByRole('button', { name: 'Audio & sous-titres', exact: true })
+      .click()
     const audio = options().getByLabel('Audio', { exact: true })
     await audio.click()
     await page
@@ -991,9 +994,6 @@ test(
       .nth(1)
       .click()
     await page.locator('.player-viewport[data-state="ready"]').waitFor()
-    await options()
-      .getByRole('button', { name: 'Sous-titres', exact: true })
-      .click()
     const language = options().getByLabel('Langue', { exact: true })
     const selectTrack = async (field, name) => {
       await field.click()
@@ -1466,6 +1466,10 @@ test(
       'reset previews original cues',
     )
     await page.keyboard.press('Escape')
+    await offsetPanel
+      .getByRole('alertdialog', { name: 'Modifications non enregistrées' })
+      .getByRole('button', { name: 'Ignorer les modifications' })
+      .click()
     await offsetPanel.waitFor({ state: 'detached' })
     await until(
       async () => Math.abs((await cueTime()) - originalCue - 0.2) < 0.001,
