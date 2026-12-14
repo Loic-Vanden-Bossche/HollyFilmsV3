@@ -98,8 +98,8 @@
   text-align: start;
   cursor: pointer;
   transition:
-    background-color 160ms,
-    color 160ms;
+    background-color var(--hf-micro),
+    color var(--hf-micro);
 }
 .account-menu-panel :is(a, button):disabled {
   opacity: 0.55;

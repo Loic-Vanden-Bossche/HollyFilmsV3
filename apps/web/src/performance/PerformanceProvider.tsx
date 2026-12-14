@@ -33,6 +33,15 @@ export function usePerformanceReducedMotion() {
   const profile = usePerformanceProfile()
   return Boolean(preference) || !profile.ambient
 }
+// oxlint-disable-next-line react/only-export-components -- Hooks share the provider's context.
+export function usePerformancePanelOpen() {
+  const controller = usePerformanceController()
+  return useSyncExternalStore(
+    controller.subscribePanelOpen,
+    controller.getPanelOpen,
+    () => false,
+  )
+}
 export function PerformanceProvider({
   children,
   controller = performanceController,
@@ -68,8 +77,7 @@ export function PerformanceProvider({
       <MotionConfig
         reducedMotion={reduced || !profile.ambient ? 'always' : 'never'}
         transition={{
-          duration:
-            reduced || !profile.ambient ? duration.press : duration.micro,
+          duration: reduced || !profile.ambient ? 0 : duration.micro,
           ease: ease.out,
         }}
       >

@@ -6,8 +6,8 @@ import { animate } from 'motion/react'
 import { Film } from 'lucide-react'
 import type { ShowcaseItem } from '@hollyfilms/shared/showcase'
 import { useEffectActivity } from './policy.ts'
-import { GradualBlur } from './Effects.tsx'
-import './effects.css'
+import { GradualBlur } from './ShowcaseEffects.tsx'
+import './showcase-effects.css'
 
 export function DomeGallery({
   items,

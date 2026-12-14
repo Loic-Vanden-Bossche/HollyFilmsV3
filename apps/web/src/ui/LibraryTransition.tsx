@@ -35,7 +35,7 @@ function PageSurface({
           opacity: 1,
           x: 0,
           transition: {
-            duration: reduced ? 0.08 : duration.scene,
+            duration: reduced ? 0 : duration.scene,
             ease: ease.out,
           },
         },
@@ -74,7 +74,7 @@ export function LibraryTransition({
     })
   return (
     <div className="library-transition">
-      <AnimatePresence initial={false} mode="sync" custom={previous.direction}>
+      <AnimatePresence initial={false} mode="wait" custom={previous.direction}>
         <PageSurface
           key={pageKey}
           pageKey={pageKey}

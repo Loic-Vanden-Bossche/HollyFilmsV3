@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { animate, useMotionValue } from 'motion/react'
-import { duration, ease } from '../motion/tokens.ts'
+import { spring } from '../motion/tokens.ts'
 
 type ElementRef = RefObject<HTMLElement | null>
 
@@ -44,7 +44,6 @@ export function useArtworkMorph({
           ':scope > .home-rank-number',
         )
       : null
-    number?.setAttribute('data-rank-hover', '')
     const document = shell.ownerDocument
     const fromRadius =
       parseFloat(
@@ -54,6 +53,7 @@ export function useArtworkMorph({
       0
     const toRadius =
       parseFloat(getComputedStyle(surface).borderTopLeftRadius) || 0
+    number?.setAttribute('data-rank-hover', '')
 
     const measure = () => {
       // The shell is the fixed destination and the slot never leaves the rail.
@@ -82,8 +82,8 @@ export function useArtworkMorph({
       }
     }
     let geometry: ReturnType<typeof measure>
-    cover.style.transformOrigin = '0 0'
-    const paint = (value: number) => {
+    const paint = (rawValue: number) => {
+      const value = Math.max(0, Math.min(1, rawValue))
       const { start, end, picture, pictureX, pictureY, scale, toX, toY } =
         geometry
       if (!start.width || !start.height || !end.width || !end.height) return
@@ -124,29 +124,39 @@ export function useArtworkMorph({
         hero.style.clipPath = ''
       }
     }
+    let rafId = 0
     function sync() {
       geometry = measure()
       // At the rail's right edge the preview grows to the left. Keep the
       // number next to that moving edge throughout the same morph.
+      cover.style.transformOrigin = '0 0'
       number?.style.setProperty(
         '--rank-travel',
         geometry.end.left - geometry.start.left + 'px',
       )
       paint(progress.get())
     }
+    const scheduleSync = () => {
+      if (rafId) return
+      rafId = requestAnimationFrame(() => {
+        rafId = 0
+        sync()
+      })
+    }
     sync()
     const unsubscribe = progress.on('change', paint)
-    const observer = new ResizeObserver(sync)
+    const observer = new ResizeObserver(scheduleSync)
     for (const target of [origin, shell, hero]) observer.observe(target)
     const onScroll = (event: Event) => {
       if (
         event.target instanceof Node &&
         (event.target.contains(origin) || event.target === surface)
       )
-        sync()
+        scheduleSync()
     }
     document.addEventListener('scroll', onScroll, true)
     return () => {
+      cancelAnimationFrame(rafId)
       unsubscribe()
       observer.disconnect()
       document.removeEventListener('scroll', onScroll, true)
@@ -177,10 +187,13 @@ export function useArtworkMorph({
     }
     let active = true
     const animation = animate(progress, target, {
-      duration: (retracting ? duration.panel : duration.scene) * remaining,
-      ease: ease.out,
+      ...spring.card,
+      restDelta: 0.002,
+      restSpeed: 0.01,
       onComplete: () => {
-        if (active && retracting) finish.current()
+        if (!active) return
+        progress.jump(target)
+        if (retracting) finish.current()
       },
     })
     return () => {

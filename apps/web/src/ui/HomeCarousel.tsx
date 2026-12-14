@@ -4,6 +4,7 @@ import { useMediaLocalization } from '../MediaLocalizations.tsx'
 import { usePerformanceProfile } from '../performance/PerformanceProvider.tsx'
 import { Tooltip } from './Tooltip.tsx'
 import {
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -43,17 +44,13 @@ import { formatDuration } from '../format-duration.ts'
 import { HeroVideo } from './HeroVideo.tsx'
 import { useCardVideoActive } from './card-video-activity.ts'
 import { useBackdropWidth } from './use-backdrop-width.ts'
-import {
-  BlurText,
-  Magnet,
-  StarBorder,
-  ClickSpark,
-} from '../components/reactbits/Effects.tsx'
+import { BlurText, ClickSpark } from '../components/reactbits/Effects.tsx'
 import '../home-carousel.css'
 
 import {
   duration as timing,
   ease as curves,
+  scale,
   staggerDelay,
 } from '../motion/tokens.ts'
 const ease = curves.out
@@ -115,7 +112,7 @@ function FeaturedVideo({
   )
 }
 
-export function HomeCarousel({
+export const HomeCarousel = memo(function HomeCarousel({
   items,
   session,
   userId,
@@ -243,11 +240,12 @@ export function HomeCarousel({
   const toggleFavorite = async () => {
     if (!onFavorite || saving) return
     const id = item.id
+    const nextFavorite = !favorite
     setSaving(id)
     setFavoriteError(undefined)
     try {
-      await onFavorite(item, !favorite)
-      setBurst((value) => value + 1)
+      const saved = await onFavorite(item, nextFavorite)
+      if (saved && nextFavorite) setBurst((value) => value + 1)
     } catch {
       setFavoriteError(id)
     } finally {
@@ -398,31 +396,27 @@ export function HomeCarousel({
               data-media-id={item.id}
             >
               {onPlay && (
-                <StarBorder className="hero-play-border">
-                  <motion.button
-                    type="button"
-                    className="home-primary"
-                    whileHover={reduced ? undefined : { y: -3 }}
-                    whileTap={reduced ? undefined : { scale: 0.97 }}
-                    data-artwork-open="player"
-                    onClick={(event) =>
-                      navigateArtwork(event.currentTarget, 'player', () =>
-                        onPlay(item, true),
-                      )
-                    }
-                  >
-                    <Play size={20} fill="currentColor" />
-                    <Magnet>
-                      {item.progress > 0 ? t('Reprendre') : t('Lire')}
-                    </Magnet>
-                  </motion.button>
-                </StarBorder>
+                <motion.button
+                  type="button"
+                  className="home-primary"
+                  whileHover={reduced ? undefined : { y: -3 }}
+                  whileTap={reduced ? undefined : { scale: scale.pressed }}
+                  data-artwork-open="player"
+                  onClick={(event) =>
+                    navigateArtwork(event.currentTarget, 'player', () =>
+                      onPlay(item, true),
+                    )
+                  }
+                >
+                  <Play size={20} fill="currentColor" />
+                  {item.progress > 0 ? t('Reprendre') : t('Lire')}
+                </motion.button>
               )}
               <motion.button
                 type="button"
                 className="hero-glass hero-details"
                 whileHover={reduced ? undefined : { y: -3 }}
-                whileTap={reduced ? undefined : { scale: 0.97 }}
+                whileTap={reduced ? undefined : { scale: scale.pressed }}
                 data-artwork-open="details"
                 onClick={(event) =>
                   navigateArtwork(event.currentTarget, 'details', () =>
@@ -469,7 +463,11 @@ export function HomeCarousel({
         className="hero-preview-controls"
         initial={reduced || skipEntrance ? false : { opacity: 0, y: -12 }}
         animate={{ opacity: reveal ? 1 : 0, y: reveal ? 0 : -12 }}
-        transition={{ duration: 0.45, delay: 0.2, ease }}
+        transition={{
+          duration: reduced ? 0 : timing.scene,
+          delay: reduced ? 0 : timing.micro,
+          ease,
+        }}
       >
         <span className="hero-preview-label">
           {playingPreview === 'clip'
@@ -516,7 +514,11 @@ export function HomeCarousel({
         <motion.nav
           initial={reduced || skipEntrance ? false : { opacity: 0, y: 18 }}
           animate={{ opacity: reveal ? 1 : 0, y: reveal ? 0 : 18 }}
-          transition={{ duration: 0.5, delay: 0.35, ease }}
+          transition={{
+            duration: reduced ? 0 : timing.scene,
+            delay: reduced ? 0 : timing.panel,
+            ease,
+          }}
           className="hero-pagination"
           aria-label={t('Choisir un titre à l’affiche')}
         >
@@ -578,7 +580,7 @@ export function HomeCarousel({
       </span>
     </section>
   )
-}
+})
 
 // Mount immediately to load artwork; stage the content only when the intro releases it.
 function HeroSlide({
@@ -597,7 +599,7 @@ function HeroSlide({
   const instant = reduced || (skipEntrance && !skipAtMount)
   const [scope, animateSlide] = useAnimate<HTMLDivElement>()
   useLayoutEffect(() => {
-    if (!reveal) return
+    if (!reveal || instant) return
     const stages = Array.from(
       scope.current.querySelectorAll<HTMLElement>('[data-hero-stage]'),
     )
@@ -636,7 +638,7 @@ function HeroSlide({
             transform: ['translateY(8px)', 'translateY(0px)'],
           },
           {
-            duration: instant ? 0 : 0.3,
+            duration: instant ? 0 : timing.panel,
             delay: (i) => (instant ? 0 : staggerDelay(i + 1)),
             ease,
           },
@@ -660,7 +662,7 @@ function HeroSlide({
       aria-hidden={!present}
       initial={false}
       exit={{ opacity: 0, y: instant ? 0 : -8 }}
-      transition={{ duration: instant ? 0 : 0.14 }}
+      transition={{ duration: instant ? 0 : timing.press }}
     >
       {children}
     </motion.div>

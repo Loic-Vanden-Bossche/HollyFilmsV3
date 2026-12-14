@@ -222,3 +222,76 @@ export const EmptyCollections: Story = {
 export const CollectionsLoading: Story = {
   args: { page: 'collections', items: [], state: 'loading' },
 }
+export const Filters: Story = {
+  name: 'Filtres — genre, décennie, non vus et 4K',
+  render: function Render(args) {
+    const [genre, setGenre] = useState<string>()
+    const [decade, setDecade] = useState<number>()
+    const [unwatched, setUnwatched] = useState(false)
+    const [uhd, setUhd] = useState(false)
+    const filtered = args.items.filter((item) => {
+      if (genre && !item.genres.includes(genre)) return false
+      if (
+        decade != null &&
+        (item.year == null || item.year < decade || item.year >= decade + 10)
+      )
+        return false
+      if (unwatched && item.watched) return false
+      if (uhd && item.quality !== '4K UHD' && item.quality !== '8K')
+        return false
+      return true
+    })
+    return (
+      <LibraryView
+        {...args}
+        items={filtered}
+        total={filtered.length}
+        genre={genre}
+        decade={decade}
+        unwatched={unwatched}
+        uhd={uhd}
+        availableGenres={['Science-fiction', 'Thriller', 'Aventure']}
+        onGenre={(value) => {
+          args.onGenre?.(value)
+          setGenre(value)
+        }}
+        onDecade={(value) => {
+          args.onDecade?.(value)
+          setDecade(value)
+        }}
+        onUnwatched={(value) => {
+          args.onUnwatched?.(value)
+          setUnwatched(value)
+        }}
+        onUhd={(value) => {
+          args.onUhd?.(value)
+          setUhd(value)
+        }}
+        onResetFilters={() => {
+          args.onResetFilters?.()
+          setGenre(undefined)
+          setDecade(undefined)
+          setUnwatched(false)
+          setUhd(false)
+        }}
+      />
+    )
+  },
+  args: {
+    onGenre: fn(),
+    onDecade: fn(),
+    onUnwatched: fn(),
+    onUhd: fn(),
+    onResetFilters: fn(),
+  },
+  play: async ({ canvas, args }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Non vus' }))
+    await expect(args.onUnwatched).toHaveBeenCalledWith(true)
+    await userEvent.click(canvas.getByRole('button', { name: '4K' }))
+    await expect(args.onUhd).toHaveBeenCalledWith(true)
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Réinitialiser les filtres' }),
+    )
+    await expect(args.onResetFilters).toHaveBeenCalledOnce()
+  },
+}

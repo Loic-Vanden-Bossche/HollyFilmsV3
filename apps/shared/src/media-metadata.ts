@@ -92,6 +92,14 @@ export function mediaMetadata(item: BaseItemDto) {
         .filter((language): language is string => Boolean(language)),
     ),
   ]
+  const subtitleLanguages = [
+    ...new Set(
+      streams
+        .filter((stream) => stream.Type === 'Subtitle')
+        .map((stream) => normalizeAudioLanguage(stream.Language))
+        .filter((language): language is string => Boolean(language)),
+    ),
+  ]
   const editions = [
     ...new Set(
       sources
@@ -99,5 +107,5 @@ export function mediaMetadata(item: BaseItemDto) {
         .filter((value): value is string => Boolean(value)),
     ),
   ]
-  return { quality, audioLanguages, editions }
+  return { quality, audioLanguages, subtitleLanguages, editions }
 }

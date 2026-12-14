@@ -1,28 +1,11 @@
 import { usePerformanceReducedMotion } from './performance/PerformanceProvider.tsx'
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
-import { useAnimate, useMotionValue } from 'motion/react'
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
+import { useAnimate } from 'motion/react'
 import { duration, ease, distance, staggerDelay } from './motion/tokens.ts'
 
 const subscribeVisibility = (callback: () => void) => {
   document.addEventListener('visibilitychange', callback)
   return () => document.removeEventListener('visibilitychange', callback)
-}
-
-function useMotionClock(stopped: boolean) {
-  const clock = useMotionValue(0)
-  useEffect(() => {
-    if (stopped) return
-    let frame = 0,
-      previous = performance.now()
-    const tick = (time: number) => {
-      clock.set(clock.get() + Math.min(time - previous, 64) / 1000)
-      previous = time
-      frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [stopped, clock])
-  return clock
 }
 
 export function useLandingMotion(paused: boolean, modalOpen: boolean) {
@@ -35,7 +18,6 @@ export function useLandingMotion(paused: boolean, modalOpen: boolean) {
   const stopped = paused || reduced || hidden || modalOpen
   const [scope, animate] = useAnimate<HTMLDivElement>()
   const intro = useRef<ReturnType<typeof animate> | null>(null)
-  const clock = useMotionClock(stopped)
 
   useLayoutEffect(() => {
     const reveal = animate([
@@ -64,8 +46,24 @@ export function useLandingMotion(paused: boolean, modalOpen: boolean) {
     return () => reveal.stop()
   }, [animate])
   useLayoutEffect(() => {
-    if (stopped) intro.current?.complete()
-  }, [stopped])
+    if (!stopped) return
+    intro.current?.complete()
+    for (const anim of scope.current?.getAnimations({ subtree: true }) ?? []) {
+      if (
+        anim.effect instanceof KeyframeEffect &&
+        anim.effect.target instanceof Element &&
+        anim.effect.target.closest('.feature-progress')
+      ) {
+        continue
+      }
+      if (
+        anim.playState === 'running' &&
+        anim.effect?.getComputedTiming().iterations !== Infinity
+      ) {
+        anim.finish()
+      }
+    }
+  }, [stopped, scope])
 
-  return { scope, clock, stopped, reduced }
+  return { scope, stopped, reduced }
 }

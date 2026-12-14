@@ -5,8 +5,13 @@ export type AppRoute = {
   search: string
   sort?: LibrarySort
   collection?: string
+  genre?: string
+  unwatched?: boolean
+  uhd?: boolean
+  decade?: number
   media?: string
   play?: string
+  sync?: string
   time?: number
   source?: string
   audio?: number
@@ -88,6 +93,14 @@ function number(value: string | null, min = 0) {
     : undefined
 }
 
+function decadeValue(value: string | null) {
+  if (!value?.trim()) return undefined
+  const parsed = Number(value)
+  return Number.isInteger(parsed) && parsed >= 1880 && parsed <= 2100
+    ? parsed
+    : undefined
+}
+
 export function readAppRoute(search: string, pathname = '/app'): AppRoute {
   const params = new URLSearchParams(search)
   const filter =
@@ -95,6 +108,11 @@ export function readAppRoute(search: string, pathname = '/app'): AppRoute {
     params.get('view')
   const sort = params.get('sort')
   const play = id(params.get('play'))
+  const sync = play ? id(params.get('sync')) : undefined
+  const genre = params.get('genre')?.trim() || undefined
+  const unwatched = params.get('unwatched') === '1' ? true : undefined
+  const uhd = params.get('uhd') === '1' ? true : undefined
+  const decade = decadeValue(params.get('decade'))
   return {
     filter:
       filter === 'movies' ||
@@ -109,9 +127,14 @@ export function readAppRoute(search: string, pathname = '/app'): AppRoute {
         : undefined,
     collection:
       filter === 'collections' ? id(params.get('collection')) : undefined,
+    ...(genre ? { genre } : {}),
+    ...(unwatched ? { unwatched } : {}),
+    ...(uhd ? { uhd } : {}),
+    ...(decade != null ? { decade } : {}),
     search: params.get('q') ?? '',
     media: id(params.get('media')),
     play,
+    ...(sync ? { sync } : {}),
     time: play ? number(params.get('t')) : undefined,
     source: play ? id(params.get('source')) : undefined,
     audio: play ? number(params.get('audio')) : undefined,
@@ -130,7 +153,12 @@ export function appRouteUrl(href: string, patch: Partial<AppRoute>) {
   if (appPath)
     url.pathname = route.filter === 'all' ? '/app' : `/app/${route.filter}`
   if (
-    (route.filter !== 'all' || route.search.trim()) &&
+    (route.filter !== 'all' ||
+      route.search.trim() ||
+      route.genre ||
+      route.unwatched ||
+      route.uhd ||
+      route.decade != null) &&
     url.hash.startsWith('#home-shelf-')
   )
     url.hash = ''
@@ -138,9 +166,14 @@ export function appRouteUrl(href: string, patch: Partial<AppRoute>) {
     view: appPath || route.filter === 'all' ? undefined : route.filter,
     sort: route.sort === 'recent' ? undefined : route.sort,
     collection: route.filter === 'collections' ? route.collection : undefined,
+    genre: route.genre || undefined,
+    unwatched: route.unwatched ? 1 : undefined,
+    uhd: route.uhd ? 1 : undefined,
+    decade: route.decade != null ? route.decade : undefined,
     q: route.search || undefined,
     media: route.media,
     play: route.play,
+    sync: route.play ? route.sync : undefined,
     t: route.play ? route.time : undefined,
     source: route.play ? route.source : undefined,
     audio: route.play ? route.audio : undefined,

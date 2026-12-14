@@ -1,5 +1,10 @@
 import type { Preview } from '@storybook/react-vite'
 import { sb, mocked } from 'storybook/test'
+import {
+  getLocalTrailers,
+  getSeriesEpisodes,
+  getSeriesSeasons,
+} from '@hollyfilms/shared/media-details'
 import { getInbox } from '../src/notification-api.ts'
 import {
   getRequestOptions,
@@ -93,6 +98,9 @@ const preview: Preview = {
     mocked(requestLanguage).mockImplementation((locale) =>
       locale === 'zh-Hans' ? 'zh-CN' : locale,
     )
+    mocked(getSeriesSeasons).mockResolvedValue([])
+    mocked(getSeriesEpisodes).mockResolvedValue([])
+    mocked(getLocalTrailers).mockResolvedValue([])
   },
   tags: ['autodocs'],
   parameters: {

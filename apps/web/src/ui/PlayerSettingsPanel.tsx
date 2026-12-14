@@ -4,6 +4,7 @@ import {
   AudioLines,
   Captions,
   ChartNoAxesColumn,
+  ChevronLeft,
   Clapperboard,
   ListMusic,
   ListVideo,
@@ -35,19 +36,25 @@ export type PlayerMenu = keyof typeof menus
 
 export function PlayerSettingsPanel({
   menu,
+  title: titleOverride,
   onClose,
+  onBack,
   anchor,
   children,
 }: {
   menu: PlayerMenu
+  title?: string
   anchor?: HTMLElement | null
   onClose: () => void
+  onBack?: () => void
   children: ReactNode
 }) {
   const { t } = useI18n()
   const reduced = usePerformanceReducedMotion()
   const present = useIsPresent()
   const [Icon, title] = menus[menu]
+  const headingTitle =
+    titleOverride ?? (title === 'SyncPlay' ? title : t(title))
   const panel = useRef<HTMLElement>(null)
   // Only measure when opening or when the viewport/trigger changes size.
   // The panel stays mounted when navigating between its pages.
@@ -59,6 +66,7 @@ export function PlayerSettingsPanel({
     const surface = panel.current
     const viewport = surface?.offsetParent
     if (!surface || !(viewport instanceof HTMLElement) || !anchor) return
+    const dock = anchor.closest('.player-controls')
     const place = () => {
       if (!anchor.isConnected) return
       const origin = anchor.getBoundingClientRect()
@@ -75,17 +83,23 @@ export function PlayerSettingsPanel({
         '--menu-anchor-top',
         `${origin.bottom - bounds.top + 8}px`,
       )
-      const dock = anchor.closest('.player-controls')
-      if (dock)
+      if (dock) {
+        const layer = dock.closest('.player-controls-layer')
+        const dockClearance =
+          layer instanceof HTMLElement
+            ? layer.offsetHeight
+            : bounds.bottom - dock.getBoundingClientRect().top
         surface.style.setProperty(
           '--menu-anchor-bottom',
-          `${bounds.bottom - dock.getBoundingClientRect().top + 8}px`,
+          `${dockClearance + 8}px`,
         )
+      }
     }
     place()
     const resize = new ResizeObserver(place)
     resize.observe(viewport)
     resize.observe(anchor)
+    if (dock) resize.observe(dock)
     return () => resize.disconnect()
   }, [anchor])
   return (
@@ -132,6 +146,20 @@ export function PlayerSettingsPanel({
       }}
     >
       <header>
+        {menu !== 'settings' && onBack && (
+          <Tooltip content={t('Retour')}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="player-icon player-menu-back"
+              aria-label={t('Retour')}
+              onClick={onBack}
+            >
+              <ChevronLeft size={18} aria-hidden="true" />
+              <span className="sr-only">{t('Retour')}</span>
+            </Button>
+          </Tooltip>
+        )}
         <motion.span
           key={menu}
           className="player-settings-symbol"
@@ -145,7 +173,7 @@ export function PlayerSettingsPanel({
         >
           <Icon />
         </motion.span>
-        <h2>{title === 'SyncPlay' ? title : t(title)}</h2>
+        <h2>{headingTitle}</h2>
         <Tooltip>
           <Button
             variant="ghost"

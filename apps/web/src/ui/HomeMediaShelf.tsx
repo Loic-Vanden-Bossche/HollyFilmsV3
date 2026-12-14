@@ -1,4 +1,5 @@
 import {
+  memo,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -8,11 +9,12 @@ import {
 import { animate, useInView } from 'motion/react'
 import { flushSync } from 'react-dom'
 import { ChevronRight } from 'lucide-react'
-import type { MediaItem } from '@hollyfilms/shared/library'
+import type { LibrarySort, MediaItem } from '@hollyfilms/shared/library'
 import type { HomeShelfBrowse, HomeShelfId } from '../home-shelves.ts'
 import { useMotionPolicy } from '../components/reactbits/policy.ts'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { duration, ease, staggerDelay } from '../motion/tokens.ts'
+import { AppLink } from './AppLink.tsx'
 import { Button } from './Button.tsx'
 import { HorizontalRail } from './HorizontalRail.tsx'
 import { MediaTile } from './MediaTile.tsx'
@@ -28,15 +30,19 @@ type Props = Omit<
   title: string
   items: MediaItem[]
   browse?: HomeShelfBrowse
+  browseHref?: string
+  defer?: 'auto' | 'in-view'
   loading?: boolean
-  onBrowse?: () => void
+  onBrowse?: (browse?: HomeShelfBrowse, sort?: LibrarySort) => void
 }
 
-export function HomeMediaShelf({
+export const HomeMediaShelf = memo(function HomeMediaShelf({
   id,
   title,
   items,
   browse,
+  browseHref,
+  defer = 'auto',
   loading = false,
   onBrowse,
   ...tileProps
@@ -45,7 +51,9 @@ export function HomeMediaShelf({
   const { running } = useMotionPolicy()
   const shelf = useRef<HTMLElement>(null)
   const seen = useRef(new WeakSet<Element>())
-  const near = useInView(shelf, { once: true, margin: '200px 0px' })
+  const inView = useInView(shelf, { once: true, margin: '100px 0px' })
+  const [syncNear, setSyncNear] = useState(false)
+  const near = inView || syncNear
   const [interacted, setInteracted] = useState(false)
   const pendingFocus = useRef<string>(undefined)
   const poster = id === 'recent' || id === 'series'
@@ -53,6 +61,17 @@ export function HomeMediaShelf({
   const resume = id === 'resume'
   const active = resume || near || interacted
   const headingId = 'home-shelf-' + id
+
+  useLayoutEffect(() => {
+    if (defer !== 'auto' || resume || near) return
+    const rect = shelf.current?.getBoundingClientRect()
+    if (!rect) return
+    if (rect.top < window.innerHeight + 100 && rect.bottom > -100) {
+      // Activate visible standalone shelves before first paint to avoid double-mount.
+      // oxlint-disable-next-line react/set-state-in-effect
+      setSyncNear(true)
+    }
+  }, [defer, resume, near])
 
   useLayoutEffect(() => {
     if (!active || !pendingFocus.current) return
@@ -163,18 +182,44 @@ export function HomeMediaShelf({
         <h2 id={loading ? undefined : headingId} tabIndex={-1}>
           {title}
         </h2>
-        {browse && (onBrowse || loading) && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="home-shelf-link"
-            onClick={onBrowse}
-            disabled={loading}
-          >
-            {t(browse === 'movies' ? 'Tous les films' : 'Toutes les séries')}
-            <ChevronRight size={16} aria-hidden="true" />
-          </Button>
-        )}
+        {(browse || browseHref) &&
+          (loading ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="home-shelf-link"
+              disabled
+            >
+              {t('Voir tout')}
+              <ChevronRight size={16} aria-hidden="true" />
+            </Button>
+          ) : (
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="home-shelf-link"
+            >
+              <AppLink
+                href={
+                  browseHref ??
+                  (browse === 'series' ? '/app/series' : '/app/movies')
+                }
+                onNavigate={
+                  onBrowse
+                    ? () =>
+                        onBrowse(
+                          browse,
+                          id === 'acclaimed' ? 'rating' : undefined,
+                        )
+                    : undefined
+                }
+              >
+                {t('Voir tout')}
+                <ChevronRight size={16} aria-hidden="true" />
+              </AppLink>
+            </Button>
+          ))}
       </div>
       {loading ? (
         <div className="home-shelf-track home-shelf-skeletons">
@@ -185,23 +230,11 @@ export function HomeMediaShelf({
           ))}
         </div>
       ) : (
-        <HorizontalRail
-          trackClassName={
-            resume ? 'home-shelf-track home-resume-rail' : 'home-shelf-track'
-          }
-          previousLabel={
-            resume
-              ? t('Titres en cours précédents')
-              : t('Titres précédents · {section}', { section: title })
-          }
-          nextLabel={
-            resume
-              ? t('Titres en cours suivants')
-              : t('Titres suivants · {section}', { section: title })
-          }
-          step={resume ? 'card' : 'page'}
-        >
-          {items.map((item, index) => {
+        (() => {
+          const trackClassName = resume
+            ? 'home-shelf-track home-resume-rail'
+            : 'home-shelf-track'
+          const cards = items.map((item, index) => {
             const tile = active ? (
               <MediaTile
                 key={item.id}
@@ -213,7 +246,7 @@ export function HomeMediaShelf({
             ) : (
               <article
                 key={item.id}
-                className="media-tile"
+                className="home-shelf-placeholder"
                 data-media-id={item.id}
                 aria-label={item.title}
               >
@@ -226,15 +259,7 @@ export function HomeMediaShelf({
                       .join(', '),
                   })}
                   onClick={() => tileProps.onSelect(item)}
-                >
-                  <Skeleton
-                    variant="rect"
-                    className="absolute inset-0 size-full rounded-none"
-                  />
-                  <span className="media-card-cover-title" aria-hidden="true">
-                    {item.title}
-                  </span>
-                </button>
+                />
               </article>
             )
             return ranked ? (
@@ -255,9 +280,28 @@ export function HomeMediaShelf({
             ) : (
               tile
             )
-          })}
-        </HorizontalRail>
+          })
+          return (
+            <HorizontalRail
+              active={active}
+              trackClassName={trackClassName}
+              previousLabel={
+                resume
+                  ? t('Titres en cours précédents')
+                  : t('Titres précédents · {section}', { section: title })
+              }
+              nextLabel={
+                resume
+                  ? t('Titres en cours suivants')
+                  : t('Titres suivants · {section}', { section: title })
+              }
+              step={resume ? 'card' : 'page'}
+            >
+              {cards}
+            </HorizontalRail>
+          )
+        })()
       )}
     </section>
   )
-}
+})

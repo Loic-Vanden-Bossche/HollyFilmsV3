@@ -229,7 +229,44 @@ export const GoogleAccount: Story = {
     await expect(
       editor.getByText('Supprimer définitivement le compte de Jo Martin ?'),
     ).toBeVisible()
+    const confirmDelete = editor.getByRole('button', {
+      name: 'Confirmer la suppression',
+    })
+    await expect(confirmDelete).toBeDisabled()
+    await userEvent.type(
+      editor.getByRole('textbox', {
+        name: /Saisissez « Google-example » pour confirmer/,
+      }),
+      'Google-example',
+    )
+    await expect(confirmDelete).toBeEnabled()
     await userEvent.click(editor.getByRole('button', { name: 'Annuler' }))
     await expect(deleteAdminUser).not.toHaveBeenCalled()
+  },
+}
+
+export const DirtyGuard: Story = {
+  name: 'Protection des modifications non enregistrées',
+  play: async ({ args, canvas, userEvent }) => {
+    const editor = within(
+      await canvas.findByRole('dialog', { name: 'Camille' }),
+    )
+    const input = await editor.findByRole('textbox', {
+      name: 'Nom d’utilisateur',
+    })
+    await userEvent.type(input, '_mod')
+    await userEvent.click(editor.getByRole('button', { name: 'Fermer' }))
+    const alert = await editor.findByRole('alertdialog')
+    await expect(alert).toBeVisible()
+    await userEvent.click(within(alert).getByRole('button', { name: 'Rester' }))
+    await expect(alert).not.toBeInTheDocument()
+    await expect(args.onClose).not.toHaveBeenCalled()
+    await userEvent.click(editor.getByRole('button', { name: 'Fermer' }))
+    await userEvent.click(
+      within(await editor.findByRole('alertdialog')).getByRole('button', {
+        name: 'Ignorer les modifications',
+      }),
+    )
+    await expect(args.onClose).toHaveBeenCalledTimes(1)
   },
 }

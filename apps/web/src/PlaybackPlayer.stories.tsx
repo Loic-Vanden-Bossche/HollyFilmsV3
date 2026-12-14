@@ -108,7 +108,7 @@ export const KeyboardPlayback: Story = {
         }
       },
     ),
-  play: async ({ canvasElement, args, userEvent }) => {
+  play: async ({ canvas, canvasElement, args, userEvent }) => {
     const video = canvasElement.querySelector('video')!
     await waitFor(() =>
       expect(video.readyState).toBeGreaterThanOrEqual(
@@ -125,6 +125,15 @@ export const KeyboardPlayback: Story = {
     video.focus()
     await expect(video.matches(':focus-visible')).toBe(true)
     await expect(getComputedStyle(video).outlineStyle).toBe('solid')
+    await userEvent.keyboard('?')
+    const shortcuts = await canvas.findByRole('dialog', {
+      name: 'Raccourcis clavier',
+    })
+    await waitFor(() => expect(shortcuts).toBeVisible())
+    await waitFor(() => expect(shortcuts).toHaveFocus())
+    await userEvent.keyboard('?')
+    await waitFor(() => expect(shortcuts).not.toBeInTheDocument())
+    await expect(video).toHaveFocus()
   },
 }
 

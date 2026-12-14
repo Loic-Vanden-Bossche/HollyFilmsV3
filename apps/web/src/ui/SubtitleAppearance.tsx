@@ -120,11 +120,11 @@ export function SubtitleAppearance({
                           aria-pressed={color === style.color}
                           onClick={() => update({ color })}
                         >
-                          <i style={{ backgroundColor: color }}>
+                          <span style={{ backgroundColor: color }}>
                             {color === style.color && (
                               <Check size={12} aria-hidden="true" />
                             )}
-                          </i>
+                          </span>
                           {label}
                         </button>
                       ))}

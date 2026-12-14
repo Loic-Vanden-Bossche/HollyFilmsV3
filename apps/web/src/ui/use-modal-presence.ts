@@ -10,11 +10,15 @@ export function useModalPresence(
   const surface = useRef<HTMLElement>(null)
   const present = useIsPresent()
   const opener = useRef(document.activeElement as HTMLElement | null)
+  const getFallbackRef = useRef(getFallback)
+  useLayoutEffect(() => {
+    getFallbackRef.current = getFallback
+  })
   useLayoutEffect(() => {
     const element = dialog.current
     if (!present || !element) return
     const previous = opener.current
-    const fallback = previous && getFallback?.(previous)
+    const fallback = previous && getFallbackRef.current?.(previous)
     const unlock = lockBodyScroll()
     element.showModal()
     if (
@@ -41,6 +45,6 @@ export function useModalPresence(
       if (target?.isConnected && !target.closest('[inert]'))
         target.focus({ preventScroll: true })
     }
-  }, [present, getFallback])
+  }, [present])
   return { dialog, surface, present }
 }

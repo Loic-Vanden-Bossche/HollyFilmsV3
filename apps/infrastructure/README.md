@@ -116,6 +116,18 @@ Les probes web vérifient NGINX ; la readiness API vérifie PostgreSQL, sa liven
 
 ## Vérifier et exploiter
 
+### Ajouter une VF à un film déjà importé
+
+Depuis la racine, `pwsh -File apps/infrastructure/scripts/merge-movie-audio.ps1` lance le job Kubernetes pour _Everything Everywhere All at Once_. Le job s’exécute dans `radarr` avec l’image API en production et les PVC existants. Il poursuit seul après la fermeture du terminal. Les paramètres `-RadarrMovieId`, `-TmdbId`, `-Donor` et `-MaxSourceBytes` permettent de cibler un autre titre en VO anglaise.
+
+Chaque source est fournie dans l’ordre de préférence sous la forme `titre exact|indexeur|identifiant SABnzbd`. Le job utilise la catégorie `audio`, vérifie la piste française et compare des extraits répartis dans les deux montages. Si aucune source ne correspond, il conserve le fichier en bibliothèque et marque le job en échec. Si une source est validée, FFmpeg prépare la piste VF en AAC et MKVToolNix l’assemble avec la vidéo, la VO et les sous-titres. Le job vérifie la présence de paquets VF au démarrage et après des sauts avant de publier le fichier par renommage atomique. Il vérifie ensuite les langues exposées par Radarr et Jellyfin.
+
+L’option `-RepairInterleave` reconstruit un fichier dont la VF est déjà présente et mal répartie dans le conteneur. Elle réutilise l’original conservé et la piste VF existante.
+
+Le journal est accessible avec `kubectl -n radarr logs job/<nom-retourné-par-le-script>`. Le job et ses identifiants temporaires sont collectés par Kubernetes 24 heures après la fin. L’original reste disponible hors bibliothèque, sous `/media/.hollyfilms-audio/<tmdb>/original-<id-fichier>.mkv`, pour permettre un retour arrière.
+
+### Vérifier le déploiement
+
 ```powershell
 kubectl -n hollyfilms-v3 get pods,jobs,svc,pvc,ingress
 kubectl -n hollyfilms-v3 rollout status deployment/hollyfilms

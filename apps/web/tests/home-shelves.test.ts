@@ -197,6 +197,8 @@ test('duration, picture quality and decade picks follow the films’ metadata', 
       .sort()
   assert.deepEqual(ids('epics'), ['a', 'c'])
   assert.deepEqual(ids('uhd'), ['a', 'd'])
+  assert.equal(shelves.find((s) => s.id === 'uhd')?.uhd, true)
+  assert.equal(shelves.find((s) => s.id === 'uhd')?.browse, 'movies')
   assert.deepEqual(ids('decade-2000'), ['a', 'b'])
   assert.deepEqual(ids('decade-2010'), ['c', 'd'])
 })

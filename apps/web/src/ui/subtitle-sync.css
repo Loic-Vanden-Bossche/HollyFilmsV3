@@ -208,13 +208,33 @@
 .sync-saved button {
   margin-inline-start: auto;
 }
+.sync-draft-guard {
+  display: grid;
+  gap: var(--sync-gap);
+  margin-top: var(--sync-gap);
+  padding: 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--hf-link) 35%, transparent);
+  border-radius: var(--hf-radius-card);
+  background: var(--hf-surface-2);
+}
+.sync-draft-guard strong {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--hf-text-primary);
+}
+.sync-draft-guard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
 @media (prefers-reduced-motion: no-preference) {
   .subtitle-sync[data-reduced='false'] button {
     transition:
-      background-color 150ms ease,
-      border-color 150ms ease,
-      box-shadow 150ms ease,
-      transform 120ms ease;
+      background-color var(--hf-micro) var(--hf-ease-out),
+      border-color var(--hf-micro) var(--hf-ease-out),
+      box-shadow var(--hf-micro) var(--hf-ease-out),
+      transform var(--hf-press) var(--hf-ease-out);
   }
   .subtitle-sync[data-reduced='false'] button:enabled:active {
     transform: translateY(1px) scale(0.985);

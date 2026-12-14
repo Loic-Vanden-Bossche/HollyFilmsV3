@@ -46,6 +46,13 @@ export type SeerrTitle = {
   posterPath?: string
   voteAverage?: number
   adult?: boolean
+  numberOfSeasons?: number
+  seasons?: {
+    id?: number
+    seasonNumber: number
+    name?: string
+    episodeCount?: number
+  }[]
   mediaInfo?: SeerrMedia
 }
 export type SeerrRequest = {
@@ -194,6 +201,16 @@ export function seerrClient(config: ServerConfig) {
       (request) =>
         request.requestedBy?.id === seerrUser?.id && request.status !== 3,
     )
+    const seasons = item.seasons
+      ?.filter((season) => season.seasonNumber >= 1)
+      .map((season) => ({
+        ...(season.id != null ? { id: season.id } : {}),
+        seasonNumber: season.seasonNumber,
+        ...(season.name ? { name: season.name } : {}),
+        ...(season.episodeCount != null
+          ? { episodeCount: season.episodeCount }
+          : {}),
+      }))
     return {
       id: item.id,
       type,
@@ -208,6 +225,13 @@ export function seerrClient(config: ServerConfig) {
       mediaStatus: item.mediaInfo?.status ?? 1,
       requested: !!item.mediaInfo && [2, 3].includes(item.mediaInfo.status),
       requestId: own?.id,
+      ...(item.numberOfSeasons != null
+        ? { numberOfSeasons: item.numberOfSeasons }
+        : {}),
+      ...(seasons?.length ? { seasons } : {}),
+      ...(item.mediaInfo?.jellyfinMediaId
+        ? { jellyfinMediaId: item.mediaInfo.jellyfinMediaId }
+        : {}),
     }
   }
   async function requestView(

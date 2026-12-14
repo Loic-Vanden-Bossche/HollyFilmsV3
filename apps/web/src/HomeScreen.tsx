@@ -1,7 +1,7 @@
 import { useI18n } from './i18n/I18nProvider.tsx'
 import { DiscoveryResults } from './ui/DiscoveryResults.tsx'
 import type { InfiniteData } from '@tanstack/react-query'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   useInfiniteQuery,
   useQuery,
@@ -15,6 +15,7 @@ import {
   setMediaWatched,
 } from '@hollyfilms/shared/library'
 import type {
+  CollectionItem,
   LibraryPage,
   LibrarySort,
   MediaItem,
@@ -34,7 +35,7 @@ import { useRemoteCommands } from './playback/remote-commands.ts'
 import type { RemoteControlMessage } from './playback/remote-commands.ts'
 import type { PlaybackTarget, StreamOptions } from './playback/playback-api.ts'
 import { navigateApp, onRouteRender, useAppRoute } from './use-app-route.ts'
-import type { AppRoute } from './app-route.ts'
+import { readAppRoute, type AppRoute } from './app-route.ts'
 
 const playerModuleQuery = {
   queryKey: ['player-module'],
@@ -179,7 +180,14 @@ export function HomeScreen({
   const selectItem = useCallback(
     (item: MediaItem | null) => {
       onRouteRender(() => setSelectedSeed(item))
-      navigateApp({ media: item?.id })
+      const current = readAppRoute(
+        window.location.search,
+        window.location.pathname,
+      )
+      navigateApp(
+        { media: item?.id },
+        item && !current.media ? 'push' : 'replace',
+      )
       if (item)
         void client.prefetchQuery({
           queryKey: ['media-details', session.deviceId, user.id, item.id],
@@ -216,6 +224,10 @@ export function HomeScreen({
         })
         return
       }
+      const current = readAppRoute(
+        window.location.search,
+        window.location.pathname,
+      )
       setPlayback(() => ({
         item,
         resume: true,
@@ -228,17 +240,29 @@ export function HomeScreen({
           forceTranscode: request.AudioStreamIndex != null,
         },
       }))
-      navigateApp({
-        play: item.id,
-        time: item.playbackPosition,
-        source: request.MediaSourceId ?? undefined,
-        audio: request.AudioStreamIndex ?? undefined,
-        subtitle: request.SubtitleStreamIndex ?? undefined,
-        paused: false,
-      })
+      navigateApp(
+        {
+          play: item.id,
+          time: item.playbackPosition,
+          source: request.MediaSourceId ?? undefined,
+          audio: request.AudioStreamIndex ?? undefined,
+          subtitle: request.SubtitleStreamIndex ?? undefined,
+          paused: false,
+        },
+        current.media || current.play ? 'replace' : 'push',
+      )
     },
   })
   const { filter, search } = route
+  const [searchScope, setSearchScope] = useState<'all' | 'current'>('all')
+  const [prevFilter, setPrevFilter] = useState(filter)
+  if (prevFilter !== filter) {
+    setPrevFilter(filter)
+    setSearchScope('all')
+  }
+  const effectiveSearchFilter = searchScope === 'all' ? 'all' : filter
+  const effectiveSearchCollectionId =
+    effectiveSearchFilter === 'collections' ? route.collection : undefined
   const collectionsIndex = filter === 'collections' && !route.collection
   const sort = route.sort ?? 'recent'
   const home = filter === 'all'
@@ -307,6 +331,19 @@ export function HomeScreen({
     retry: false,
     refetchOnWindowFocus: false,
   })
+  const hasActiveLibraryFilters = Boolean(
+    route.genre || route.unwatched || route.uhd || route.decade != null,
+  )
+  const filterScope =
+    filter === 'movies' || filter === 'series' ? filter : 'all'
+  const unfilteredCatalog = useHomeShelfPage(
+    baseUrl,
+    session,
+    user.id,
+    filterScope,
+    'recent',
+    libraryMounted && !home && !collectionsIndex && hasActiveLibraryFilters,
+  )
   const library = useInfiniteQuery({
     queryKey: [
       'library',
@@ -316,12 +353,20 @@ export function HomeScreen({
       '',
       sort,
       route.collection,
+      route.genre,
+      route.unwatched,
+      route.uhd,
+      route.decade,
     ],
     initialPageParam: 0,
     queryFn: ({ pageParam, signal }) =>
       getLibraryPage(baseUrl, session, user.id, filter, '', pageParam, signal, {
         sort,
         collectionId: route.collection,
+        genre: route.genre,
+        unwatched: route.unwatched,
+        uhd: route.uhd,
+        decade: route.decade,
       }),
     placeholderData: (previous, query) =>
       query?.queryKey[1] === session.deviceId &&
@@ -347,10 +392,10 @@ export function HomeScreen({
       'library',
       session.deviceId,
       user.id,
-      filter,
+      effectiveSearchFilter,
       searchTerm,
       sort,
-      route.collection,
+      effectiveSearchCollectionId,
     ],
     initialPageParam: 0,
     queryFn: ({ pageParam, signal }) =>
@@ -358,20 +403,21 @@ export function HomeScreen({
         baseUrl,
         session,
         user.id,
-        filter,
+        effectiveSearchFilter,
         searchTerm,
         pageParam,
         signal,
-        { sort, collectionId: route.collection },
+        { sort, collectionId: effectiveSearchCollectionId },
       ),
     getNextPageParam: (page, pages) =>
       pages.length * 36 < page.total ? pages.length * 36 : undefined,
     enabled:
       libraryMounted &&
-      !collectionsIndex &&
       Boolean(searchTerm) &&
       searchSettled &&
-      (!route.collection || collection.isSuccess),
+      (effectiveSearchFilter !== 'collections' ||
+        !route.collection ||
+        collection.isSuccess),
     retry: false,
     gcTime: 60_000,
     staleTime: 60_000,
@@ -381,15 +427,108 @@ export function HomeScreen({
     ...resumeQuery(baseUrl, session, user.id, filter === 'series'),
     enabled: libraryMounted && (filter === 'all' || filter === 'series'),
   })
-  const items = home
-    ? (recent.data?.items ?? [])
-    : [
-        ...new Map(
-          library.data?.pages
-            .flatMap((page) => page.items)
-            .map((item) => [item.id, item]),
-        ).values(),
-      ].filter((item) => filter !== 'favorites' || item.favorite)
+  const items = useMemo(
+    () =>
+      home
+        ? (recent.data?.items ?? [])
+        : [
+            ...new Map(
+              library.data?.pages
+                .flatMap((page) => page.items)
+                .map((item) => [item.id, item]),
+            ).values(),
+          ].filter((item) => {
+            if (filter === 'favorites' && !item.favorite) return false
+            if (route.unwatched && item.watched) return false
+            if (route.uhd && item.quality !== '4K UHD' && item.quality !== '8K')
+              return false
+            if (
+              route.genre &&
+              !item.genres.some(
+                (g) => g.toLowerCase() === route.genre!.toLowerCase(),
+              )
+            )
+              return false
+            if (
+              route.decade != null &&
+              (item.year == null ||
+                item.year < route.decade ||
+                item.year >= route.decade + 10)
+            )
+              return false
+            return true
+          }),
+    [
+      filter,
+      home,
+      library.data,
+      recent.data,
+      route.decade,
+      route.genre,
+      route.uhd,
+      route.unwatched,
+    ],
+  )
+  const clientFiltered = hasActiveLibraryFilters || filter === 'favorites'
+  const loadedPagesCount = library.data?.pages.length ?? 0
+  const shouldAutoFetchFiltered =
+    libraryMounted &&
+    !home &&
+    !collectionsIndex &&
+    (!route.collection || collection.isSuccess) &&
+    clientFiltered &&
+    !library.isPending &&
+    !library.isPlaceholderData &&
+    library.hasNextPage &&
+    !library.isFetchingNextPage &&
+    !library.isFetchNextPageError &&
+    items.length < 12 &&
+    loadedPagesCount < 10
+  const fetchNextLibraryPage = library.fetchNextPage
+  useEffect(() => {
+    if (!shouldAutoFetchFiltered) return
+    void fetchNextLibraryPage({ cancelRefetch: false })
+  }, [fetchNextLibraryPage, loadedPagesCount, shouldAutoFetchFiltered])
+  const { availableGenres, availableDecades } = useMemo(() => {
+    const genreSet = new Set<string>()
+    const decadeSet = new Set<number>()
+    const collect = (list?: readonly MediaItem[]) => {
+      if (!list) return
+      for (const entry of list) {
+        for (const g of entry.genres) if (g) genreSet.add(g)
+        if (entry.year && entry.year >= 1880)
+          decadeSet.add(Math.floor(entry.year / 10) * 10)
+      }
+    }
+    collect(items)
+    collect(unfilteredCatalog.data?.items)
+    collect(recent.data?.items)
+    collect(ratedMovies.data?.items)
+    collect(recentSeries.data?.items)
+    for (const [, data] of client.getQueriesData<InfiniteData<LibraryPage>>({
+      queryKey: ['library', session.deviceId, user.id],
+    })) {
+      for (const page of data?.pages ?? []) collect(page.items)
+    }
+    for (const [, data] of client.getQueriesData<LibraryPage>({
+      queryKey: ['home-shelf', session.deviceId, user.id],
+    })) {
+      collect(data?.items)
+    }
+    return {
+      availableGenres: [...genreSet],
+      availableDecades: [...decadeSet],
+    }
+  }, [
+    client,
+    items,
+    ratedMovies.data,
+    recent.data,
+    recentSeries.data,
+    session.deviceId,
+    unfilteredCatalog.data,
+    user.id,
+  ])
   const patchItem = useCallback(
     (id: string, patch: Partial<MediaItem>, removeResume = false) => {
       const patchPage = (page: LibraryPage) => ({
@@ -428,6 +567,10 @@ export function HomeScreen({
   )
   const onPlay = useCallback(
     (item: MediaItem, resume: boolean, queue?: MediaItem[]) => {
+      const current = readAppRoute(
+        window.location.search,
+        window.location.pathname,
+      )
       onRouteRender(() => {
         setRemoteCommand(undefined)
         setPlayback({
@@ -437,14 +580,17 @@ export function HomeScreen({
           queue: queue?.map(toTarget),
         })
       })
-      navigateApp({
-        play: item.id,
-        time: resume ? (item.playbackPosition ?? 0) : 0,
-        source: undefined,
-        audio: undefined,
-        subtitle: undefined,
-        paused: false,
-      })
+      navigateApp(
+        {
+          play: item.id,
+          time: resume ? (item.playbackPosition ?? 0) : 0,
+          source: undefined,
+          audio: undefined,
+          subtitle: undefined,
+          paused: false,
+        },
+        current.media || current.play ? 'replace' : 'push',
+      )
     },
     [],
   )
@@ -514,7 +660,7 @@ export function HomeScreen({
           exact: true,
         })
       }
-      onClose={() => navigateApp({ play: undefined })}
+      onClose={() => navigateApp({ play: undefined }, 'replace')}
       failure={
         playerModule.isError
           ? {
@@ -533,22 +679,14 @@ export function HomeScreen({
   const player =
     playback && PlaybackPlayer ? (
       <PlaybackPlayer
-        key={JSON.stringify([
-          route.play,
-          route.time,
-          route.source,
-          route.audio,
-          route.subtitle,
-          route.secondarySubtitle,
-          route.paused,
-          playback.openedAt,
-        ])}
+        key={JSON.stringify([route.play, playback.openedAt])}
         item={playback.item}
         openedAt={playback.openedAt ?? route.openedAt}
         userId={user.id}
         resume={playback.resume}
         initialPaused={route.paused}
         initialSecondarySubtitle={route.secondarySubtitle}
+        initialSyncGroup={route.sync}
         onLocationChange={savePlaybackLocation}
         session={session}
         initialOptions={playback.options}
@@ -562,7 +700,7 @@ export function HomeScreen({
             queueMicrotask(() => setPlayback(null))
           } else {
             setPlayback(null)
-            navigateApp({ play: undefined })
+            navigateApp({ play: undefined }, 'replace')
           }
           void client.invalidateQueries({ queryKey: ['library'] })
           void client.invalidateQueries({ queryKey: ['library-resume'] })
@@ -586,8 +724,33 @@ export function HomeScreen({
             .flatMap((page) => page.items)
             .map((item) => [item.id, item]),
         ).values(),
-      ].filter((item) => filter !== 'favorites' || item.favorite)
+      ].filter((item) => effectiveSearchFilter !== 'favorites' || item.favorite)
     : []
+  const searchState =
+    searchLibrary.isPending ||
+    (collectionsIndex && Boolean(searchTerm) && collections.isPending)
+      ? 'loading'
+      : (searchLibrary.isError && !searchLibrary.data) ||
+          (collectionsIndex &&
+            Boolean(searchTerm) &&
+            collections.isError &&
+            !collections.data)
+        ? 'error'
+        : 'ready'
+  const collectionItems =
+    collections.data?.pages.flatMap((page) => page.items) ??
+    (collectionsIndex && searchTerm
+      ? (client
+          .getQueryData<
+            InfiniteData<{ items: CollectionItem[]; total: number }>
+          >(['collections', session.deviceId, user.id, ''])
+          ?.pages.flatMap((page) => page.items)
+          .filter((item) =>
+            item.title
+              .toLocaleLowerCase()
+              .includes(searchTerm.toLocaleLowerCase()),
+          ) ?? [])
+      : [])
   return (
     <ArtworkRoutes value>
       <MediaLocalizations
@@ -605,18 +768,43 @@ export function HomeScreen({
           avatarUrl={profile.avatarUrl}
           collectionId={route.collection}
           collection={collection.data}
-          collections={
-            collections.data?.pages.flatMap((page) => page.items) ?? []
-          }
+          collections={collectionItems}
           sort={sort}
+          genre={route.genre}
+          unwatched={route.unwatched}
+          uhd={route.uhd}
+          decade={route.decade}
+          availableGenres={availableGenres}
+          availableDecades={availableDecades}
           updatingOrder={!collectionsIndex && library.isPlaceholderData}
           onSort={(sort) => navigateApp({ sort }, 'replace')}
+          onGenre={(genre) => navigateApp({ genre }, 'replace')}
+          onUnwatched={(unwatched) =>
+            navigateApp({ unwatched: unwatched || undefined }, 'replace')
+          }
+          onUhd={(uhd) => navigateApp({ uhd: uhd || undefined }, 'replace')}
+          onDecade={(decade) => navigateApp({ decade }, 'replace')}
+          onResetFilters={() =>
+            navigateApp(
+              {
+                genre: undefined,
+                unwatched: undefined,
+                uhd: undefined,
+                decade: undefined,
+              },
+              'replace',
+            )
+          }
           onCollection={(id) =>
             navigateApp({
               filter: 'collections',
               collection: id,
               search: '',
               sort: undefined,
+              genre: undefined,
+              unwatched: undefined,
+              uhd: undefined,
+              decade: undefined,
             })
           }
           onPlay={onPlay}
@@ -638,11 +826,7 @@ export function HomeScreen({
           searchResults={{
             items: searchItems,
             total: searchTerm ? (searchLibrary.data?.pages[0].total ?? 0) : 0,
-            state: searchLibrary.isPending
-              ? 'loading'
-              : searchLibrary.isError && !searchLibrary.data
-                ? 'error'
-                : 'ready',
+            state: searchState,
             hasMore: searchLibrary.hasNextPage,
             loadingMore: searchLibrary.isFetchingNextPage,
             loadMoreError: searchLibrary.isFetchNextPageError,
@@ -650,7 +834,10 @@ export function HomeScreen({
               if (searchLibrary.hasNextPage)
                 void searchLibrary.fetchNextPage({ cancelRefetch: false })
             },
-            onRetry: () => void searchLibrary.refetch(),
+            onRetry: () => {
+              void searchLibrary.refetch()
+              if (collectionsIndex) void collections.refetch()
+            },
           }}
           discovery={
             <DiscoveryResults
@@ -659,9 +846,9 @@ export function HomeScreen({
               query={search}
               administrator={user.isAdministrator}
               type={
-                filter === 'movies'
+                effectiveSearchFilter === 'movies'
                   ? 'movie'
-                  : filter === 'series'
+                  : effectiveSearchFilter === 'series'
                     ? 'tv'
                     : undefined
               }
@@ -671,12 +858,23 @@ export function HomeScreen({
           resumeError={resume.isError}
           state={pageState}
           total={
-            (home ? recent.data?.total : pageData.data?.pages[0].total) ?? 0
+            home
+              ? (recent.data?.total ?? 0)
+              : !collectionsIndex &&
+                  (hasActiveLibraryFilters ||
+                    (filter === 'favorites' && !pageData.hasNextPage))
+                ? items.length
+                : (pageData.data?.pages[0].total ?? 0)
           }
           filter={filter}
           search={search}
+          searchScope={searchScope}
+          onSearchScopeChange={setSearchScope}
           hasMore={!pageData.isPlaceholderData && pageData.hasNextPage}
-          loadingMore={pageData.isFetchingNextPage}
+          loadingMore={
+            pageData.isFetchingNextPage ||
+            (!collectionsIndex && shouldAutoFetchFiltered)
+          }
           loadMoreError={pageData.isFetchNextPageError}
           onFilter={(filter, nextSort) =>
             navigateApp({
@@ -684,6 +882,10 @@ export function HomeScreen({
               search: '',
               collection: undefined,
               sort: nextSort,
+              genre: undefined,
+              unwatched: undefined,
+              uhd: undefined,
+              decade: undefined,
             })
           }
           onSearch={(search) => navigateApp({ search }, 'replace')}
@@ -726,7 +928,7 @@ export function HomeScreen({
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => navigateApp({ media: undefined })}
+                  onClick={() => navigateApp({ media: undefined }, 'replace')}
                 >
                   {t('Fermer')}
                 </Button>

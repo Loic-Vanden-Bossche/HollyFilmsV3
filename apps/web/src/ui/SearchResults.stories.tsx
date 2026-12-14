@@ -59,7 +59,7 @@ export const Results: Story = {
     const card = canvas.getByRole('article', { name: item.title })
     await userEvent.hover(card)
     await userEvent.click(
-      within(card).getByRole('button', { name: `Lire ${item.title}` }),
+      await within(card).findByRole('button', { name: `Lire ${item.title}` }),
     )
     await expect(args.onPlay).toHaveBeenCalledWith(item, true)
   },

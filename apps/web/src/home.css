@@ -271,7 +271,7 @@
   flex-wrap: wrap;
 }
 .home-primary {
-  @apply bg-brand-gradient text-primary-foreground;
+  @apply bg-primary bg-brand-gradient text-primary-foreground;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -707,12 +707,21 @@
   background: var(--hf-surface-1);
 }
 .media-dialog::backdrop {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.media-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--hf-z-dialog);
+  pointer-events: none;
   background: #030810aa;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 @media (prefers-reduced-transparency: reduce) {
-  .media-dialog::backdrop {
+  .media-dialog-backdrop {
     background: color-mix(in srgb, var(--hf-surface-0) 95%, transparent);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -904,6 +913,9 @@
   }
   .home-sort {
     display: none;
+  }
+  .home-search-view .home-sort {
+    display: block;
   }
   .home-resume-rail {
     gap: 14px;

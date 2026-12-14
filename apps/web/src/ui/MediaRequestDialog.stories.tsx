@@ -68,3 +68,31 @@ export const LongTitle: Story = {
     },
   },
 }
+export const TvSeasons: Story = {
+  args: {
+    title: {
+      ...discoveryFixtures[0],
+      type: 'tv',
+      numberOfSeasons: 2,
+      seasons: [
+        { id: 1, seasonNumber: 1, name: 'Saison 1', episodeCount: 8 },
+        { id: 2, seasonNumber: 2, name: 'Saison 2', episodeCount: 10 },
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await waitFor(() => expect(canvas.getByRole('dialog')).toBeVisible())
+    const s1 = canvas.getByRole('checkbox', { name: 'Saison 1' })
+    const s2 = canvas.getByRole('checkbox', { name: 'Saison 2' })
+    await expect(s1).toBeChecked()
+    await expect(s2).toBeChecked()
+    await userEvent.click(s2)
+    await expect(s2).not.toBeChecked()
+    await userEvent.click(canvas.getByRole('button', { name: 'Confirmer' }))
+    await expect(args.onConfirm).toHaveBeenCalledWith([1])
+    await userEvent.click(s1)
+    await expect(
+      canvas.getByRole('button', { name: 'Confirmer' }),
+    ).toBeDisabled()
+  },
+}

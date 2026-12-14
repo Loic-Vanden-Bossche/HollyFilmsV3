@@ -130,7 +130,9 @@ export const ErrorState: Story = {
     )
     await userEvent.click(canvas.getByRole('button', { name: 'Se connecter' }))
     await expect(args.onSignIn).toHaveBeenCalledWith('cinephile', 'movie-night')
-    await expect(await canvas.findByRole('alert')).toHaveTextContent(
+    const alert = await canvas.findByRole('alert')
+    await expect(alert).toHaveClass('holly-alert-banner')
+    await expect(alert).toHaveTextContent(
       'Vérifie ton nom d’utilisateur et ton mot de passe.',
     )
     await expect(
@@ -173,4 +175,11 @@ export const Submitting: Story = {
 export const Pending: Story = {
   name: 'En attente',
   args: { notice: 'Votre demande est en attente d’approbation.' },
+  play: async ({ canvas }) => {
+    const alert = canvas.getByRole('alert')
+    await expect(alert).toHaveClass('holly-alert-banner')
+    await expect(alert).toHaveTextContent(
+      'Votre demande est en attente d’approbation.',
+    )
+  },
 }

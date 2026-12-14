@@ -80,16 +80,18 @@ function DemoPlayer({
       }}
     >
       <div className="player-stage">
-        <video
-          ref={video}
-          className="player-video"
-          src={streamReady ? previewVideo : undefined}
-          muted
-          preload="auto"
-          autoPlay={startup !== 'paused'}
-          playsInline
-          loop
-        />
+        <div className="player-video-frame">
+          <video
+            ref={video}
+            className="player-video"
+            src={streamReady ? previewVideo : undefined}
+            muted
+            preload="auto"
+            autoPlay={startup !== 'paused'}
+            playsInline
+            loop
+          />
+        </div>
         <PlayerArtwork
           source={homeItems[0].backdrop}
           visible={!frame && !failed}
@@ -333,12 +335,17 @@ export const SharedArtwork: Story = {
       let trigger = card
       if (wide && window.matchMedia('(hover: hover)').matches) {
         await userEvent.hover(wide)
-        await waitFor(() => {
-          const panel = wide.querySelector<HTMLElement>(
-            '.artwork-preview-panel',
-          )
-          expect(panel?.style.getPropertyValue('--preview-progress')).toBe('1')
-        })
+        await waitFor(
+          () => {
+            const panel = wide.querySelector<HTMLElement>(
+              '.artwork-preview-panel',
+            )
+            expect(panel?.style.getPropertyValue('--preview-progress')).toBe(
+              '1',
+            )
+          },
+          { timeout: 2000 },
+        )
         sourceBounds = wide
           .querySelector('.artwork-preview-hero')!
           .getBoundingClientRect()

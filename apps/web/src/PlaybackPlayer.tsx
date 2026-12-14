@@ -23,6 +23,7 @@ import {
   subtitleRevision,
 } from './playback/subtitle-tracks.ts'
 import { Button } from './ui/Button.tsx'
+import { EmptyState } from './ui/EmptyState.tsx'
 import { Select } from './ui/Select.tsx'
 import { Switch } from './ui/Switch.tsx'
 import { TextInput } from './ui/TextInput.tsx'
@@ -44,7 +45,7 @@ import {
   type KeyboardEvent,
 } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Play } from 'lucide-react'
+import { Play, X } from 'lucide-react'
 import { AnimatePresence, motion, useIsPresent } from 'motion/react'
 import { duration, ease } from './motion/tokens.ts'
 import type { JellyfinSession } from '@hollyfilms/shared/accounts'
@@ -152,6 +153,7 @@ export function PlaybackPlayer({
   initialPaused,
   openedAt,
   initialSecondarySubtitle,
+  initialSyncGroup,
   onLocationChange,
 }: {
   item: MediaItem
@@ -167,6 +169,7 @@ export function PlaybackPlayer({
   initialPaused?: boolean
   openedAt?: number
   initialSecondarySubtitle?: number
+  initialSyncGroup?: string
   onLocationChange?: (location: Partial<AppRoute>, previousId: string) => void
 }) {
   const { t } = useI18n()
@@ -353,6 +356,17 @@ export function PlaybackPlayer({
   const [menu, setMenu] = useState<PlayerMenu>()
   const menuTrigger = useRef<HTMLElement | null>(null)
   const [groupName, setGroupName] = useState('')
+  const [syncInputError, setSyncInputError] = useState('')
+  const [inviteCopied, setInviteCopied] = useState(false)
+  const [inviteCopyFailed, setInviteCopyFailed] = useState(false)
+  const inviteTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  )
+  useEffect(() => () => clearTimeout(inviteTimerRef.current), [])
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const shortcutsTriggerRef = useRef<HTMLElement | null>(null)
+  const shortcutsDialogRef = useRef<HTMLDivElement>(null)
+  const shortcutsTitleId = useId()
   const [fullscreen, setFullscreen] = useState(false)
   const [pip, setPip] = useState(false)
   const [fit, setFit] = useState(saved.fit)
@@ -386,6 +400,9 @@ export function PlaybackPlayer({
     saved.askAfterEpisodes,
   )
   const [continueNext, setContinueNext] = useState<PlaybackTarget>()
+  const [upNextCancelledId, setUpNextCancelledId] = useState<string>()
+  const upNextCancelledRef = useRef<string | undefined>(undefined)
+  const [upNextSeconds, setUpNextSeconds] = useState<number | null>(null)
   const watched = useRef(0)
   const [repeat, setRepeat] = useState<
     'RepeatNone' | 'RepeatOne' | 'RepeatAll'
@@ -395,6 +412,21 @@ export function PlaybackPlayer({
   const [controlsHovered, setControlsHovered] = useState(false)
   const [controlsVisible, setControlsVisible] = useState(true)
   const keyboardNavigation = useRef(false)
+  const videoPointerType = useRef('')
+  const lastVideoPointerType = useRef('')
+  const lastTap = useRef<{
+    time: number
+    zone: 'left' | 'center' | 'right'
+    wasVisible: boolean
+  } | null>(null)
+  const [tapSeek, setTapSeek] = useState<{
+    direction: -1 | 1
+    key: number
+  }>()
+  const tapSeekTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  )
+  useEffect(() => () => clearTimeout(tapSeekTimer.current), [])
   type ControlResponse = 'transport' | 'seek' | 'volume' | 'captions'
   const [controlResponse, setControlResponse] = useState<ControlResponse>()
   const responseTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -674,6 +706,83 @@ export function PlaybackPlayer({
   )
   useSubtitleClearance(stageRef, showControls)
 
+  const canShowUpNext = Boolean(
+    statusVisible &&
+    autoNext &&
+    next &&
+    !sync.group &&
+    !devices.destination &&
+    repeat !== 'RepeatOne' &&
+    !continueNext &&
+    target &&
+    upNextCancelledId !== target.id,
+  )
+  const advanceToNext = useEffectEvent(() => {
+    if (!target || !next) return
+    const choices = shuffle
+      ? currentQueue.filter((entry) => entry.id !== target.id)
+      : []
+    const following = choices.length
+      ? choices[Math.floor(Math.random() * choices.length)]
+      : next
+    if (target.kind === 'Épisode') watched.current++
+    if (askAfterEpisodes && watched.current >= 3) {
+      setContinueNext(following)
+    } else open(following)
+  })
+  const joinedInitialSync = useRef(false)
+  const joinInitialSyncGroup = useEffectEvent((groupId: string) => {
+    void sync.list().then(() => sync.join(groupId))
+  })
+  useEffect(() => {
+    if (!initialSyncGroup || joinedInitialSync.current || !target?.id) return
+    joinedInitialSync.current = true
+    joinInitialSyncGroup(initialSyncGroup)
+  }, [initialSyncGroup, target?.id])
+  useEffect(() => {
+    if (shortcutsOpen)
+      shortcutsDialogRef.current?.focus({ preventScroll: true })
+  }, [shortcutsOpen])
+  useEffect(() => {
+    if (!canShowUpNext) {
+      if (upNextSeconds !== null) setUpNextSeconds(null)
+      return
+    }
+    if (media.duration > 15 && media.position >= media.duration - 10) {
+      if (upNextSeconds === null) setUpNextSeconds(10)
+    } else if (
+      !player.ended &&
+      upNextSeconds !== null &&
+      media.duration > 0 &&
+      media.position < media.duration - 15
+    ) {
+      setUpNextSeconds(null)
+    }
+  }, [
+    canShowUpNext,
+    media.duration,
+    media.position,
+    player.ended,
+    upNextSeconds,
+  ])
+  useEffect(() => {
+    if (upNextSeconds === null || !canShowUpNext) return
+    if (upNextSeconds <= 0) {
+      setUpNextSeconds(null)
+      advanceToNext()
+      return
+    }
+    if (media.paused && !player.ended) return
+    const timer = setTimeout(
+      () =>
+        setUpNextSeconds((seconds) =>
+          seconds != null && seconds > 0 ? seconds - 1 : seconds,
+        ),
+      1000,
+    )
+    return () => clearTimeout(timer)
+  }, [upNextSeconds, canShowUpNext, media.paused, player.ended])
+
   const scheduleControlsHide = useCallback(() => {
     clearTimeout(controlsTimer.current)
     controlsTimer.current = setTimeout(() => {
@@ -768,6 +877,13 @@ export function PlaybackPlayer({
     setSecondarySubtitle(-1)
     setSubtitleProblem('')
     setContinueNext(undefined)
+    upNextCancelledRef.current = undefined
+    setUpNextCancelledId(undefined)
+    setUpNextSeconds(null)
+    clearTimeout(inviteTimerRef.current)
+    setInviteCopied(false)
+    setInviteCopyFailed(false)
+    setShortcutsOpen(false)
     setMenu(undefined)
     player.open({ ...entry, start }, paused)
   }
@@ -783,16 +899,8 @@ export function PlaybackPlayer({
       player.seek(0)
       void videoRef.current?.play().catch(() => {})
     } else if (autoNext && next) {
-      const choices = shuffle
-        ? currentQueue.filter((entry) => entry.id !== target.id)
-        : []
-      const following = choices.length
-        ? choices[Math.floor(Math.random() * choices.length)]
-        : next
-      if (target.kind === 'Épisode') watched.current++
-      if (askAfterEpisodes && watched.current >= 3) {
-        setContinueNext(following)
-      } else open(following)
+      if (upNextCancelledRef.current === target.id) return
+      setUpNextSeconds((current) => (current === null ? 10 : current))
     }
     // Only handle the transition into the ended state.
     // oxlint-disable-next-line react/exhaustive-deps
@@ -909,6 +1017,7 @@ export function PlaybackPlayer({
     if (trigger) menuTrigger.current = trigger
     else if (document.activeElement instanceof HTMLElement)
       menuTrigger.current = document.activeElement
+    setShortcutsOpen(false)
     setMenu(nextMenu)
   }
   function closeMenu() {
@@ -1087,8 +1196,26 @@ export function PlaybackPlayer({
     }
     switch (key) {
       case 'escape':
+        if (shortcutsOpen) {
+          setShortcutsOpen(false)
+          shortcutsTriggerRef.current?.focus({ preventScroll: true })
+          break
+        }
         if (!menu) return
         closeMenu()
+        break
+      case '?':
+        if (shortcutsOpen) {
+          setShortcutsOpen(false)
+          shortcutsTriggerRef.current?.focus({ preventScroll: true })
+        } else {
+          shortcutsTriggerRef.current =
+            document.activeElement instanceof HTMLElement
+              ? document.activeElement
+              : null
+          setMenu(undefined)
+          setShortcutsOpen(true)
+        }
         break
       case ' ':
       case 'k':
@@ -1097,9 +1224,15 @@ export function PlaybackPlayer({
         break
       case 'j':
       case 'arrowleft':
-      case 'l':
+        seek(media.position - 10)
+        cueControl('seek')
+        break
       case 'arrowright':
-        seek(media.position + (key === 'j' || key === 'arrowleft' ? -10 : 30))
+        seek(media.position + 10)
+        cueControl('seek')
+        break
+      case 'l':
+        seek(media.position + 30)
         cueControl('seek')
         break
       case 'pagedown':
@@ -1296,27 +1429,124 @@ export function PlaybackPlayer({
               </svg>
             )
           })}
-          <video
-            ref={videoRef}
-            className="player-video"
-            playsInline
-            preload="auto"
-            tabIndex={0}
-            aria-label={t('Lecture de {title}', {
-              title: target?.title ?? item.title,
-            })}
-            style={{ objectFit: fit }}
-            onClick={
-              statusVisible
-                ? () => {
-                    toggle()
-                    cueControl('transport')
-                    revealControls()
-                  }
-                : undefined
-            }
-            onDoubleClick={fullscreenToggle}
-          />
+          <div className="player-video-frame">
+            <video
+              ref={videoRef}
+              className="player-video"
+              playsInline
+              preload="auto"
+              tabIndex={0}
+              aria-label={t('Lecture de {title}', {
+                title: target?.title ?? item.title,
+              })}
+              style={{ objectFit: fit }}
+              onPointerDown={(event) => {
+                videoPointerType.current = event.pointerType
+                lastVideoPointerType.current = event.pointerType
+              }}
+              onClick={
+                statusVisible
+                  ? (event) => {
+                      const pointerType =
+                        (event.nativeEvent instanceof PointerEvent
+                          ? event.nativeEvent.pointerType
+                          : '') || videoPointerType.current
+                      videoPointerType.current = ''
+                      if (pointerType && pointerType !== 'mouse') {
+                        const rect = event.currentTarget.getBoundingClientRect()
+                        const relX =
+                          rect.width > 0
+                            ? (event.clientX - rect.left) / rect.width
+                            : 0.5
+                        const zone =
+                          relX < 0.35
+                            ? 'left'
+                            : relX > 0.65
+                              ? 'right'
+                              : 'center'
+                        const now = Date.now()
+                        if (
+                          lastTap.current &&
+                          zone !== 'center' &&
+                          lastTap.current.zone === zone &&
+                          now - lastTap.current.time < 350
+                        ) {
+                          const wasVisible = lastTap.current.wasVisible
+                          lastTap.current = null
+                          if (wasVisible) {
+                            revealControls()
+                          } else {
+                            clearTimeout(controlsTimer.current)
+                            setControlsHovered(false)
+                            setControlsVisible(false)
+                          }
+                          const delta = zone === 'right' ? 10 : -10
+                          const targetTime = Math.max(
+                            0,
+                            media.duration > 0
+                              ? Math.min(media.duration, media.position + delta)
+                              : media.position + delta,
+                          )
+                          seek(targetTime)
+                          cueControl('seek')
+                          clearTimeout(tapSeekTimer.current)
+                          setTapSeek({
+                            direction: zone === 'right' ? 1 : -1,
+                            key: now,
+                          })
+                          tapSeekTimer.current = setTimeout(
+                            () => setTapSeek(undefined),
+                            650,
+                          )
+                          return
+                        }
+                        lastTap.current = {
+                          time: now,
+                          zone,
+                          wasVisible: controlsVisible,
+                        }
+                        if (controlsVisible) {
+                          clearTimeout(controlsTimer.current)
+                          setControlsHovered(false)
+                          setControlsVisible(false)
+                        } else {
+                          revealControls()
+                        }
+                        return
+                      }
+                      lastTap.current = null
+                      toggle()
+                      cueControl('transport')
+                      revealControls()
+                    }
+                  : undefined
+              }
+              onDoubleClick={(event) => {
+                const pointerType =
+                  (event.nativeEvent instanceof PointerEvent
+                    ? event.nativeEvent.pointerType
+                    : '') || lastVideoPointerType.current
+                if (pointerType && pointerType !== 'mouse') return
+                fullscreenToggle()
+              }}
+            />
+          </div>
+          <AnimatePresence>
+            {tapSeek && (
+              <motion.span
+                key={tapSeek.key}
+                className="player-tap-seek glass-panel"
+                data-direction={tapSeek.direction > 0 ? 'forward' : 'backward'}
+                aria-hidden="true"
+                initial={{ opacity: 0, scale: reduced ? 1 : 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reduced ? 0 : duration.micro }}
+              >
+                {tapSeek.direction > 0 ? '+10 s' : '−10 s'}
+              </motion.span>
+            )}
+          </AnimatePresence>
           <PlayerArtwork
             source={
               artworkItem?.backdrop ??
@@ -1350,7 +1580,7 @@ export function PlaybackPlayer({
                 aria-label={t('Démarrer la lecture')}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: reduced ? 0 : 0.2 }}
+                transition={{ duration: reduced ? 0 : duration.micro }}
                 onClick={toggle}
               >
                 <Play fill="currentColor" />
@@ -1376,6 +1606,50 @@ export function PlaybackPlayer({
                   open(continueNext)
                 }}
               />
+            ) : canShowUpNext && upNextSeconds !== null && next ? (
+              <motion.aside
+                key="up-next"
+                className="player-up-next glass-panel"
+                data-player-up-next=""
+                aria-label={t('Lecture suivante')}
+                initial={{ opacity: 0, y: reduced ? 0 : 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: reduced ? 0 : 8 }}
+                transition={{
+                  duration: reduced ? 0 : duration.micro,
+                  ease: ease.out,
+                }}
+              >
+                <p className="player-up-next-countdown">
+                  {t(
+                    next.kind === 'Épisode'
+                      ? 'Épisode suivant dans {seconds} s'
+                      : 'Titre suivant dans {seconds} s',
+                    { seconds: upNextSeconds },
+                  )}
+                </p>
+                <p className="player-up-next-title">{next.title}</p>
+                <div className="player-up-next-actions">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => open(next)}
+                  >
+                    {t('Lire maintenant')}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      upNextCancelledRef.current = target?.id
+                      setUpNextCancelledId(target?.id)
+                      setUpNextSeconds(null)
+                    }}
+                  >
+                    {t('Annuler')}
+                  </Button>
+                </div>
+              </motion.aside>
             ) : statusVisible && player.ended && !autoNext && next ? (
               <SegmentPrompt
                 key="next"
@@ -1408,8 +1682,12 @@ export function PlaybackPlayer({
                 ease: ease.out,
               }}
               className="player-controls-layer"
-              onPointerEnter={() => holdControls(true)}
-              onPointerLeave={() => holdControls(false)}
+              onPointerEnter={(event) => {
+                if (event.pointerType === 'mouse') holdControls(true)
+              }}
+              onPointerLeave={(event) => {
+                if (event.pointerType === 'mouse') holdControls(false)
+              }}
               data-visible={showControls}
               inert={!showControls}
             >
@@ -1421,10 +1699,14 @@ export function PlaybackPlayer({
                 pip={pip}
                 hasPrevious={Boolean(previous)}
                 hasNext={Boolean(next)}
+                hasChapters={chapters.length > 0}
+                hasEpisodes={currentQueue.length > 1 && !sync.group}
                 subtitles={Boolean(primaryTrack)}
                 openPanel={
-                  menu === 'subtitles'
-                    ? 'subtitles'
+                  menu === 'subtitles' ||
+                  menu === 'chapters' ||
+                  menu === 'queue'
+                    ? menu
                     : menu && menu !== 'devices' && menu !== 'sync'
                       ? 'settings'
                       : undefined
@@ -1453,6 +1735,16 @@ export function PlaybackPlayer({
                     ? (trigger) => toggleMenu('subtitles', trigger)
                     : undefined
                 }
+                onChapters={
+                  chapters.length > 0
+                    ? (trigger) => toggleMenu('chapters', trigger)
+                    : undefined
+                }
+                onEpisodes={
+                  currentQueue.length > 1 && !sync.group
+                    ? (trigger) => toggleMenu('queue', trigger)
+                    : undefined
+                }
                 onSettings={(trigger) => toggleMenu('settings', trigger)}
                 onPreview={trickplay}
                 loadPreview={api.previewImage}
@@ -1464,7 +1756,13 @@ export function PlaybackPlayer({
             {menu && statusVisible && (
               <PlayerSettingsPanel
                 menu={menu}
+                title={
+                  menu === 'subtitles' && audio.length > 0
+                    ? t('Audio & sous-titres')
+                    : undefined
+                }
                 anchor={currentMenuTrigger()}
+                onBack={() => setMenu('settings')}
                 onClose={closeMenu}
               >
                 {menu === 'settings' && devices.destination && (
@@ -1501,42 +1799,6 @@ export function PlaybackPlayer({
                         ))}
                       </Select>
                     </label>
-                    {audio.length > 0 && (
-                      <label>
-                        {t('Audio')}
-                        <Select
-                          aria-label={t('Audio')}
-                          optionIcon={(value) => {
-                            const flag = languageFlag(
-                              audio.find(
-                                (track) => String(track.Index) === value,
-                              )?.Language,
-                            )
-                            return flag ? (
-                              <img
-                                className="holly-select-flag"
-                                src={flag}
-                                alt=""
-                                width={20}
-                                height={15}
-                              />
-                            ) : null
-                          }}
-                          value={
-                            player.options.audio ??
-                            source?.DefaultAudioStreamIndex ??
-                            audio[0].Index
-                          }
-                          onValueChange={(value) => audioSelect(Number(value))}
-                        >
-                          {audio.map((track) => (
-                            <option key={track.Index} value={track.Index}>
-                              {trackName(track, t)}
-                            </option>
-                          ))}
-                        </Select>
-                      </label>
-                    )}
                     {playback && playback.stream.sources.length > 1 && (
                       <label>
                         {t('Version')}
@@ -1634,7 +1896,11 @@ export function PlaybackPlayer({
                           type="button"
                           onClick={() => setMenu('subtitles')}
                         >
-                          {t('Sous-titres')}
+                          {t(
+                            audio.length > 0
+                              ? 'Audio & sous-titres'
+                              : 'Sous-titres',
+                          )}
                         </button>
                       )}
                       {currentQueue.length > 1 && !sync.group && (
@@ -1700,6 +1966,42 @@ export function PlaybackPlayer({
                 )}
                 {menu === 'subtitles' && (
                   <>
+                    {audio.length > 0 && (
+                      <label>
+                        {t('Audio')}
+                        <Select
+                          aria-label={t('Audio')}
+                          optionIcon={(value) => {
+                            const flag = languageFlag(
+                              audio.find(
+                                (track) => String(track.Index) === value,
+                              )?.Language,
+                            )
+                            return flag ? (
+                              <img
+                                className="holly-select-flag"
+                                src={flag}
+                                alt=""
+                                width={20}
+                                height={15}
+                              />
+                            ) : null
+                          }}
+                          value={
+                            player.options.audio ??
+                            source?.DefaultAudioStreamIndex ??
+                            audio[0].Index
+                          }
+                          onValueChange={(value) => audioSelect(Number(value))}
+                        >
+                          {audio.map((track) => (
+                            <option key={track.Index} value={track.Index}>
+                              {trackName(track, t)}
+                            </option>
+                          ))}
+                        </Select>
+                      </label>
+                    )}
                     <label>
                       {t('Langue')}
                       {/* Rebuild the option registry when Jellyfin renumbers tracks. */}
@@ -1938,6 +2240,36 @@ export function PlaybackPlayer({
                             { count: sync.group.Participants?.length ?? 1 },
                           )}
                         </p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void (async () => {
+                              const inviteUrl = `${window.location.origin}/app?play=${encodeURIComponent(target?.id ?? item.id)}&sync=${encodeURIComponent(sync.group?.GroupId ?? '')}`
+                              clearTimeout(inviteTimerRef.current)
+                              setInviteCopyFailed(false)
+                              try {
+                                if (!navigator.clipboard?.writeText)
+                                  throw new Error('Clipboard unavailable')
+                                await navigator.clipboard.writeText(inviteUrl)
+                                setInviteCopied(true)
+                                inviteTimerRef.current = setTimeout(
+                                  () => setInviteCopied(false),
+                                  2500,
+                                )
+                              } catch {
+                                setInviteCopied(false)
+                                setInviteCopyFailed(true)
+                              }
+                            })()
+                          }
+                        >
+                          {t(inviteCopied ? 'Lien copié' : 'Copier le lien')}
+                        </button>
+                        {inviteCopyFailed && (
+                          <p role="alert" className="player-error">
+                            {t('Impossible de copier le lien.')}
+                          </p>
+                        )}
                         <button type="button" onClick={() => void sync.leave()}>
                           {t('Quitter le groupe')}
                         </button>
@@ -1949,36 +2281,65 @@ export function PlaybackPlayer({
                           <TextInput
                             type="text"
                             value={groupName}
-                            onChange={(event) =>
+                            aria-invalid={Boolean(syncInputError)}
+                            onChange={(event) => {
                               setGroupName(event.target.value)
-                            }
+                              if (syncInputError) setSyncInputError('')
+                            }}
                           />
                         </label>
+                        {syncInputError && (
+                          <p role="alert" className="player-error">
+                            {localizeText(
+                              t,
+                              syncInputError,
+                              'Saisissez un nom de groupe.',
+                            )}
+                          </p>
+                        )}
                         <button
                           type="button"
-                          onClick={() => void sync.create(groupName)}
+                          onClick={() => {
+                            if (!groupName.trim()) {
+                              setSyncInputError('Saisissez un nom de groupe.')
+                              return
+                            }
+                            setSyncInputError('')
+                            void sync.create(groupName)
+                          }}
                         >
                           {t('Créer un groupe')}
                         </button>
-                        {sync.groups
-                          .filter((group) => group.GroupId)
-                          .map((group) => (
-                            <button
-                              className="player-menu-list"
-                              type="button"
-                              key={group.GroupId}
-                              onClick={() => void sync.join(group.GroupId!)}
-                            >
-                              {group.GroupName}
-                            </button>
-                          ))}
+                        {sync.groups.some((group) => group.GroupId) ? (
+                          sync.groups
+                            .filter((group) => group.GroupId)
+                            .map((group) => (
+                              <button
+                                className="player-menu-list"
+                                type="button"
+                                key={group.GroupId}
+                                onClick={() => void sync.join(group.GroupId!)}
+                              >
+                                {group.GroupName}
+                              </button>
+                            ))
+                        ) : (
+                          <EmptyState
+                            headingAs="h3"
+                            className="player-menu-empty"
+                            title={t('Aucun groupe SyncPlay actif.')}
+                            description={t(
+                              'Créez un groupe pour regarder ensemble ou actualisez la liste.',
+                            )}
+                          />
+                        )}
                         <button type="button" onClick={() => void sync.list()}>
                           {t('Actualiser')}
                         </button>
                       </>
                     )}
                     {sync.error && (
-                      <p role="alert">
+                      <p role="alert" className="player-error">
                         {localizeText(
                           t,
                           sync.error,
@@ -2144,6 +2505,124 @@ export function PlaybackPlayer({
                   </>
                 )}
               </PlayerSettingsPanel>
+            )}
+          </AnimatePresence>
+          <AnimatePresence>
+            {shortcutsOpen && (
+              <motion.div
+                ref={shortcutsDialogRef}
+                className="player-shortcuts glass-panel"
+                data-player-shortcuts=""
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={shortcutsTitleId}
+                tabIndex={-1}
+                initial={{ opacity: 0, scale: reduced ? 1 : 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: reduced ? 1 : 0.98 }}
+                transition={{
+                  duration: reduced ? 0 : duration.micro,
+                  ease: ease.out,
+                }}
+                onKeyDown={(event) => {
+                  event.stopPropagation()
+                  if (
+                    event.key === 'Escape' ||
+                    (event.key === '?' &&
+                      !event.nativeEvent.isComposing &&
+                      !event.altKey &&
+                      !event.ctrlKey &&
+                      !event.metaKey)
+                  ) {
+                    event.preventDefault()
+                    setShortcutsOpen(false)
+                    const fallback = shortcutsTriggerRef.current?.isConnected
+                      ? shortcutsTriggerRef.current
+                      : videoRef.current
+                    fallback?.focus({ preventScroll: true })
+                  }
+                }}
+              >
+                <header className="player-shortcuts-header">
+                  <h2 id={shortcutsTitleId}>{t('Raccourcis clavier')}</h2>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="player-icon player-menu-close"
+                    aria-label={t('Fermer')}
+                    onClick={() => {
+                      setShortcutsOpen(false)
+                      shortcutsTriggerRef.current?.focus({
+                        preventScroll: true,
+                      })
+                    }}
+                  >
+                    <X size={18} aria-hidden="true" />
+                  </Button>
+                </header>
+                <dl className="player-shortcuts-list">
+                  <div>
+                    <dt>
+                      <kbd>{t('Espace')}</kbd> / <kbd>K</kbd>
+                    </dt>
+                    <dd>{t('Lire / Pause')}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <kbd>←</kbd> / <kbd>J</kbd>
+                    </dt>
+                    <dd>{t('Reculer de 10 secondes')}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <kbd>→</kbd>
+                    </dt>
+                    <dd>{t('Avancer de 10 secondes')}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <kbd>L</kbd>
+                    </dt>
+                    <dd>{t('Avancer de 30 secondes')}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <kbd>↑</kbd> / <kbd>↓</kbd>
+                    </dt>
+                    <dd>{t('Volume')}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <kbd>M</kbd>
+                    </dt>
+                    <dd>{t('Couper le son')}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <kbd>C</kbd>
+                    </dt>
+                    <dd>{t('Sous-titres')}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <kbd>F</kbd>
+                    </dt>
+                    <dd>{t('Plein écran')}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <kbd>Page ↑</kbd> / <kbd>Page ↓</kbd>
+                    </dt>
+                    <dd>{t('Chapitre suivant / précédent')}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <kbd>?</kbd>
+                    </dt>
+                    <dd>{t('Raccourcis clavier')}</dd>
+                  </div>
+                </dl>
+              </motion.div>
             )}
           </AnimatePresence>
         </div>

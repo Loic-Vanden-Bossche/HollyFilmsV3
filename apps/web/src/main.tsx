@@ -6,7 +6,10 @@ import { completeGoogleRedirect } from './account-api.ts'
 import { TooltipProvider } from './ui/Tooltip.tsx'
 import { I18nProvider } from './i18n/I18nProvider.tsx'
 import { PerformanceProvider } from './performance/PerformanceProvider.tsx'
-import { PerformanceDebug } from './performance/PerformanceDebug.tsx'
+import {
+  PerformanceDebug,
+  PerformanceMotionEnvironment,
+} from './performance/PerformanceDebug.tsx'
 import { initializePwa } from './pwa/runtime.ts'
 
 initializePwa()
@@ -17,8 +20,10 @@ createRoot(document.getElementById('root')!).render(
     <PerformanceProvider>
       <TooltipProvider>
         <I18nProvider>
-          <App googleReturn={googleReturn} />
-          <PerformanceDebug />
+          <PerformanceMotionEnvironment>
+            <App googleReturn={googleReturn} />
+            <PerformanceDebug />
+          </PerformanceMotionEnvironment>
         </I18nProvider>
       </TooltipProvider>
     </PerformanceProvider>

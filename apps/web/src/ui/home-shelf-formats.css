@@ -1,16 +1,24 @@
 @reference "../index.css";
 
 /* Keep the shelf's document-edge gutters and the partial next tile. */
+.home-shelf-placeholder {
+  min-width: 0;
+  scroll-snap-align: start;
+}
 .home-shelf-cover-slot {
   @apply bg-card;
   position: relative;
-  container-type: inline-size;
   overflow: hidden;
   width: 100%;
   display: block;
+  padding: 0;
   aspect-ratio: 16 / 9;
   border: 0;
   border-radius: var(--hf-radius-card);
+  cursor: pointer;
+}
+.home-shelf-placeholder .media-card-cover-title {
+  font-size: 0.95rem;
 }
 .home-shelves [data-shelf-format='poster'] .home-shelf-cover-slot {
   aspect-ratio: 2 / 3;
@@ -41,8 +49,7 @@
   min-width: 0;
   scroll-snap-align: start;
 }
-.home-rank-card > .media-tile,
-.home-rank-card > .home-skeleton {
+.home-rank-card > :is(.media-tile, .home-shelf-placeholder, .home-skeleton) {
   grid-area: 1 / 2;
   scroll-snap-align: none;
 }
@@ -97,22 +104,6 @@
     translate: calc((var(--rank-travel) - 0.025em) * var(--preview-progress)) 0;
     rotate: calc(2deg * var(--preview-progress));
     scale: calc(1 + 0.16 * var(--preview-progress));
-    background-image:
-      linear-gradient(
-        110deg,
-        transparent 46%,
-        theme('colors.accent.foreground') 54%,
-        theme('colors.foreground') 58%,
-        theme('colors.link') 65%,
-        color-mix(in srgb, theme('colors.link') 68%, transparent) 80%
-      ),
-      var(--rank-face);
-    background-size:
-      370% 100%,
-      100% 100%;
-    background-position:
-      calc(100% * var(--preview-progress)) center,
-      center;
   }
 }
 @media (forced-colors: active) {

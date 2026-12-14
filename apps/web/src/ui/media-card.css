@@ -32,6 +32,40 @@
     var(--artwork-watermark-width) + var(--artwork-watermark-inset) + 0.4rem
   );
 }
+.media-card-badges {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  z-index: var(--hf-z-card-overlay, 10);
+}
+.media-card-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--hf-radius-control, 9999px);
+  display: inline-grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--hf-surface-0, #080f1b) 84%, transparent);
+  border: 1px solid var(--hf-border-subtle, #233247);
+  color: var(--hf-text-primary, #f4f7fc);
+  box-shadow: var(--hf-shadow-glass-control);
+}
+.media-card-badge[data-media-badge='watched'] {
+  color: var(--hf-success, #86efac);
+}
+.media-card-badge[data-media-badge='favorite'] {
+  color: var(--hf-destructive, #fda4af);
+}
+@media (forced-colors: active) {
+  .media-card-badge {
+    forced-color-adjust: none;
+    background: Canvas;
+    border-color: CanvasText;
+    color: Highlight;
+  }
+}
 .artwork-preview-panel .media-card-cover {
   opacity: calc(1 - var(--preview-progress));
 }

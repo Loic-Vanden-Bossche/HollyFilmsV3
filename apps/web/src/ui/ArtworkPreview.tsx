@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
@@ -11,7 +12,7 @@ import { X } from 'lucide-react'
 import type { JellyfinSession } from '@hollyfilms/shared/accounts'
 import type { LibraryImage } from '@hollyfilms/shared/library'
 import { useI18n } from '../i18n/I18nProvider.tsx'
-import { usePerformanceReducedMotion } from '../performance/PerformanceProvider.tsx'
+import { useMotionPolicy } from '../components/reactbits/policy.ts'
 import { distance, duration, ease } from '../motion/tokens.ts'
 import { ArtworkCardFrame } from './ArtworkCardFrame.tsx'
 import { MediaArtwork } from './MediaArtwork.tsx'
@@ -109,6 +110,9 @@ function placement(
     split,
     insetY,
     maxHeight: viewportHeight - 2 * insetY,
+    slotLeft: rect.left,
+    slotTop: rect.top,
+    slotWidth: rect.width,
     slotHeight: rect.height,
     centerY: rect.top + rect.height / 2,
   }
@@ -181,7 +185,8 @@ export function ArtworkPreview({
 }) {
   const { t } = useI18n()
   const navigateArtwork = useArtworkNavigation()
-  const reduced = usePerformanceReducedMotion()
+  const { reduced, running, profile } = useMotionPolicy()
+  const canPlayHoverVideo = Boolean(hoverVideo && running && profile.trailers)
   const id = useId()
   const root = useRef<HTMLElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -189,6 +194,10 @@ export function ArtworkPreview({
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const videoTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const [hoveringVideo, setHoveringVideo] = useState(false)
+  if (!canPlayHoverVideo && hoveringVideo) setHoveringVideo(false)
+  useEffect(() => {
+    if (!canPlayHoverVideo) clearTimeout(videoTimer.current)
+  }, [canPlayHoverVideo])
   const touch = useRef(false)
   const restoringFocus = useRef(false)
   const [frame, setFrame] = useState<
@@ -236,12 +245,11 @@ export function ArtworkPreview({
       document.querySelector('dialog:modal')
     )
       return
-    anchor.style.setProperty(
-      '--preview-origin-radius',
-      getComputedStyle(trigger.current).borderTopLeftRadius,
-    )
+    const originRadius = getComputedStyle(trigger.current).borderTopLeftRadius
+    const nextFrame = placement(anchor, cinematic, presentation)
+    anchor.style.setProperty('--preview-origin-radius', originRadius)
     anchor.ownerDocument.dispatchEvent(new Event(previewOpened))
-    setFrame({ ...placement(anchor, cinematic, presentation), fromHover })
+    setFrame({ ...nextFrame, fromHover })
   }
   function hide() {
     clearTimeout(timer.current)
@@ -250,6 +258,14 @@ export function ArtworkPreview({
     setRetracting(false)
     setFrame(undefined)
   }
+  function retractPreview() {
+    clearTimeout(timer.current)
+    clearTimeout(videoTimer.current)
+    setHoveringVideo(false)
+    if (reduced) hide()
+    else setRetracting(true)
+  }
+  const onEscapeRetract = useEffectEvent(retractPreview)
   function restoreFocus() {
     restoringFocus.current = true
     trigger.current?.focus({ preventScroll: true })
@@ -261,8 +277,7 @@ export function ArtworkPreview({
   }
   function dismiss() {
     restoreFocus()
-    if (reduced) hide()
-    else setRetracting(true)
+    retractPreview()
   }
   function select(control: HTMLButtonElement) {
     if (!onSelect) return
@@ -294,11 +309,49 @@ export function ArtworkPreview({
     // Lift the existing card out of the rail's clipping area. Its slot stays
     // in flow and remains the reference for all viewport measurements.
     surface.showPopover?.()
+    let rafId = 0
+    let scrollRafId = 0
+    let lastWidth = -1
+    let lastSplit: boolean | undefined
+    let cachedHeight = 0
+    const schedulePosition = () => {
+      if (rafId) return
+      rafId = requestAnimationFrame(() => {
+        rafId = 0
+        position()
+      })
+    }
     const position = () => {
       const current = placement(anchor, cinematic, presentation)
-      const slot = anchor.getBoundingClientRect()
-      surface.style.setProperty('--preview-origin-width', slot.width + 'px')
-      surface.style.setProperty('--preview-origin-height', slot.height + 'px')
+      const viewportHeight = document.documentElement.clientHeight
+      const layoutChanged =
+        current.width !== lastWidth || current.split !== lastSplit
+      if (!layoutChanged) {
+        const measuredHeight = surface.offsetHeight
+        if (measuredHeight > 0) cachedHeight = measuredHeight
+      }
+      const fallbackHeight =
+        wide && presentation !== 'landscape'
+          ? (current.width * 9) / 16
+          : current.minHeight
+      const resolvedHeight = cachedHeight || fallbackHeight
+      const targetHeight =
+        wide && presentation !== 'landscape'
+          ? (current.width * 9) / 16
+          : resolvedHeight
+      const top = clamp(
+        current.centerY - targetHeight / 2,
+        current.insetY,
+        viewportHeight - resolvedHeight - current.insetY,
+      )
+      surface.style.setProperty(
+        '--preview-origin-width',
+        current.slotWidth + 'px',
+      )
+      surface.style.setProperty(
+        '--preview-origin-height',
+        current.slotHeight + 'px',
+      )
       surface.style.left = current.left + 'px'
       surface.style.width = current.width + 'px'
       surface.style.setProperty(
@@ -314,21 +367,13 @@ export function ArtworkPreview({
         current.pictureWidth + 'px',
       )
       surface.toggleAttribute('data-split', current.split)
-      const top = clamp(
-        current.centerY -
-          (wide && presentation !== 'landscape'
-            ? (current.width * 9) / 16
-            : surface.offsetHeight) /
-            2,
-        current.insetY,
-        document.documentElement.clientHeight -
-          surface.offsetHeight -
-          current.insetY,
-      )
       surface.style.top = top + 'px'
+      lastWidth = current.width
+      lastSplit = current.split
+      if (layoutChanged) schedulePosition()
     }
     position()
-    const observer = new ResizeObserver(position)
+    const observer = new ResizeObserver(schedulePosition)
     observer.observe(surface)
     observer.observe(anchor)
     const outside = (event: Event) => {
@@ -400,16 +445,20 @@ export function ArtworkPreview({
       // Only scrolling an ancestor can move this card. A neighboring rail
       // settling into its snap position must not dismiss an active preview.
       if (event.target instanceof Node && !event.target.contains(anchor)) return
-      const rect = anchor.getBoundingClientRect()
-      if (
-        anchor.contains(document.activeElement) &&
-        rect.bottom > 0 &&
-        rect.top < window.innerHeight &&
-        rect.right > 0 &&
-        rect.left < window.innerWidth
-      )
-        position()
-      else hide()
+      if (scrollRafId) return
+      scrollRafId = requestAnimationFrame(() => {
+        scrollRafId = 0
+        const rect = anchor.getBoundingClientRect()
+        if (
+          anchor.contains(document.activeElement) &&
+          rect.bottom > 0 &&
+          rect.top < window.innerHeight &&
+          rect.right > 0 &&
+          rect.left < window.innerWidth
+        )
+          position()
+        else hide()
+      })
     }
     const escapeOutside = (event: KeyboardEvent) => {
       if (
@@ -420,7 +469,7 @@ export function ArtworkPreview({
       ) {
         event.preventDefault()
         event.stopPropagation()
-        setRetracting(true)
+        onEscapeRetract()
       }
     }
     if (dialog) {
@@ -442,6 +491,8 @@ export function ArtworkPreview({
     window.addEventListener('resize', hide)
     window.addEventListener('blur', hide)
     return () => {
+      cancelAnimationFrame(rafId)
+      cancelAnimationFrame(scrollRafId)
       observer.disconnect()
       // React returns this same element to normal flow on close. Inline
       // viewport positioning and a partially scrolled surface are transient.
@@ -643,7 +694,7 @@ export function ArtworkPreview({
                     )}
                   </div>
                 )}
-                {hoveringVideo && !reduced && hoverVideo}
+                {hoveringVideo && canPlayHoverVideo && hoverVideo}
                 {cinematic && (
                   <div aria-hidden="true" className="artwork-preview-scrim" />
                 )}
@@ -699,8 +750,8 @@ export function ArtworkPreview({
         if (touch.current) return
         clearTimeout(timer.current)
         if (retracting) setRetracting(false)
-        if (!open) timer.current = setTimeout(() => show(true), 220)
-        if (hoverVideo && !reduced) {
+        if (!open) timer.current = setTimeout(() => show(true), 450)
+        if (canPlayHoverVideo) {
           clearTimeout(videoTimer.current)
           videoTimer.current = setTimeout(() => {
             const { connection } = navigator as Navigator & {
@@ -719,13 +770,9 @@ export function ArtworkPreview({
         if (event.pointerType !== 'mouse') return
         clearTimeout(timer.current)
         clearTimeout(videoTimer.current)
-        if (root.current?.matches(':has(:focus-visible)'))
-          setHoveringVideo(false)
-        else if (open)
-          timer.current = setTimeout(() => {
-            if (reduced) hide()
-            else setRetracting(true)
-          }, 120)
+        setHoveringVideo(false)
+        if (!root.current?.matches(':has(:focus-visible)') && open)
+          timer.current = setTimeout(retractPreview, 120)
       }}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !open || event.defaultPrevented) return

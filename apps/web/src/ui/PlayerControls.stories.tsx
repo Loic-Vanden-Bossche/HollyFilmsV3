@@ -45,10 +45,12 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Playing: Story = {
-  play: async ({ canvas, canvasElement, args, userEvent }) => {
-    const locale = detectLocale([
-      canvasElement.ownerDocument.documentElement.lang,
-    ])
+  play: async ({ canvas, canvasElement, args, userEvent, globals }) => {
+    const preferred =
+      globals?.language && globals.language !== 'auto'
+        ? [String(globals.language)]
+        : [canvasElement.ownerDocument.documentElement.lang]
+    const locale = detectLocale(preferred)
     const t = (message: Message) => translate(locale, message)
     await userEvent.click(canvas.getByRole('button', { name: t('Pause') }))
     await expect(args.onToggle).toHaveBeenCalledOnce()
@@ -184,7 +186,9 @@ export const PointerPreview: Story = {
       )
       await expect(
         canvas.getByRole('img', { name: 'Aperçu de la position de lecture' }),
-      ).toHaveStyle({ left: offset })
+      ).toHaveStyle({
+        transform: `matrix(1, 0, 0, 1, ${parseFloat(offset)}, 0)`,
+      })
     }
     await expect(slider).toHaveValue('66')
     await expect(args.onSeek).not.toHaveBeenCalled()
@@ -199,10 +203,42 @@ export const PointerPreview: Story = {
 
 export const PreviewUnavailable: Story = {
   args: { onPreview: () => undefined },
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.tab()
     canvas.getByRole('slider', { name: 'Position de lecture' }).focus()
-    await expect(await canvas.findByText('Aperçu indisponible')).toBeVisible()
+    await waitFor(() => {
+      const time = canvasElement.querySelector('.player-preview-time')
+      expect(time).toHaveTextContent('1:06')
+      expect(time).toBeVisible()
+    })
+    await expect(
+      canvas.queryByText('Aperçu indisponible'),
+    ).not.toBeInTheDocument()
+  },
+}
+
+export const DirectPanelsAndScrubCommit: Story = {
+  name: 'Accès directs et recherche au relâchement',
+  args: {
+    hasChapters: true,
+    hasEpisodes: true,
+    onChapters: fn(),
+    onEpisodes: fn(),
+  },
+  play: async ({ canvas, args, userEvent }) => {
+    const chapters = canvas.getByRole('button', { name: 'Chapitres' })
+    const episodes = canvas.getByRole('button', { name: 'File de lecture' })
+    await userEvent.click(chapters)
+    await expect(args.onChapters).toHaveBeenCalledOnce()
+    await userEvent.click(episodes)
+    await expect(args.onEpisodes).toHaveBeenCalledOnce()
+
+    const slider = canvas.getByRole('slider', { name: 'Position de lecture' })
+    fireEvent.pointerDown(slider, { pointerType: 'mouse', clientX: 40 })
+    fireEvent.change(slider, { target: { value: '120' } })
+    await expect(args.onSeek).not.toHaveBeenCalled()
+    fireEvent.pointerUp(slider, { pointerType: 'mouse' })
+    await expect(args.onSeek).toHaveBeenCalledWith(120)
   },
 }
 

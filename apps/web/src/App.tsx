@@ -43,9 +43,12 @@ import {
   subscribeToSession,
   writeSession,
 } from './session.ts'
+import { Compass } from 'lucide-react'
 import { AlertBanner } from './ui/AlertBanner.tsx'
 import { AppLink } from './ui/AppLink.tsx'
 import { Button } from './ui/Button.tsx'
+import { EmptyState } from './ui/EmptyState.tsx'
+import { MemberPageShell } from './ui/MemberPageShell.tsx'
 import { Wordmark } from './ui/Wordmark.tsx'
 import { GlassPanel } from './ui/GlassPanel.tsx'
 import { JellyfinStatus } from './ui/JellyfinStatus.tsx'
@@ -71,6 +74,14 @@ import { setPwaViewer } from './pwa/runtime.ts'
 import { markNotificationsRead } from './notification-api.ts'
 
 const jellyfinUrl = new URL('/jellyfin', window.location.origin).href
+const HOME_INTRO_STORAGE_KEY = 'hollyfilms.home.intro.seen'
+function readHomeIntroSeen() {
+  try {
+    return window.sessionStorage.getItem(HOME_INTRO_STORAGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 const AdminDashboard = lazy(() =>
   import('./AdminDashboard.tsx').then((module) => ({
     default: module.AdminDashboard,
@@ -249,8 +260,13 @@ function SessionRoutes({
   const route = useAppRoute()
   const client = useQueryClient()
   const [isSigningOut, setIsSigningOut] = useState(false)
-  const [seenHomeIntro, setSeenHomeIntro] = useState(false)
-  const markHomeIntroSeen = useCallback(() => setSeenHomeIntro(true), [])
+  const [seenHomeIntro, setSeenHomeIntro] = useState(readHomeIntroSeen)
+  const markHomeIntroSeen = useCallback(() => {
+    try {
+      window.sessionStorage.setItem(HOME_INTRO_STORAGE_KEY, '1')
+    } catch {}
+    setSeenHomeIntro(true)
+  }, [])
   const destination: AppDestination = loc.destination
   const isAdminPage = destination.kind === 'admin'
   const isProfilePage = destination.kind === 'profile'
@@ -258,6 +274,7 @@ function SessionRoutes({
   const isRequestsPage = destination.kind === 'requests'
   const isLibraryPage = destination.kind === 'library'
   const isLoginPage = destination.kind === 'login'
+  const isUnknownPage = destination.kind === 'unknown'
   const isPrivatePage = isPrivateDestination(destination)
 
   const options = useQuery({
@@ -269,7 +286,7 @@ function SessionRoutes({
   const showcase = useQuery({
     queryKey: ['showcase'],
     queryFn: ({ signal }) => getShowcase(signal),
-    enabled: !isPrivatePage || !session,
+    enabled: (!isPrivatePage && !isUnknownPage) || !session,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
     retry: false,
@@ -408,7 +425,8 @@ function SessionRoutes({
       setLoginNotice(undefined)
       await navigateTo(isPrivatePage ? loc.href : '/app', 'replace')
     } else {
-      setLoginNotice(statusNotice(result.status))
+      setLoginNotice(undefined)
+      throw new Error(statusNotice(result.status))
     }
   }
 
@@ -431,7 +449,7 @@ function SessionRoutes({
     }
   }
 
-  if (!isPrivatePage || !session)
+  if ((!isPrivatePage && !isUnknownPage) || !session)
     return (
       <LandingPage
         items={showcase.data?.items ?? []}
@@ -466,7 +484,7 @@ function SessionRoutes({
                 })
             : undefined
         }
-        onClose={() => navigateApp({ play: undefined })}
+        onClose={() => navigateApp({ play: undefined }, 'replace')}
         failure={
           user.isError && !sessionRejected
             ? {
@@ -496,7 +514,25 @@ function SessionRoutes({
         onSignOut={() => void signOut()}
       >
         <Suspense fallback={opening}>
-          {isAdminPage ? (
+          {isUnknownPage ? (
+            <MemberPageShell variant="page" backHref="/app">
+              <div className="py-12">
+                <EmptyState
+                  headingAs="h1"
+                  icon={<Compass size={32} />}
+                  title={t('Page introuvable.')}
+                  description={t(
+                    'La page demandée n’existe pas ou a été déplacée.',
+                  )}
+                  action={
+                    <Button asChild variant="primary">
+                      <AppLink href="/app">{t('Retour au catalogue')}</AppLink>
+                    </Button>
+                  }
+                />
+              </div>
+            </MemberPageShell>
+          ) : isAdminPage ? (
             <AdminDashboard key={session.deviceId} session={session} />
           ) : isNotificationsPage ? (
             <NotificationsPage session={session} userId={user.data.id} />

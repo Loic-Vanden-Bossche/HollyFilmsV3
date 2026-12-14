@@ -1,4 +1,5 @@
 import type { capturePlaySource } from './play-projection-source.ts'
+import { duration, motionVariables } from '../motion/tokens.ts'
 
 // Keep the aperture and the picture on the same clock. When a frame arrives
 // mid-flight, the film can take over the moving aperture on that exact beat.
@@ -71,13 +72,15 @@ export function createPlayProjection(
 
   function revealFilm() {
     if (released) return
-    const video =
-      host?.parentElement?.querySelector<HTMLVideoElement>('.player-video')
+    const stage = host?.parentElement
+    const video = stage?.querySelector<HTMLVideoElement>('.player-video')
+    const videoFrame = stage?.querySelector<HTMLElement>('.player-video-frame')
     const elapsed = Number(travelAnimation?.currentTime ?? travel)
     // On a warm start the spectator sees the actual moving frame immediately.
     // Only its matte finishes opening; the player chrome stays full-size.
-    if (!video?.isConnected || elapsed < 0 || elapsed >= travel) return finish()
-    filmAperture = video.animate(apertureFrames, travel)
+    if (!video?.isConnected || !videoFrame || elapsed < 0 || elapsed >= travel)
+      return finish()
+    filmAperture = videoFrame.animate(apertureFrames, travel)
     filmAperture.currentTime = elapsed
     releasePicture()
     void filmAperture.finished.then(finish, finish)
@@ -89,8 +92,8 @@ export function createPlayProjection(
       return
     observer?.disconnect()
     dissolve = layer.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 180,
-      easing: 'ease-in-out',
+      duration: duration.micro * 1000,
+      easing: motionVariables['--hf-ease-in-out'],
       fill: 'forwards',
     })
     void dissolve.finished.then(finish, () => {})

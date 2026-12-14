@@ -24,14 +24,24 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
   name: 'Par défaut',
+  args: { name: 'autoplay' },
+  render: (args) => (
+    <form>
+      <Switch {...args} />
+    </form>
+  ),
   play: async ({ args, canvas, userEvent }) => {
     const toggle = canvas.getByRole('switch', { name: 'Lecture automatique' })
+    const form = toggle.closest('form')!
     await expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await expect(new FormData(form).has('autoplay')).toBe(false)
     await userEvent.click(toggle)
     await expect(toggle).toHaveAttribute('aria-checked', 'true')
+    await expect(new FormData(form).get('autoplay')).toBe('on')
     await expect(args.onCheckedChange).toHaveBeenCalledWith(true)
     await userEvent.keyboard(' ')
     await expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await expect(new FormData(form).has('autoplay')).toBe(false)
     await expect(args.onCheckedChange).toHaveBeenCalledWith(false)
   },
 }

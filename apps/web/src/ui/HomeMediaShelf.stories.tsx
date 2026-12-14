@@ -109,9 +109,9 @@ export const Ranked: Story = {
       Array.from({ length: 10 }, (_, index) => String(index + 1)),
     )
     const track = ranking.querySelector<HTMLElement>('.home-shelf-track')!
-    const next = ranking.querySelector<HTMLButtonElement>(
-      '.horizontal-rail-arrow--next',
-    )!
+    const next = await within(ranking).findByRole('button', {
+      name: /Titres suivants/,
+    })
     await userEvent.click(next)
     await waitFor(() => expect(track.scrollLeft).toBeGreaterThan(0))
     track.scrollTo({

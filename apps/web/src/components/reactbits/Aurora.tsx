@@ -339,6 +339,7 @@ const Aurora = ({
       antialias: false,
       depth: false,
       stencil: false,
+      powerPreference: 'low-power',
     })
     if (!container || !canvas || !gl) return undefined
 
@@ -361,8 +362,8 @@ const Aurora = ({
     const probe = document
       .createElement('canvas')
       .getContext('2d', { willReadFrequently: true })
-    const reduce =
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    let reduce = motionQuery?.matches ?? false
     const cache = new Map<string, number[]>()
     const parse = (value: string): number[] => {
       const cached = cache.get(value)
@@ -477,7 +478,9 @@ const Aurora = ({
       else if (state.reveal < 1)
         state.reveal = Math.min(1, state.reveal + dt / INTRO_SECONDS)
       render()
-      raf = requestAnimationFrame(frame)
+      if (!reduce || state.reach > 1e-3 || state.reveal < 1) {
+        raf = requestAnimationFrame(frame)
+      }
     }
 
     const wake = () => {
@@ -485,7 +488,13 @@ const Aurora = ({
         raf = requestAnimationFrame(frame)
     }
 
+    let containerRect: DOMRect | undefined
+    const invalidateRect = () => {
+      containerRect = undefined
+    }
+
     const resize = () => {
+      invalidateRect()
       const s = settingsRef.current
       const width = Math.max(1, container.clientWidth)
       const height = Math.max(1, container.clientHeight)
@@ -502,10 +511,13 @@ const Aurora = ({
       wake()
     }
 
-    const onPointerMove = (event: PointerEvent) => {
-      const rect = container.getBoundingClientRect()
-      pointer.x = event.clientX - rect.left
-      pointer.y = event.clientY - rect.top
+    let moveFrame = 0
+    let moveX = 0
+    let moveY = 0
+    const applyPointer = (clientX: number, clientY: number) => {
+      const rect = (containerRect ??= container.getBoundingClientRect())
+      pointer.x = clientX - rect.left
+      pointer.y = clientY - rect.top
       const wasInside = pointer.inside
       pointer.inside =
         pointer.x >= 0 &&
@@ -519,14 +531,38 @@ const Aurora = ({
           ? 1 - pointer.y / Math.max(1, rect.height)
           : pointer.y / Math.max(1, rect.height)
       }
-      if (!settingsRef.current.paused) wake()
+      if (!settingsRef.current.paused && !reduce) wake()
+    }
+    const onPointerMove = (event: PointerEvent) => {
+      const s = settingsRef.current
+      if (!s.mouseInteraction || s.paused || reduce) return
+      moveX = event.clientX
+      moveY = event.clientY
+      if (moveFrame) return
+      moveFrame = requestAnimationFrame(() => {
+        moveFrame = 0
+        const cur = settingsRef.current
+        if (!cur.mouseInteraction || cur.paused || reduce) return
+        applyPointer(moveX, moveY)
+      })
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      const s = settingsRef.current
+      if (!s.mouseInteraction || s.paused || reduce) return
+      applyPointer(event.clientX, event.clientY)
     }
 
     const onPointerUp = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse') pointer.inside = false
+      if (event.pointerType !== 'mouse') {
+        cancelAnimationFrame(moveFrame)
+        moveFrame = 0
+        pointer.inside = false
+      }
     }
 
     const onPointerLeave = () => {
+      cancelAnimationFrame(moveFrame)
+      moveFrame = 0
       pointer.inside = false
     }
 
@@ -535,8 +571,25 @@ const Aurora = ({
       wake()
     }
 
+    const onMotionChange = () => {
+      reduce = motionQuery?.matches ?? false
+      if (reduce) {
+        state.reveal = 1
+        state.reach = 0
+        pointer.inside = false
+      }
+      render()
+      wake()
+    }
+    motionQuery?.addEventListener('change', onMotionChange)
+
     const resizeObserver = new ResizeObserver(resize)
     resizeObserver.observe(container)
+    window.addEventListener('scroll', invalidateRect, {
+      passive: true,
+      capture: true,
+    })
+    window.addEventListener('resize', invalidateRect)
     const intersection = new IntersectionObserver((entries) => {
       visible = entries.some((entry) => entry.isIntersecting)
       if (visible) {
@@ -546,7 +599,7 @@ const Aurora = ({
     })
     intersection.observe(container)
     window.addEventListener('pointermove', onPointerMove, { passive: true })
-    window.addEventListener('pointerdown', onPointerMove, { passive: true })
+    window.addEventListener('pointerdown', onPointerDown, { passive: true })
     window.addEventListener('pointerup', onPointerUp, { passive: true })
     window.addEventListener('pointercancel', onPointerUp, { passive: true })
     document.documentElement.addEventListener('pointerleave', onPointerLeave)
@@ -567,12 +620,16 @@ const Aurora = ({
 
     return () => {
       cancelAnimationFrame(raf)
+      cancelAnimationFrame(moveFrame)
       canvas.removeEventListener('webglcontextlost', onContextLost)
       wakeRef.current = null
       resizeObserver.disconnect()
       intersection.disconnect()
+      window.removeEventListener('scroll', invalidateRect, true)
+      window.removeEventListener('resize', invalidateRect)
+      motionQuery?.removeEventListener('change', onMotionChange)
       window.removeEventListener('pointermove', onPointerMove)
-      window.removeEventListener('pointerdown', onPointerMove)
+      window.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('pointerup', onPointerUp)
       window.removeEventListener('pointercancel', onPointerUp)
       document.documentElement.removeEventListener(

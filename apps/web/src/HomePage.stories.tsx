@@ -143,9 +143,9 @@ export const ThematicShelves: Story = {
     await waitFor(() =>
       expect(rail.getBoundingClientRect().right).toBeCloseTo(viewport, 0),
     )
-    const next = recent.querySelector<HTMLButtonElement>(
-      '.horizontal-rail-arrow--next',
-    )!
+    const next = await within(recent).findByRole('button', {
+      name: /Titres suivants/,
+    })
     await expect(next).toHaveAccessibleName()
     await userEvent.click(next)
     await waitFor(() => expect(rail.scrollLeft).toBeGreaterThan(0))
@@ -427,9 +427,11 @@ export const PreloadedHero: Story = {
       expect(imageRequests()).toContain('Backdrop')
       expect(imageRequests()).toContain('Logo')
     })
-    await expect(hero).toHaveAttribute('data-revealed', 'true')
-    await expect(hero).not.toHaveAttribute('inert')
-    await expect(hero.querySelector('.hero-details')).toBeEnabled()
+    await waitFor(() => {
+      expect(hero).toHaveAttribute('data-revealed', 'true')
+      expect(hero).not.toHaveAttribute('inert')
+      expect(hero.querySelector('.hero-details')).toBeEnabled()
+    })
     await waitFor(() => expect(page).toHaveAttribute('data-opening', 'false'), {
       timeout: 3000,
     })
@@ -521,7 +523,7 @@ export const Background: Story = {
 export const StartPlayback: Story = {
   args: { onPlay: fn() },
   play: async ({ canvas, userEvent, args }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Lire' }))
+    await userEvent.click(await canvas.findByRole('button', { name: 'Lire' }))
     await expect(args.onPlay).toHaveBeenCalledWith(args.items[0], true)
   },
 }
@@ -550,9 +552,17 @@ export const CardPlayback: Story = {
       name: args.items[0].title,
     })
     await userEvent.hover(card)
-    await waitFor(() => expect(card).toHaveAttribute('data-active', 'true'))
+    const hydrated = await waitFor(() => {
+      const article = within(recentSection).getByRole('article', {
+        name: args.items[0].title,
+      })
+      expect(article).toHaveAttribute('data-active', 'true')
+      return article
+    })
     await userEvent.click(
-      within(card).getByRole('button', { name: 'Lire ' + args.items[0].title }),
+      within(hydrated).getByRole('button', {
+        name: 'Lire ' + args.items[0].title,
+      }),
     )
     await waitFor(() =>
       expect(args.onPlay).toHaveBeenCalledWith(args.items[0], true),

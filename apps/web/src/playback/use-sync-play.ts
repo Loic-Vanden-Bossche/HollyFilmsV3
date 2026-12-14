@@ -288,10 +288,15 @@ export function useSyncPlay(
     async create(name: string) {
       const target = latest.current.target
       if (!target) return
+      const trimmed = name.trim()
+      if (!trimmed) {
+        setError('Saisissez un nom de groupe.')
+        return
+      }
       setError('')
       try {
         const { data } = await sync.syncPlayCreateGroup(
-          { newGroupRequestDto: { GroupName: name.trim() || 'HollyFilms' } },
+          { newGroupRequestDto: { GroupName: trimmed } },
           config,
         )
         groupRef.current = data.GroupId

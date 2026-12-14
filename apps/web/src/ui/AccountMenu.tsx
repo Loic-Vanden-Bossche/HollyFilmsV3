@@ -78,7 +78,7 @@ export function AccountMenu({
           <span className="account-menu-avatar">
             <ProfileAvatar name={username} src={avatarUrl} />
             {unreadNotifications > 0 && (
-              <i className="account-unread-dot" aria-hidden="true" />
+              <span className="account-unread-dot" aria-hidden="true" />
             )}
           </span>
           <ChevronDown
@@ -131,11 +131,19 @@ function AccountLinks({
       className="account-menu-panel"
       aria-label={t('Compte')}
       inert={!present}
-      initial={{ opacity: 0, y: reduced ? 0 : -8, scale: reduced ? 1 : 0.955 }}
+      initial={reduced ? false : { opacity: 1, y: -8, scale: 0.955 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: reduced ? 0 : -4, scale: reduced ? 1 : 0.98 }}
+      exit={{
+        opacity: 0,
+        y: reduced ? 0 : -4,
+        scale: reduced ? 1 : 0.98,
+        transition: {
+          duration: reduced ? 0 : duration.micro,
+          ease: ease.in,
+        },
+      }}
       transition={{
-        duration: reduced ? duration.press : duration.panel,
+        duration: reduced ? 0 : duration.panel,
         ease: ease.out,
       }}
     >

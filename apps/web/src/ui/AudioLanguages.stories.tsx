@@ -17,3 +17,6 @@ export const Many: Story = {
 }
 export const Unknown: Story = { args: { languages: ['ar', 'tlh'] } }
 export const Missing: Story = { args: { languages: [] } }
+export const Subtitles: Story = {
+  args: { kind: 'subtitles', languages: ['fr', 'en', 'zh'] },
+}

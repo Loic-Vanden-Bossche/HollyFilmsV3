@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { expect, mocked, waitFor } from 'storybook/test'
+import { expect, mocked, waitFor, within } from 'storybook/test'
 import type { RegistrationSummary } from '@hollyfilms/shared/accounts'
 import { decideRegistration, listRegistrations } from './account-api.ts'
 import { AdminPage } from './AdminPage.tsx'
@@ -123,6 +123,13 @@ export const RejectAndRetry: Story = {
     await expect(canvas.getByText('Jo Martin')).toBeVisible()
     await expect(canvas.getByText('jo@example.com')).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Refuser' }))
+    const confirmDialog = await canvas.findByRole('alertdialog', {
+      name: 'Refuser cette inscription ?',
+    })
+    await expect(decideRegistration).not.toHaveBeenCalled()
+    await userEvent.click(
+      within(confirmDialog).getByRole('button', { name: 'Confirmer le refus' }),
+    )
     await waitFor(() => expect(canvas.queryByText('Camille')).toBeNull())
     await userEvent.click(canvas.getByRole('button', { name: 'Réessayer' }))
     await waitFor(() => expect(canvas.queryByText('Jo Martin')).toBeNull())

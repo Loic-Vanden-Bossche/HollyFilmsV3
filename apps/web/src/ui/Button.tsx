@@ -13,7 +13,7 @@ export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon'
 
 const variants: Record<ButtonVariant, string> = {
   primary:
-    'rounded-control bg-primary bg-brand-gradient font-semibold text-primary-foreground shadow-glass-control enabled:hover:brightness-110 forced-colors:border forced-colors:border-[ButtonBorder]',
+    'rounded-control bg-primary [background-image:linear-gradient(105deg_in_oklab,var(--hf-brand-start),var(--hf-brand-end))] font-semibold text-primary-foreground shadow-glass-control enabled:hover:brightness-110 forced-colors:border forced-colors:border-[ButtonBorder]',
   secondary:
     'glass-control rounded-control font-medium text-foreground forced-colors:border forced-colors:border-[ButtonBorder]',
   ghost:

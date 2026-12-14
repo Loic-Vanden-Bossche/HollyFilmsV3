@@ -1,15 +1,24 @@
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { Tooltip } from './Tooltip.tsx'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import {
   AnimatePresence,
   motion,
   useMotionValue,
   useSpring,
   useTransform,
+  type MotionValue,
 } from 'motion/react'
 import {
   Captions,
+  ListMusic,
+  ListVideo,
   Maximize,
   Minimize,
   Pause,
@@ -43,6 +52,8 @@ export function PlayerControls({
   pip,
   hasPrevious,
   hasNext,
+  hasChapters = false,
+  hasEpisodes = false,
   subtitles,
   openPanel,
   markers = [],
@@ -55,6 +66,8 @@ export function PlayerControls({
   onFullscreen,
   onPip,
   onSubtitles,
+  onChapters,
+  onEpisodes,
   onSettings,
   onPreview,
   loadPreview,
@@ -75,6 +88,8 @@ export function PlayerControls({
   pip: boolean
   hasPrevious: boolean
   hasNext: boolean
+  hasChapters?: boolean
+  hasEpisodes?: boolean
   subtitles: boolean
   markers?: { position: number; label: string }[]
   onToggle: () => void
@@ -85,14 +100,17 @@ export function PlayerControls({
   onNext: () => void
   onFullscreen: () => void
   onPip?: () => void
-  openPanel?: 'settings' | 'subtitles'
+  openPanel?: 'settings' | 'subtitles' | 'chapters' | 'queue'
   onSubtitles?: (trigger: HTMLButtonElement) => void
+  onChapters?: (trigger: HTMLButtonElement) => void
+  onEpisodes?: (trigger: HTMLButtonElement) => void
   onSettings: (trigger: HTMLButtonElement) => void
   onPreview?: (position: number) => TimelinePreview | undefined
   loadPreview?: PreviewImageLoader
 }) {
   const { t } = useI18n()
   const reduced = useReducedMotion()
+
   return (
     <div className="player-controls" data-motion={reduced ? 'reduced' : 'full'}>
       <PlayerTimeline
@@ -117,17 +135,34 @@ export function PlayerControls({
             </button>
           </Tooltip>
         )}
-        <Tooltip>
+        <Tooltip
+          content={
+            <>
+              {t('Reculer de 10 secondes')}{' '}
+              <kbd className="player-tooltip-kbd">J</kbd>
+            </>
+          }
+        >
           <button
             type="button"
             className="player-icon player-seek-step"
             aria-label={t('Reculer de 10 secondes')}
             onClick={() => onSeek(Math.max(0, media.position - 10))}
           >
-            <RotateCcw />
+            <RotateCcw aria-hidden="true" />
+            <span className="player-seek-step-label" aria-hidden="true">
+              10
+            </span>
           </button>
         </Tooltip>
-        <Tooltip>
+        <Tooltip
+          content={
+            <>
+              {media.paused ? t('Lire') : t('Pause')}{' '}
+              <kbd className="player-tooltip-kbd">K</kbd>
+            </>
+          }
+        >
           <button
             type="button"
             className="player-icon player-toggle"
@@ -144,7 +179,14 @@ export function PlayerControls({
             </span>
           </button>
         </Tooltip>
-        <Tooltip>
+        <Tooltip
+          content={
+            <>
+              {t('Avancer de 30 secondes')}{' '}
+              <kbd className="player-tooltip-kbd">L</kbd>
+            </>
+          }
+        >
           <button
             type="button"
             className="player-icon player-seek-step"
@@ -153,7 +195,10 @@ export function PlayerControls({
               onSeek(Math.min(media.duration, media.position + 30))
             }
           >
-            <RotateCw />
+            <RotateCw aria-hidden="true" />
+            <span className="player-seek-step-label" aria-hidden="true">
+              30
+            </span>
           </button>
         </Tooltip>
         {hasNext && (
@@ -181,8 +226,42 @@ export function PlayerControls({
             onMute={onMute}
           />
         </div>
+        {hasChapters && onChapters && (
+          <Tooltip content={t('Chapitres')}>
+            <button
+              type="button"
+              className="player-icon"
+              aria-label={t('Chapitres')}
+              data-player-menu-trigger="chapters"
+              aria-expanded={openPanel === 'chapters'}
+              onClick={(event) => onChapters(event.currentTarget)}
+            >
+              <ListVideo />
+            </button>
+          </Tooltip>
+        )}
+        {hasEpisodes && onEpisodes && (
+          <Tooltip content={t('File de lecture')}>
+            <button
+              type="button"
+              className="player-icon"
+              aria-label={t('File de lecture')}
+              data-player-menu-trigger="queue"
+              aria-expanded={openPanel === 'queue'}
+              onClick={(event) => onEpisodes(event.currentTarget)}
+            >
+              <ListMusic />
+            </button>
+          </Tooltip>
+        )}
         {onSubtitles && (
-          <Tooltip>
+          <Tooltip
+            content={
+              <>
+                {t('Sous-titres')} <kbd className="player-tooltip-kbd">C</kbd>
+              </>
+            }
+          >
             <button
               type="button"
               className="player-icon"
@@ -224,7 +303,14 @@ export function PlayerControls({
             </button>
           </Tooltip>
         )}
-        <Tooltip>
+        <Tooltip
+          content={
+            <>
+              {fullscreen ? t('Quitter le plein écran') : t('Plein écran')}{' '}
+              <kbd className="player-tooltip-kbd">F</kbd>
+            </>
+          }
+        >
           <button
             type="button"
             className="player-icon"
@@ -264,33 +350,100 @@ function PlayerTimeline({
   const { t } = useI18n()
   const reduced = useReducedMotion()
   const [hover, setHover] = useState(false)
-  const showPlayhead = hover || media.seeking || seekPosition !== undefined
+  const [scrubbing, setScrubbing] = useState(false)
+  const showPlayhead =
+    hover || media.seeking || seekPosition !== undefined || scrubbing
   const [previewKey, setPreviewKey] = useState('')
+  const [previewLabel, setPreviewLabel] = useState('')
   const previewPosition = useMotionValue(0)
-  const previewTime = useTransform(previewPosition, formatTime)
   const [loadedImage, setLoadedImage] = useState('')
   const [failedImage, setFailedImage] = useState('')
   const previewX = useSpring(0, { stiffness: 650, damping: 48, mass: 0.45 })
   const progress = media.duration
     ? Math.max(0, Math.min(1, media.position / media.duration))
     : 0
-  const displayedProgress = useSpring(progress, {
-    stiffness: 700,
-    damping: 55,
-    mass: 0.7,
-  })
+  const displayedProgress = useSpring(progress, spring.scrub)
   const playhead = useTransform(
     displayedProgress,
     (value) => `${Math.max(0, Math.min(1, value)) * 100}%`,
   )
   const pointerStart = useRef<number | undefined>(undefined)
   const dragging = useRef(false)
+  const pointerActive = useRef(false)
+  const scrubValueRef = useRef<number | undefined>(undefined)
+  const moveFrame = useRef(0)
+  const pendingPointer = useRef<
+    { clientX: number; dragging: boolean } | undefined
+  >(undefined)
   const input = useRef<HTMLInputElement>(null)
   const bounds = useRef<DOMRect | undefined>(undefined)
+  const latestSeek = useRef(onSeek)
+  const latestMedia = useRef(media)
+  useLayoutEffect(() => {
+    latestSeek.current = onSeek
+    latestMedia.current = media
+  })
+
+  const syncValue = Math.min(media.duration || 1, media.position)
+  useLayoutEffect(() => {
+    if (pointerActive.current || !input.current) return
+    input.current.value = String(syncValue)
+  }, [syncValue, media.duration])
+
+  const commitScrub = useCallback(
+    (pointerType?: string) => {
+      if (!pointerActive.current) return
+      cancelAnimationFrame(moveFrame.current)
+      moveFrame.current = 0
+      pendingPointer.current = undefined
+      pointerActive.current = false
+      pointerStart.current = undefined
+      dragging.current = false
+      const next =
+        scrubValueRef.current ??
+        (input.current ? Number(input.current.value) : undefined)
+      scrubValueRef.current = undefined
+      setScrubbing(false)
+      if (pointerType && pointerType !== 'mouse') setHover(false)
+      if (next !== undefined && Number.isFinite(next)) {
+        const durationSeconds = latestMedia.current.duration
+        if (durationSeconds > 0) {
+          displayedProgress.jump(
+            Math.max(0, Math.min(1, next / durationSeconds)),
+          )
+        }
+        latestSeek.current(next)
+      }
+    },
+    [displayedProgress],
+  )
+
+  const cancelScrub = useCallback(() => {
+    cancelAnimationFrame(moveFrame.current)
+    moveFrame.current = 0
+    pendingPointer.current = undefined
+    pointerActive.current = false
+    pointerStart.current = undefined
+    dragging.current = false
+    scrubValueRef.current = undefined
+    setScrubbing(false)
+    setHover(false)
+    const { position, duration: durationSeconds } = latestMedia.current
+    if (input.current)
+      input.current.value = String(Math.min(durationSeconds || 1, position))
+    displayedProgress.jump(
+      durationSeconds
+        ? Math.max(0, Math.min(1, position / durationSeconds))
+        : 0,
+    )
+  }, [displayedProgress])
+
   useEffect(() => {
     const invalidate = () => {
       bounds.current = undefined
     }
+    const onWindowUp = (event: PointerEvent) => commitScrub(event.pointerType)
+    const onWindowCancel = () => cancelScrub()
     const resize = new ResizeObserver(invalidate)
     if (input.current) resize.observe(input.current)
     window.addEventListener('scroll', invalidate, {
@@ -298,16 +451,22 @@ function PlayerTimeline({
       capture: true,
     })
     window.addEventListener('resize', invalidate)
+    window.addEventListener('pointerup', onWindowUp)
+    window.addEventListener('pointercancel', onWindowCancel)
     return () => {
+      cancelAnimationFrame(moveFrame.current)
       resize.disconnect()
       window.removeEventListener('scroll', invalidate, true)
       window.removeEventListener('resize', invalidate)
+      window.removeEventListener('pointerup', onWindowUp)
+      window.removeEventListener('pointercancel', onWindowCancel)
     }
-  }, [])
+  }, [commitScrub, cancelScrub])
   const measure = (node: HTMLInputElement) =>
     (bounds.current ??= node.getBoundingClientRect())
   const wasVisible = useRef(visible)
   useLayoutEffect(() => {
+    if (pointerActive.current) return
     if (
       !visible ||
       !wasVisible.current ||
@@ -329,15 +488,34 @@ function PlayerTimeline({
   ])
   const preview = previewKey ? onPreview?.(previewPosition.get()) : undefined
   const image = useTimelineImage(preview?.url, loadPreview)
+  const hasImage = Boolean(
+    preview && !image?.error && failedImage !== image?.url,
+  )
   const showPreview = (position: number) => {
     previewPosition.set(position)
     const next = onPreview?.(position)
-    // React only updates when the sprite changes. Position and time follow
-    // the pointer through Motion values without rendering all the controls.
+    const label =
+      next?.label ??
+      markers.findLast((marker) => marker.position <= position)?.label ??
+      ''
+    // React only updates when the sprite or chapter label changes. Position and
+    // time follow the pointer through Motion values without rendering all controls.
     const key = JSON.stringify(next ?? null)
     setPreviewKey(key)
+    setPreviewLabel(label)
     setHover(true)
   }
+
+  const uniqueMarkerLabels = Array.from(
+    new Set(markers.map((marker) => marker.label).filter(Boolean)),
+  )
+  const stackedLabels =
+    uniqueMarkerLabels.length > 0 && uniqueMarkerLabels.length <= 24
+      ? uniqueMarkerLabels
+      : null
+  const showStackedLabels =
+    stackedLabels !== null &&
+    (!previewLabel || stackedLabels.includes(previewLabel))
 
   return (
     <div className="player-timeline">
@@ -354,8 +532,8 @@ function PlayerTimeline({
               ease: ease.out,
             }}
           >
-            <div className="player-preview">
-              {preview && !image?.error && failedImage !== image?.url ? (
+            <div className="player-preview" data-compact={!hasImage}>
+              {hasImage && preview && (
                 <div
                   className="player-preview-image"
                   style={{ width: preview.width, height: preview.height }}
@@ -376,27 +554,42 @@ function PlayerTimeline({
                     style={{
                       width: preview.sheetWidth,
                       height: preview.sheetHeight,
-                      left: -preview.x,
-                      top: -preview.y,
+                      transform: `translate3d(${-preview.x}px, ${-preview.y}px, 0)`,
                     }}
                   />
-                  {(!image?.url || loadedImage !== image.url) && (
-                    <span className="player-preview-placeholder">
-                      {t('Chargement de l’aperçu…')}
-                    </span>
-                  )}
+                  <span
+                    className="player-preview-placeholder"
+                    aria-hidden="true"
+                    style={{
+                      opacity: !image?.url || loadedImage !== image.url ? 1 : 0,
+                    }}
+                  >
+                    {t('Chargement de l’aperçu…')}
+                  </span>
                 </div>
-              ) : (
-                <span className="player-preview-placeholder">
-                  {t('Aperçu indisponible')}
+              )}
+              {showStackedLabels ? (
+                <span
+                  className="player-preview-label-stack"
+                  aria-hidden={!previewLabel || undefined}
+                >
+                  {stackedLabels.map((label) => (
+                    <span
+                      key={label}
+                      className="player-preview-label"
+                      aria-hidden={label !== previewLabel || undefined}
+                      style={{ opacity: label === previewLabel ? 1 : 0 }}
+                    >
+                      {label}
+                    </span>
+                  ))}
                 </span>
+              ) : (
+                previewLabel && (
+                  <span className="player-preview-label">{previewLabel}</span>
+                )
               )}
-              {preview?.label && (
-                <span className="player-preview-label">{preview.label}</span>
-              )}
-              <motion.span className="player-preview-time">
-                {previewTime}
-              </motion.span>
+              <PreviewTimecode position={previewPosition} reduced={reduced} />
             </div>
           </motion.div>
         )}
@@ -406,7 +599,17 @@ function PlayerTimeline({
           className="player-seek-status"
           aria-hidden="true"
           style={{
-            left: `clamp(min(50%, 6rem), ${progress * 100}%, max(50%, calc(100% - 6rem)))`,
+            left: `clamp(min(50%, 6rem), ${
+              media.duration
+                ? Math.max(
+                    0,
+                    Math.min(
+                      1,
+                      (seekPosition ?? media.position) / media.duration,
+                    ),
+                  ) * 100
+                : 0
+            }%, max(50%, calc(100% - 6rem)))`,
           }}
         >
           <PlayerLoadingSpinner />
@@ -456,17 +659,21 @@ function PlayerTimeline({
               />
             ))}
       </motion.div>
-      <motion.span
-        className="player-playhead"
+      <motion.div
+        className="player-playhead-track"
         aria-hidden="true"
-        style={{ left: playhead }}
-        initial={false}
-        animate={{
-          opacity: showPlayhead ? 1 : 0,
-          scale: reduced || showPlayhead ? 1 : 0.6,
-        }}
-        transition={{ duration: reduced ? 0 : duration.micro }}
-      />
+        style={{ x: playhead }}
+      >
+        <motion.span
+          className="player-playhead"
+          initial={false}
+          animate={{
+            opacity: showPlayhead ? 1 : 0,
+            scale: reduced || showPlayhead ? 1 : 0.6,
+          }}
+          transition={{ duration: reduced ? 0 : duration.micro }}
+        />
+      </motion.div>
       <input
         ref={input}
         type="range"
@@ -476,24 +683,37 @@ function PlayerTimeline({
         max={media.duration || 1}
         step={0.1}
         disabled={!media.duration}
-        value={Math.min(media.duration, media.position)}
+        defaultValue={syncValue}
         onPointerDown={(event) => {
+          pointerActive.current = true
           pointerStart.current = event.clientX
           dragging.current = false
+          setScrubbing(true)
+          const rect = measure(event.currentTarget)
+          if (rect.width > 0 && media.duration > 0) {
+            const fraction = Math.max(
+              0,
+              Math.min(1, (event.clientX - rect.left) / rect.width),
+            )
+            const initialPos = fraction * media.duration
+            scrubValueRef.current = initialPos
+            displayedProgress.jump(fraction)
+          }
         }}
-        onPointerUp={() => {
-          pointerStart.current = undefined
-          dragging.current = false
-        }}
-        onPointerCancel={() => {
-          pointerStart.current = undefined
-          dragging.current = false
-          setHover(false)
-        }}
+        onPointerUp={(event) => commitScrub(event.pointerType)}
+        onPointerCancel={() => cancelScrub()}
         onChange={(event) => {
           const position = Number(event.currentTarget.value)
-          onSeek(position)
-          const fraction = media.duration ? position / media.duration : 0
+          const fraction = media.duration
+            ? Math.max(0, Math.min(1, position / media.duration))
+            : 0
+          if (pointerActive.current) {
+            scrubValueRef.current = position
+            displayedProgress.jump(fraction)
+            if (moveFrame.current) return
+          } else {
+            onSeek(position)
+          }
           const width = measure(event.currentTarget).width
           const half = (onPreview?.(position)?.width ?? 150) / 2 + 6
           previewX.jump(
@@ -502,38 +722,143 @@ function PlayerTimeline({
           showPreview(position)
         }}
         onPointerMove={(event) => {
+          if (event.pointerType !== 'mouse' && !pointerActive.current) return
           if (
             pointerStart.current != null &&
             Math.abs(event.clientX - pointerStart.current) > 3
           )
             dragging.current = true
-          const bounds = measure(event.currentTarget)
-          const fraction = Math.max(
-            0,
-            Math.min(1, (event.clientX - bounds.left) / bounds.width),
-          )
-          const nextPreview = onPreview?.(fraction * media.duration)
-          const half = (nextPreview?.width ?? 150) / 2 + 6
-          const x = Math.max(
-            half,
-            Math.min(bounds.width - half, fraction * bounds.width),
-          )
-          if (reduced || dragging.current || !hover) previewX.jump(x)
-          else previewX.set(x)
-          showPreview(fraction * media.duration)
+          pendingPointer.current = {
+            clientX: event.clientX,
+            dragging: dragging.current,
+          }
+          if (moveFrame.current) return
+          const target = event.currentTarget
+          moveFrame.current = requestAnimationFrame(() => {
+            moveFrame.current = 0
+            const pending = pendingPointer.current
+            if (!pending || !target.isConnected) return
+            const rect = measure(target)
+            if (rect.width <= 0) return
+            const fraction = Math.max(
+              0,
+              Math.min(1, (pending.clientX - rect.left) / rect.width),
+            )
+            const nextPreview = onPreview?.(fraction * media.duration)
+            const half = (nextPreview?.width ?? 150) / 2 + 6
+            const x = Math.max(
+              half,
+              Math.min(rect.width - half, fraction * rect.width),
+            )
+            if (reduced || pending.dragging || !hover) previewX.jump(x)
+            else previewX.set(x)
+            showPreview(fraction * media.duration)
+          })
         }}
-        onPointerLeave={() => setHover(false)}
+        onPointerLeave={() => {
+          cancelAnimationFrame(moveFrame.current)
+          moveFrame.current = 0
+          pendingPointer.current = undefined
+          if (!pointerActive.current) setHover(false)
+        }}
         onFocus={(event) => {
-          const fraction = media.duration ? media.position / media.duration : 0
+          const current = scrubValueRef.current ?? media.position
+          const fraction = media.duration ? current / media.duration : 0
           const width = measure(event.currentTarget).width
-          const half = (onPreview?.(media.position)?.width ?? 150) / 2 + 6
+          const half = (onPreview?.(current)?.width ?? 150) / 2 + 6
           previewX.jump(
             Math.max(half, Math.min(width - half, fraction * width)),
           )
-          showPreview(media.position)
+          showPreview(current)
         }}
-        onBlur={() => setHover(false)}
+        onBlur={() => {
+          cancelAnimationFrame(moveFrame.current)
+          moveFrame.current = 0
+          pendingPointer.current = undefined
+          setHover(false)
+        }}
       />
     </div>
+  )
+}
+
+function PreviewTimecode({
+  position,
+  reduced,
+}: {
+  position: MotionValue<number>
+  reduced: boolean
+}) {
+  const [shape, setShape] = useState(() =>
+    formatTime(position.get()).replace(/\d/g, '0'),
+  )
+  const textRef = useRef<HTMLSpanElement>(null)
+  const digitsRef = useRef<(HTMLSpanElement | null)[]>([])
+  const lastFormatted = useRef('')
+
+  useLayoutEffect(() => {
+    const apply = (value: number) => {
+      const formatted = formatTime(value)
+      if (formatted === lastFormatted.current) return
+      if (textRef.current) textRef.current.textContent = formatted
+      const nextShape = formatted.replace(/\d/g, '0')
+      if (nextShape !== shape) {
+        lastFormatted.current = ''
+        setShape(nextShape)
+        return
+      }
+      lastFormatted.current = formatted
+      let digitIdx = 0
+      for (let i = 0; i < formatted.length; i++) {
+        const ch = formatted[i]
+        if (ch >= '0' && ch <= '9') {
+          const node = digitsRef.current[digitIdx++]
+          if (node) node.style.setProperty('--digit', ch)
+        }
+      }
+    }
+    apply(position.get())
+    return position.on('change', apply)
+  }, [position, shape])
+
+  const tokens = Array.from(shape).reduce<
+    ({ kind: 'colon' } | { kind: 'digit'; slot: number })[]
+  >((acc, ch) => {
+    if (ch === ':') {
+      acc.push({ kind: 'colon' })
+    } else {
+      const slot = acc.filter((item) => item.kind === 'digit').length
+      acc.push({ kind: 'digit', slot })
+    }
+    return acc
+  }, [])
+
+  return (
+    <span className="player-preview-time" data-reduced={reduced || undefined}>
+      <span ref={textRef} style={{ display: 'none' }}>
+        {formatTime(position.get())}
+      </span>
+      {tokens.map((token, index) => {
+        if (token.kind === 'colon') {
+          return (
+            <span
+              key={`c-${index}`}
+              className="player-preview-colon"
+              aria-hidden="true"
+            />
+          )
+        }
+        return (
+          <span
+            key={`d-${index}`}
+            ref={(node) => {
+              digitsRef.current[token.slot] = node
+            }}
+            className="player-preview-digit"
+            aria-hidden="true"
+          />
+        )
+      })}
+    </span>
   )
 }

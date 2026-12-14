@@ -45,6 +45,7 @@ export interface LightRaysProps {
   distortion?: number
   intro?: boolean
   lightMode?: boolean
+  paused?: boolean
   opacity?: number
   maxDevicePixelRatio?: number
   className?: string
@@ -80,6 +81,7 @@ interface Settings {
   distortion: number
   intro: boolean
   light: boolean
+  paused: boolean
   opacity: number
   maxRatio: number
 }
@@ -343,6 +345,7 @@ const LightRays = ({
   distortion = 0,
   intro = true,
   lightMode = false,
+  paused = false,
   opacity = 1,
   maxDevicePixelRatio = 2,
   className = '',
@@ -377,6 +380,7 @@ const LightRays = ({
     distortion,
     intro,
     light: lightMode,
+    paused,
     opacity: clamp(opacity, 0, 1),
     maxRatio: clamp(maxDevicePixelRatio, 0.5, 3),
   }
@@ -400,14 +404,13 @@ const LightRays = ({
       antialias: false,
       depth: false,
       stencil: false,
-      powerPreference: 'high-performance',
+      powerPreference: 'low-power',
     })
     const shader = gl ? link(gl) : null
     if (!gl || !shader) return
 
-    const reduced = window.matchMedia(
-      '(prefers-reduced-motion: reduce)',
-    ).matches
+    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    let reduced = motionQuery?.matches ?? false
     const vao = gl.createVertexArray()
     const size = { width: 1, height: 1, ratio: 1 }
     const pointer = { x: 0.5, y: 0.5, inside: false, seen: false }
@@ -424,10 +427,15 @@ const LightRays = ({
     let pageVisible = document.visibilityState !== 'hidden'
     let lost = false
 
+    let containerRect: DOMRect | undefined
+    const invalidateRect = () => {
+      containerRect = undefined
+    }
     let resizePending = false
     const applyResize = () => {
       const s = settingsRef.current
       const rect = container.getBoundingClientRect()
+      containerRect = rect
       const cssWidth = Math.max(1, rect.width)
       const cssHeight = Math.max(1, rect.height)
       const detail = s.density * (0.35 + 0.65 * s.sharpness)
@@ -459,6 +467,7 @@ const LightRays = ({
 
     const frame = (now: number) => {
       raf = 0
+      if (lost || !visible || !pageVisible || settingsRef.current.paused) return
       // Decorative shaders render at 30fps; interaction springs remain independent.
       if (last && now - last < 32) {
         raf = requestAnimationFrame(frame)
@@ -468,16 +477,15 @@ const LightRays = ({
         resizePending = false
         applyResize()
       }
-      if (lost) return
       const s = settingsRef.current
       const dt = clamp((now - last) / 1000 || 0, 0, 0.05)
       last = Math.max(last, now)
-      time += dt * s.speed * (reduced ? 0.35 : 1)
+      time += dt * s.speed * (reduced ? 0 : 1)
       if (opening < 1) opening = Math.min(1, opening + dt / 1.8)
 
       const steer = 1 - Math.exp(-dt / 0.2)
-      const aimX = s.follow && pointer.seen ? pointer.x : 0.5
-      const aimY = s.follow && pointer.seen ? pointer.y : 0.5
+      const aimX = !reduced && s.follow && pointer.seen ? pointer.x : 0.5
+      const aimY = !reduced && s.follow && pointer.seen ? pointer.y : 0.5
       aim.x += (aimX - aim.x) * steer
       aim.y += (aimY - aim.y) * steer
       const glide = 1 - Math.exp(-dt / 0.08)
@@ -568,12 +576,16 @@ const LightRays = ({
             1e-4) ||
         Math.abs((shading ? 1 : 0) - shade.presence) > 1e-3 ||
         pulses.length > 0
-      const busy = s.speed > 0 || opening < 1 || settling
-      if (busy && visible && pageVisible) raf = requestAnimationFrame(frame)
+      const busy =
+        (!reduced && (s.speed > 0 || opening < 1 || pulses.length > 0)) ||
+        settling
+      if (busy && visible && pageVisible && !s.paused)
+        raf = requestAnimationFrame(frame)
     }
 
     const wake = () => {
-      if (raf || lost || !visible || !pageVisible) return
+      if (raf || lost || !visible || !pageVisible || settingsRef.current.paused)
+        return
       last = performance.now()
       raf = requestAnimationFrame(frame)
     }
@@ -582,42 +594,63 @@ const LightRays = ({
       wake()
     }
 
-    const locate = (event: PointerEvent) => {
-      const rect = container.getBoundingClientRect()
+    const locate = (clientX: number, clientY: number) => {
+      const rect = (containerRect ??= container.getBoundingClientRect())
       return {
-        x: (event.clientX - rect.left) / Math.max(1, rect.width),
-        y: (event.clientY - rect.top) / Math.max(1, rect.height),
+        x: (clientX - rect.left) / Math.max(1, rect.width),
+        y: (clientY - rect.top) / Math.max(1, rect.height),
         inside:
-          event.clientX >= rect.left &&
-          event.clientX <= rect.right &&
-          event.clientY >= rect.top &&
-          event.clientY <= rect.bottom,
+          clientX >= rect.left &&
+          clientX <= rect.right &&
+          clientY >= rect.top &&
+          clientY <= rect.bottom,
       }
     }
 
+    let moveFrame = 0
+    let moveX = 0
+    let moveY = 0
     const onPointerMove = (event: PointerEvent) => {
-      const spot = locate(event)
-      if (!pointer.inside && spot.inside) {
-        shade.x = spot.x
-        shade.y = spot.y
-      }
-      pointer.x = spot.x
-      pointer.y = spot.y
-      pointer.inside = spot.inside
-      pointer.seen = true
-      wake()
+      const s = settingsRef.current
+      if (s.paused || reduced || (!s.follow && !s.cursorShadow)) return
+      moveX = event.clientX
+      moveY = event.clientY
+      if (moveFrame) return
+      moveFrame = requestAnimationFrame(() => {
+        moveFrame = 0
+        const current = settingsRef.current
+        if (
+          current.paused ||
+          reduced ||
+          (!current.follow && !current.cursorShadow)
+        )
+          return
+        const spot = locate(moveX, moveY)
+        if (!pointer.inside && spot.inside) {
+          shade.x = spot.x
+          shade.y = spot.y
+        }
+        pointer.x = spot.x
+        pointer.y = spot.y
+        pointer.inside = spot.inside
+        pointer.seen = true
+        wake()
+      })
     }
     const onPointerDown = (event: PointerEvent) => {
       const s = settingsRef.current
-      const spot = locate(event)
-      if (!spot.inside || !s.clickPulse || reduced) return
+      if (s.paused || !s.clickPulse || reduced) return
+      const spot = locate(event.clientX, event.clientY)
+      if (!spot.inside) return
       pulses.push({ age: 0 })
       if (pulses.length > MAX_PULSES) pulses.shift()
       wake()
     }
     const onLeave = () => {
+      cancelAnimationFrame(moveFrame)
+      moveFrame = 0
       pointer.inside = false
-      wake()
+      if (!settingsRef.current.paused) wake()
     }
     const onPointerUp = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse') onLeave()
@@ -639,10 +672,30 @@ const LightRays = ({
     canvas.addEventListener('webglcontextrestored', onRestored)
 
     const resizeObserver = new ResizeObserver(() => {
+      invalidateRect()
       resize()
       wake()
     })
     resizeObserver.observe(container)
+    window.addEventListener('scroll', invalidateRect, {
+      passive: true,
+      capture: true,
+    })
+    window.addEventListener('resize', invalidateRect)
+
+    const onMotionChange = () => {
+      reduced = motionQuery?.matches ?? false
+      if (reduced) {
+        opening = 1
+        pulses.length = 0
+        shade.presence = 0
+        aim.x = 0.5
+        aim.y = 0.5
+        pointer.inside = false
+      }
+      wake()
+    }
+    motionQuery?.addEventListener('change', onMotionChange)
 
     const intersection = new IntersectionObserver((entries) => {
       visible = entries.some((entry) => entry.isIntersecting)
@@ -661,9 +714,13 @@ const LightRays = ({
 
     return () => {
       cancelAnimationFrame(raf)
+      cancelAnimationFrame(moveFrame)
       wakeRef.current = null
       resizeObserver.disconnect()
       intersection.disconnect()
+      window.removeEventListener('scroll', invalidateRect, true)
+      window.removeEventListener('resize', invalidateRect)
+      motionQuery?.removeEventListener('change', onMotionChange)
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('pointerup', onPointerUp)
@@ -673,6 +730,8 @@ const LightRays = ({
       canvas.removeEventListener('webglcontextlost', onLost)
       canvas.removeEventListener('webglcontextrestored', onRestored)
       if (!gl.isContextLost()) {
+        // React Strict Mode can run setup again with this same canvas.
+        gl.useProgram(null)
         gl.deleteVertexArray(vao)
         gl.deleteProgram(shader.program)
       }

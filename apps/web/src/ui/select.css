@@ -16,9 +16,9 @@
   text-align: left;
   cursor: pointer;
   transition:
-    border-color 160ms,
-    background-color 160ms,
-    box-shadow 160ms;
+    border-color var(--hf-micro),
+    background-color var(--hf-micro),
+    box-shadow var(--hf-micro);
 }
 .holly-select-trigger:hover,
 .holly-select-trigger[data-popup-open] {
@@ -135,8 +135,8 @@
   cursor: pointer;
   outline: none;
   transition:
-    background-color 120ms,
-    color 120ms;
+    background-color var(--hf-press),
+    color var(--hf-press);
 }
 .holly-select-flag {
   width: 20px;

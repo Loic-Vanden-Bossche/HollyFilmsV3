@@ -44,6 +44,7 @@ export function AdminPage({ session }: { session: JellyfinSession }) {
   const reduced = usePerformanceReducedMotion()
   const indicator = useId()
   const [success, setSuccess] = useState({ id: '', burst: 0 })
+  const [confirmReject, setConfirmReject] = useState<string>()
   const cache = useQueryClient()
   const queryKey = ['registrations', session.deviceId]
   const registrations = useQuery({
@@ -63,6 +64,7 @@ export function AdminPage({ session }: { session: JellyfinSession }) {
     onSuccess: (_data, variables) => {
       if (variables.action === 'approve')
         setSuccess((value) => ({ id: variables.id, burst: value.burst + 1 }))
+      else setConfirmReject(undefined)
     },
     onSettled: () =>
       Promise.all([
@@ -224,33 +226,69 @@ export function AdminPage({ session }: { session: JellyfinSession }) {
                 {(registration.status === 'PENDING' ||
                   registration.status === 'PROVISIONING') && (
                   <div className="admin-request-actions">
-                    <Button
-                      variant="primary"
-                      disabled={decision.isPending}
-                      onClick={() =>
-                        decision.mutate({
-                          id: registration.id,
-                          action: 'approve',
-                        })
-                      }
-                    >
-                      {registration.status === 'PENDING'
-                        ? t('Approuver')
-                        : t('Réessayer')}
-                    </Button>
-                    {registration.status === 'PENDING' && (
-                      <Button
-                        variant="destructive"
-                        disabled={decision.isPending}
-                        onClick={() =>
-                          decision.mutate({
-                            id: registration.id,
-                            action: 'reject',
-                          })
-                        }
+                    {registration.status === 'PENDING' &&
+                    confirmReject === registration.id ? (
+                      <div
+                        role="alertdialog"
+                        aria-label={t('Refuser cette inscription ?')}
+                        className="admin-request-actions"
                       >
-                        {t('Refuser')}
-                      </Button>
+                        <span className="text-sm text-muted-foreground">
+                          {t('La demande de {name} sera refusée.', {
+                            name: registrationName(registration),
+                          })}
+                        </span>
+                        <Button
+                          variant="destructive"
+                          disabled={decision.isPending}
+                          onClick={() =>
+                            decision.mutate({
+                              id: registration.id,
+                              action: 'reject',
+                            })
+                          }
+                        >
+                          {decision.isPending
+                            ? t('En cours…')
+                            : t('Confirmer le refus')}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          disabled={decision.isPending}
+                          onClick={() => setConfirmReject(undefined)}
+                        >
+                          {t('Annuler')}
+                        </Button>
+                      </div>
+                    ) : (
+                      <>
+                        <Button
+                          variant="primary"
+                          disabled={decision.isPending}
+                          onClick={() =>
+                            decision.mutate({
+                              id: registration.id,
+                              action: 'approve',
+                            })
+                          }
+                        >
+                          {registration.status === 'PENDING'
+                            ? t('Approuver')
+                            : t('Réessayer')}
+                        </Button>
+                        {registration.status === 'PENDING' && (
+                          <Button
+                            variant="destructive"
+                            disabled={decision.isPending}
+                            onClick={() => {
+                              decision.reset()
+                              setConfirmReject(registration.id)
+                            }}
+                          >
+                            {t('Refuser')}
+                          </Button>
+                        )}
+                      </>
                     )}
                   </div>
                 )}

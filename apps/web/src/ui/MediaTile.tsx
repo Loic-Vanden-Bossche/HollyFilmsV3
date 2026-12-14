@@ -1,14 +1,5 @@
 import { memo, useCallback, useState, type ReactNode } from 'react'
-import {
-  Check,
-  Eye,
-  EyeOff,
-  Heart,
-  Layers3,
-  LoaderCircle,
-  Play,
-  Star,
-} from 'lucide-react'
+import { Check, Heart, Layers3, LoaderCircle, Play, Star } from 'lucide-react'
 import type { JellyfinSession } from '@hollyfilms/shared/accounts'
 import type { MediaItem } from '@hollyfilms/shared/library'
 import { formatDuration } from '../format-duration.ts'
@@ -127,8 +118,29 @@ export const MediaTile = memo(function MediaTile({
       className={wide ? 'media-tile media-tile-wide' : 'media-tile'}
       triggerClassName="media-tile-select"
       triggerOverlay={
-        (showTitle || progressBar || ranked) && (
+        (showTitle ||
+          progressBar ||
+          ranked ||
+          item.watched ||
+          item.favorite) && (
           <div className="media-card-cover" data-title={showTitle}>
+            {(item.watched || item.favorite) && (
+              <div className="media-card-badges" aria-hidden="true">
+                {item.watched && (
+                  <span className="media-card-badge" data-media-badge="watched">
+                    <Check size={13} strokeWidth={2.6} aria-hidden="true" />
+                  </span>
+                )}
+                {item.favorite && (
+                  <span
+                    className="media-card-badge"
+                    data-media-badge="favorite"
+                  >
+                    <Heart size={12} fill="currentColor" aria-hidden="true" />
+                  </span>
+                )}
+              </div>
+            )}
             {showTitle && (
               <span className="media-card-cover-title" aria-hidden="true">
                 {item.title}
@@ -213,10 +225,8 @@ export const MediaTile = memo(function MediaTile({
               >
                 {pending === 'watched' ? (
                   <LoaderCircle className="media-action-loading" size={18} />
-                ) : item.watched ? (
-                  <EyeOff size={18} />
                 ) : (
-                  <Eye size={18} />
+                  <Check size={18} aria-hidden="true" />
                 )}
               </button>
             </Tooltip>

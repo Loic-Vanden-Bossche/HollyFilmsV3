@@ -4,6 +4,7 @@
   min-height: 0;
   width: 100%;
   height: 100%;
+  overflow: clip;
   pointer-events: none;
   user-select: none;
   /* Feather the composition into the page, never a hard rectangular crop. */

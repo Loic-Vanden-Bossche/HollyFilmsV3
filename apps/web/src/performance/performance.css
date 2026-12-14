@@ -2,7 +2,7 @@
   position: fixed;
   left: 14px;
   bottom: 14px;
-  z-index: var(--hf-z-preview);
+  z-index: var(--hf-z-dialog);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -75,7 +75,7 @@
 .performance-help,
 .performance-status,
 .performance-graph figcaption {
-  color: #a2b1c4;
+  color: var(--hf-text-muted);
   font-size: 12px;
 }
 .performance-metrics {
@@ -91,7 +91,7 @@
 }
 .performance-metrics dt {
   font-size: 11px;
-  color: #a2b1c4;
+  color: var(--hf-text-muted);
 }
 .performance-metrics dd {
   font-variant-numeric: tabular-nums;
@@ -109,7 +109,7 @@
   overflow: visible;
 }
 .performance-graph text {
-  fill: #a2b1c4;
+  fill: var(--hf-text-muted);
   font-size: 10px;
 }
 .performance-panel h3 {
@@ -131,7 +131,7 @@
   border-bottom: 1px solid #ecf4fb14;
 }
 .performance-events time {
-  color: #a2b1c4;
+  color: var(--hf-text-muted);
 }
 /* Only surfaces that already use glass receive blur. Avoid creating new GPU layers. */
 :root[data-performance]
@@ -145,6 +145,14 @@
   ) {
   backdrop-filter: blur(var(--performance-blur, 8px));
 }
+:root[data-performance='light'] {
+  --hf-press: 0s;
+  --hf-micro: 0s;
+  --hf-panel: 0s;
+  --hf-scene: 0s;
+  --hf-feature: 0s;
+  --hf-stagger: 0s;
+}
 :root[data-performance='light']
   :is(
     .glass-panel,
@@ -152,39 +160,53 @@
     .player-controls,
     .player-menu,
     .player-preview,
+    .player-up-next,
+    .player-shortcuts,
     .holly-select-popup,
     .media-card-overlay,
     .account-menu-panel,
-    .home-topbar[data-search='false']::before,
+    .member-topbar-page,
     .detail-toolbar,
     .hero-metadata > span,
     .hero-glass,
     .holly-tooltip,
+    .holly-alert-banner,
     .media-request-surface,
-    .subtitle-sync
+    .subtitle-sync,
+    .admin-user-discard-backdrop
   ) {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+  background-image: none;
   background-color: var(--hf-glass-solid-fallback);
 }
-:root[data-performance='light']
-  :is(
-    .rb-gradual-blur,
-    .catalogue-stardust,
-    .catalogue-ribbon,
-    .gallery-light,
-    .rb-star-orbit,
-    .tilted-card__halo
-  ) {
+:root[data-performance='light'] .home-topbar[data-search='false']::before {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: var(--hf-glass-solid-fallback);
+}
+:root[data-performance='light'] .media-dialog::backdrop,
+:root[data-performance='light'] .media-dialog-backdrop,
+:root[data-performance='light'] .player-leave-dialog::backdrop {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: color-mix(in srgb, var(--hf-surface-0) 95%, transparent);
+}
+:root[data-performance='light'] :is(.gallery-light, .tilted-card__halo) {
   display: none;
 }
 :root[data-performance='light']
-  :is(.rb-blur-text, .rb-rotating, .home-intro-bloom, .home-intro-frame) {
+  :is(.rb-blur-text, .rb-rotating-text, .home-intro-bloom, .home-intro-frame) {
   filter: none !important;
 }
-:root[data-performance='light'] * {
+:root[data-performance='light'] *,
+:root[data-performance='light'] *::before,
+:root[data-performance='light'] *::after,
+:root[data-performance='light'] *::backdrop,
+:root[data-performance='light']::view-transition-group(*),
+:root[data-performance='light']::view-transition-old(*),
+:root[data-performance='light']::view-transition-new(*) {
   animation: none !important;
-  transition-duration: 0.08s !important;
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
   :root[data-performance]
@@ -194,17 +216,28 @@
       .player-controls,
       .player-menu,
       .player-preview,
+      .player-up-next,
+      .player-shortcuts,
       .holly-select-popup,
       .media-card-overlay,
       .account-menu-panel,
-      .home-topbar[data-search='false']::before,
+      .member-topbar-page,
       .detail-toolbar,
       .hero-metadata > span,
       .hero-glass,
       .holly-tooltip,
+      .holly-alert-banner,
       .media-request-surface,
-      .subtitle-sync
+      .subtitle-sync,
+      .admin-user-discard-backdrop
     ) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :root[data-performance] .home-topbar[data-search='false']::before,
+  :root[data-performance] .media-dialog::backdrop,
+  :root[data-performance] .media-dialog-backdrop,
+  :root[data-performance] .player-leave-dialog::backdrop {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

@@ -174,8 +174,10 @@ export function SubtitleOffset({
   const reduced = usePerformanceReducedMotion()
   const present = useIsPresent()
   const preciseId = useId()
+  const draftTitleId = useId()
   const panel = useRef<HTMLElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
+  const stayButton = useRef<HTMLButtonElement>(null)
   const captureButton = useRef<HTMLButtonElement>(null)
   const serviceRef = useRef(service)
   useLayoutEffect(() => {
@@ -183,6 +185,7 @@ export function SubtitleOffset({
   }, [service])
   const [baseline, setBaseline] = useState(initial)
   const [step, setStep] = useState<Step>('quick')
+  const [draftGuard, setDraftGuard] = useState(false)
   const [precise, setPrecise] = useState(false)
   const [needle, setNeedle] = useState('')
   const [page, setPage] = useState(0)
@@ -204,7 +207,26 @@ export function SubtitleOffset({
   }, [value])
   const attempt = useRef(value)
   const mounted = useRef(false)
-  const cancel = onClose
+  const savedCorrection =
+    baseline?.correction ?? initial?.correction ?? originalTiming
+  const isDirty =
+    step !== 'saved' &&
+    (value.manualMs !== savedCorrection.manualMs ||
+      (value.automatic?.scale ?? null) !==
+        (savedCorrection.automatic?.scale ?? null) ||
+      (value.automatic?.shiftMs ?? null) !==
+        (savedCorrection.automatic?.shiftMs ?? null))
+  const requestClose = () => {
+    if (writing.current) return
+    if (isDirty) {
+      setDraftGuard(true)
+      return
+    }
+    onClose()
+  }
+  useEffect(() => {
+    if (draftGuard) stayButton.current?.focus({ preventScroll: true })
+  }, [draftGuard])
   useEffect(() => {
     if (!present) return
     mounted.current = true
@@ -231,7 +253,12 @@ export function SubtitleOffset({
   }, [replayState, step])
   const back = () => {
     if (writing.current) return
-    if (step === 'quick' || step === 'saved') cancel()
+    if (draftGuard) {
+      setDraftGuard(false)
+      closeButton.current?.focus({ preventScroll: true })
+      return
+    }
+    if (step === 'quick' || step === 'saved') requestClose()
     else {
       if (step === 'listen') replay.current?.pause()
       else replay.current?.disarm()
@@ -354,6 +381,9 @@ export function SubtitleOffset({
       await serviceRef.current.save(snapshot, editValue.current)
       if (mounted.current) {
         replay.current?.dispose()
+        setBaseline((current) =>
+          current ? { ...current, correction: editValue.current } : current,
+        )
         setStep('saved')
       }
     } catch (error) {
@@ -435,7 +465,7 @@ export function SubtitleOffset({
           ref={closeButton}
           aria-label={t('Fermer')}
           disabled={saving}
-          onClick={cancel}
+          onClick={requestClose}
         >
           <X size={18} />
         </button>
@@ -444,7 +474,10 @@ export function SubtitleOffset({
           className="sync-heading-line"
           initial={{ scaleX: reduced ? 1 : 0 }}
           animate={{ scaleX: 1 }}
-          transition={{ duration: reduced ? 0 : 0.38, ease: 'easeOut' }}
+          transition={{
+            duration: reduced ? 0 : duration.scene,
+            ease: ease.out,
+          }}
         />
       </header>
       {step === 'saved' ? (
@@ -453,7 +486,7 @@ export function SubtitleOffset({
           role="status"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ duration: reduced ? 0 : 0.18 }}
+          transition={{ duration: reduced ? 0 : duration.micro }}
         >
           <Check size={18} /> {t('Réglage mémorisé pour ce film')}
           <button onClick={onClose}>{t('Fermer')}</button>
@@ -464,7 +497,10 @@ export function SubtitleOffset({
           disabled={saving}
           initial={{ opacity: reduced ? 1 : 0, y: reduced ? 0 : 5 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reduced ? 0 : 0.2, ease: 'easeOut' }}
+          transition={{
+            duration: reduced ? 0 : duration.micro,
+            ease: ease.out,
+          }}
         >
           {(step === 'quick' || step === 'help') && (
             <>
@@ -584,7 +620,10 @@ export function SubtitleOffset({
                   key={value.manualMs}
                   initial={{ y: reduced ? 0 : 3 }}
                   animate={{ y: 0 }}
-                  transition={{ duration: reduced ? 0 : 0.14, ease: 'easeOut' }}
+                  transition={{
+                    duration: reduced ? 0 : duration.micro,
+                    ease: ease.out,
+                  }}
                 >
                   {value.automatic && t('Après correction automatique') + ' · '}
                   {feedback}
@@ -635,7 +674,7 @@ export function SubtitleOffset({
                     aria-hidden="true"
                     initial={false}
                     animate={{ rotate: precise ? 180 : 0 }}
-                    transition={{ duration: reduced ? 0 : 0.2 }}
+                    transition={{ duration: reduced ? 0 : duration.micro }}
                   >
                     <ChevronDown size={16} />
                   </motion.span>
@@ -765,8 +804,57 @@ export function SubtitleOffset({
             </p>
           )}
           {message && <p role="alert">{t(message)}</p>}
+          {draftGuard && (
+            <div
+              className="sync-draft-guard"
+              role="alertdialog"
+              aria-labelledby={draftTitleId}
+            >
+              <strong id={draftTitleId}>
+                {t('Modifications non enregistrées')}
+              </strong>
+              <p>
+                {t(
+                  'Voulez-vous enregistrer votre réglage de synchronisation avant de fermer ?',
+                )}
+              </p>
+              <div className="sync-draft-guard-actions">
+                <button
+                  ref={stayButton}
+                  type="button"
+                  onClick={() => {
+                    setDraftGuard(false)
+                    closeButton.current?.focus({ preventScroll: true })
+                  }}
+                >
+                  {t('Rester')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange(savedCorrection)
+                    setDraftGuard(false)
+                    onClose()
+                  }}
+                >
+                  {t('Ignorer les modifications')}
+                </button>
+                <button
+                  type="button"
+                  className="sync-accent"
+                  disabled={service.loading}
+                  onClick={() => {
+                    setDraftGuard(false)
+                    void save()
+                  }}
+                >
+                  {t('Enregistrer')}
+                </button>
+              </div>
+            </div>
+          )}
           <footer>
-            <button onClick={onClose}>{t('Annuler')}</button>
+            <button onClick={requestClose}>{t('Annuler')}</button>
             {(step === 'quick' || step === 'verify') && (
               <button
                 className="sync-accent"

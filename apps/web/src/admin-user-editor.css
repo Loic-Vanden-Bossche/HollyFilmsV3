@@ -32,6 +32,7 @@
 }
 
 .admin-user-editor-frame {
+  position: relative;
   display: flex;
   flex-direction: column;
   max-height: calc(100dvh - 32px);
@@ -74,7 +75,9 @@
 }
 
 .admin-user-sections {
-  @apply border-b border-border/70;
+  @apply border-b border-border/70 bg-card;
+  position: relative;
+  z-index: 1;
   display: flex;
   flex: none;
   gap: 4px;
@@ -105,9 +108,10 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scroll-padding-top: 24px;
   display: grid;
   gap: 16px;
-  padding: 18px 20px 22px;
+  padding: 24px 20px 22px;
   font-size: 14px;
 }
 
@@ -128,8 +132,55 @@
   display: grid;
   gap: 12px;
   min-width: 0;
-  padding: 14px;
+  margin-top: 2px;
+  padding: 16px 14px 14px;
   border-radius: 12px;
+}
+
+.admin-user-discard-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: var(--hf-z-dialog);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: color-mix(in srgb, var(--hf-surface-0) 78%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.admin-user-discard-dialog {
+  @apply border border-glass-edge bg-card text-foreground;
+  width: min(420px, 100%);
+  padding: 22px;
+  border-radius: var(--hf-radius-panel);
+  box-shadow: var(--hf-shadow-glass);
+  display: grid;
+  gap: 12px;
+}
+
+.admin-user-discard-dialog h4 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.admin-user-discard-dialog p {
+  @apply text-muted-foreground;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.admin-user-discard-dialog .admin-request-actions {
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .admin-user-discard-backdrop {
+    background: var(--hf-glass-solid-fallback);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 .admin-user-policy-group > legend {

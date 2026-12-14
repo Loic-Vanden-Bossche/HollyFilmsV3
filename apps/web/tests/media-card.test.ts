@@ -26,6 +26,7 @@ test('cards use cropped video dimensions, audio-only languages, edition and play
   })!
   assert.equal(item.quality, '4K UHD')
   assert.deepEqual(item.audioLanguages, ['fr', 'en', 'pt-br'])
+  assert.deepEqual(item.subtitleLanguages, ['ja'])
   assert.deepEqual(item.editions, ['Version longue'])
   assert.equal(item.criticRating, 0)
   assert.equal(item.watched, true)

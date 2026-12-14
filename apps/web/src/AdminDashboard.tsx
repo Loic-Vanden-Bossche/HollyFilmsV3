@@ -1,6 +1,10 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Captions, Clapperboard, Users } from 'lucide-react'
 import type { JellyfinSession } from '@hollyfilms/shared/accounts'
+import { listRegistrations } from './account-api.ts'
+import { getRequestOptions } from './requests-api.ts'
+import { getSubtitleRequests } from './subtitles-api.ts'
 import { useI18n } from './i18n/I18nProvider.tsx'
 import { AdminUsers } from './AdminUsers.tsx'
 import { RequestsPage } from './RequestsPage.tsx'
@@ -39,6 +43,35 @@ export function AdminDashboard({
       ? loc.destination.section
       : 'users'
 
+  const registrations = useQuery({
+    queryKey: ['registrations', session.deviceId],
+    queryFn: ({ signal }) => listRegistrations(session, signal),
+    retry: false,
+    gcTime: 0,
+  })
+  const requestOptions = useQuery({
+    queryKey: ['request-options', session],
+    queryFn: ({ signal }) => getRequestOptions(session, signal),
+    staleTime: 30000,
+    retry: false,
+  })
+  const subtitleRequests = useQuery({
+    queryKey: ['subtitle-requests', session, true, 1, 'PENDING'],
+    queryFn: ({ signal }) =>
+      getSubtitleRequests(session, true, 1, 'PENDING', signal),
+    staleTime: 30000,
+    retry: false,
+  })
+  const pendingCounts: Record<Section, number> = {
+    users:
+      registrations.data?.filter(
+        (entry) =>
+          entry.status === 'PENDING' || entry.status === 'PROVISIONING',
+      ).length ?? 0,
+    media: requestOptions.data?.counts?.pending ?? 0,
+    subtitles: subtitleRequests.data?.total ?? 0,
+  }
+
   return (
     <MemberPageShell variant="page" account={account} backHref="/app">
       <div className="admin-dashboard">
@@ -50,10 +83,17 @@ export function AdminDashboard({
                 const { label, icon: Icon } = sections[key]
                 const href =
                   key === 'users' ? '/admin' : `/admin?section=${key}`
+                const pending = pendingCounts[key]
                 return (
                   <AppLink
                     key={key}
                     href={href}
+                    aria-label={t(label)}
+                    title={
+                      pending > 0
+                        ? t('{count} en attente', { count: pending })
+                        : undefined
+                    }
                     aria-current={section === key ? 'page' : undefined}
                     onClick={
                       initialSection
@@ -73,7 +113,12 @@ export function AdminDashboard({
                     }
                   >
                     <Icon size={19} aria-hidden="true" />
-                    {t(label)}
+                    <span>{t(label)}</span>
+                    {pending > 0 && (
+                      <span className="admin-nav-badge" aria-hidden="true">
+                        {pending}
+                      </span>
+                    )}
                   </AppLink>
                 )
               })}

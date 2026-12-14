@@ -75,11 +75,13 @@ export const Complete: Story = {
       canvas.getByLabelText('Ta critique'),
       'Un très beau film.',
     )
-    await userEvent.click(canvas.getByLabelText('Ta note sur 10'))
+    await userEvent.click(canvas.getByRole('button', { name: '9 sur 10' }))
     await userEvent.click(
-      await within(canvasElement.ownerDocument.body).findByRole('option', {
-        name: '8.5 / 10',
-      }),
+      canvas.getByRole('button', { name: 'Retirer un demi-point' }),
+    )
+    await expect(canvas.getByRole('slider')).toHaveAttribute(
+      'aria-valuenow',
+      '8.5',
     )
     await userEvent.click(canvas.getByRole('button', { name: 'Enregistrer' }))
     await expect(args.onSave).toHaveBeenCalledWith('Un très beau film.', 8.5)

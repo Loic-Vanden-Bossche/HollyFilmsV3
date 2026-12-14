@@ -4,6 +4,7 @@ import { localizeText } from '../i18n/messages.ts'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { Tooltip } from './Tooltip.tsx'
 import {
+  useEffect,
   useLayoutEffect,
   useContext,
   useRef,
@@ -55,6 +56,11 @@ export function PlayerShell({
   const { t } = useI18n()
   const dialog = useRef<HTMLDialogElement>(null)
   const viewport = useRef<HTMLDivElement>(null)
+  const suppressVideoFocus = useRef(false)
+  const suppressVideoFocusTimer = useRef<
+    ReturnType<typeof setTimeout> | undefined
+  >(undefined)
+  useEffect(() => () => clearTimeout(suppressVideoFocusTimer.current), [])
   const reduced = useReducedMotion()
   const hero = useContext(ArtworkHeroContext)
   useLayoutEffect(() => {
@@ -100,11 +106,42 @@ export function PlayerShell({
         className="player-viewport"
         data-state={state}
         data-has-frame={interrupted}
-        onPointerMove={() => onInteraction?.('pointer')}
-        onPointerDown={() => onInteraction?.('pointer')}
+        onPointerMove={(event) => {
+          if (event.pointerType === 'mouse') onInteraction?.('pointer')
+        }}
+        onPointerDown={(event) => {
+          const target = event.target instanceof Element ? event.target : null
+          const isControl = Boolean(
+            target?.closest(
+              '.player-controls, .player-heading-actions, .player-menu, .player-skip, .player-up-next, .player-shortcuts',
+            ),
+          )
+          if (
+            event.pointerType !== 'mouse' &&
+            target?.closest('video.player-video')
+          ) {
+            suppressVideoFocus.current = true
+            clearTimeout(suppressVideoFocusTimer.current)
+            suppressVideoFocusTimer.current = setTimeout(() => {
+              suppressVideoFocus.current = false
+            }, 400)
+          } else {
+            suppressVideoFocus.current = false
+          }
+          if (event.pointerType === 'mouse' || isControl)
+            onInteraction?.('pointer')
+        }}
         onKeyDownCapture={() => onInteraction?.('keyboard')}
         onFocus={(event) => {
-          if (event.target !== event.currentTarget) onInteraction?.('focus')
+          if (event.target === event.currentTarget) return
+          if (
+            event.target instanceof HTMLVideoElement &&
+            suppressVideoFocus.current
+          ) {
+            suppressVideoFocus.current = false
+            return
+          }
+          onInteraction?.('focus')
         }}
       >
         <motion.div
@@ -124,10 +161,20 @@ export function PlayerShell({
         >
           <div
             className="player-heading-actions"
-            onPointerEnter={() => onBackHover?.(true)}
-            onPointerLeave={() => onBackHover?.(false)}
+            onPointerEnter={(event) => {
+              if (event.pointerType === 'mouse') onBackHover?.(true)
+            }}
+            onPointerLeave={(event) => {
+              if (event.pointerType === 'mouse') onBackHover?.(false)
+            }}
           >
-            <Tooltip>
+            <Tooltip
+              content={
+                <>
+                  {t('Retour')} <kbd className="player-tooltip-kbd">Esc</kbd>
+                </>
+              }
+            >
               <motion.button
                 initial={reduced ? false : { opacity: 0.7, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -166,7 +213,7 @@ export function PlayerShell({
                 initial={{ opacity: 0, y: reduced ? 0 : 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: reduced ? 0 : -4 }}
-                transition={{ duration: reduced ? 0 : 0.16 }}
+                transition={{ duration: reduced ? 0 : duration.micro }}
               >
                 {title}
               </motion.p>
@@ -192,7 +239,7 @@ export function PlayerShell({
             role="alert"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: reduced ? 0 : 0.2 }}
+            transition={{ duration: reduced ? 0 : duration.micro }}
           >
             <div className="player-status-glow" aria-hidden="true" />
             <h2>

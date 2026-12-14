@@ -1,6 +1,7 @@
 import type { JellyfinSession } from '@hollyfilms/shared/accounts'
 import type {
   DiscoveryPage,
+  DiscoverySeason,
   MediaRequestItem,
   RequestFilter,
   RequestMediaType,
@@ -53,16 +54,36 @@ export function getMediaRequests(
     { headers: accountHeaders(session), signal },
   )
 }
+export const getTvRequestSeasons = (
+  session: JellyfinSession,
+  id: number,
+  language: string,
+  signal?: AbortSignal,
+) =>
+  accountRequest<{ numberOfSeasons?: number; seasons: DiscoverySeason[] }>(
+    `/requests/tv/${id}?` + new URLSearchParams({ language }),
+    { headers: accountHeaders(session), signal },
+  )
 export const createMediaRequest = (
   session: JellyfinSession,
   type: RequestMediaType,
   id: number,
   language: string,
+  seasons?: number[],
 ) =>
   accountRequest<MediaRequestItem>('/requests', {
     method: 'POST',
     headers: { ...accountHeaders(session), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type, id, language }),
+    body: JSON.stringify(
+      seasons?.length
+        ? { type, id, language, seasons }
+        : { type, id, language },
+    ),
+  })
+export const cancelMediaRequest = (session: JellyfinSession, id: number) =>
+  accountRequest<void>(`/requests/${id}`, {
+    method: 'DELETE',
+    headers: accountHeaders(session),
   })
 export const decideMediaRequest = (
   session: JellyfinSession,

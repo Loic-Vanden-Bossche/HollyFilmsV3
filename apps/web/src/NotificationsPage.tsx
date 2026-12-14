@@ -37,7 +37,12 @@ export function NotificationsPage({
   const data = inbox.data?.pages[0]
   const items = inbox.data?.pages.flatMap((page) => page.items) ?? []
   return (
-    <MemberPageShell variant="page" account={account} backHref="/app">
+    <MemberPageShell
+      variant="page"
+      account={account}
+      backHref="/app"
+      mainClassName="notifications-page"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
           {t('Notifications')}

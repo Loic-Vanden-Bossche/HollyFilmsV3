@@ -60,6 +60,7 @@ export const Scroll: Story = {
     await userEvent.keyboard('{Escape}')
     await expect(args.onClose).toHaveBeenCalledTimes(1)
     first.focus()
+    await waitFor(() => expect(list.scrollTop).toBe(0))
   },
 }
 
@@ -130,6 +131,7 @@ export const AnchoredNavigation: Story = {
               <PlayerSettingsPanel
                 anchor={anchor.current}
                 menu={menu}
+                onBack={() => setMenu('settings')}
                 onClose={() => {
                   setMenu(undefined)
                   anchor.current?.focus()
@@ -164,6 +166,9 @@ export const AnchoredNavigation: Story = {
     await expect(
       canvas.getByRole('button', { name: 'Chapitre 1' }),
     ).toBeEnabled()
+    await userEvent.click(canvas.getByRole('button', { name: 'Retour' }))
+    await expect(canvas.getByRole('heading', { name: 'Lecture' })).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Chapitres' }))
     await userEvent.keyboard('{Escape}')
     await expect(trigger).toHaveFocus()
     await expect(canvas.queryByRole('region')).not.toBeInTheDocument()

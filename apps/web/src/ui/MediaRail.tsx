@@ -28,7 +28,10 @@ export function MediaRail({
         }
         whileInView={{ opacity: 1, transform: 'translateY(0px)' }}
         viewport={{ once: true, amount: 0.1 }}
-        transition={{ duration: reduced ? 0 : 0.4, ease: cinemaMotion.ease }}
+        transition={{
+          duration: reduced ? 0 : duration.scene,
+          ease: cinemaMotion.ease,
+        }}
       >
         <h3>
           {title}

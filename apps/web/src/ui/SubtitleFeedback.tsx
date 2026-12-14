@@ -5,6 +5,7 @@ import { useI18n } from '../i18n/I18nProvider.tsx'
 import { subtitleStatuses } from '../subtitle-status.ts'
 import { useMotionPolicy } from '../components/reactbits/policy.ts'
 import { usePerformanceReducedMotion } from '../performance/PerformanceProvider.tsx'
+import { duration } from '../motion/tokens.ts'
 import './subtitles.css'
 
 export function SubtitleFeedback({
@@ -37,7 +38,7 @@ export function SubtitleFeedback({
       initial={reduced ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: reduced ? 0 : -6 }}
-      transition={{ duration: reduced ? 0.1 : 0.22 }}
+      transition={{ duration: reduced ? 0 : duration.micro }}
     >
       <div className="subtitle-feedback-copy">
         <motion.span
@@ -59,7 +60,7 @@ export function SubtitleFeedback({
       </div>
       {tone === 'loading' && (
         <div className="subtitle-loading-track" aria-hidden="true">
-          <motion.i
+          <motion.span
             animate={running ? { x: ['-100%', '350%'] } : { x: '100%' }}
             transition={
               running
@@ -71,9 +72,9 @@ export function SubtitleFeedback({
       )}
       {skeleton && (
         <div className="subtitle-skeleton" aria-hidden="true">
-          <i />
-          <i />
-          <i />
+          <span />
+          <span />
+          <span />
         </div>
       )}
     </motion.div>
@@ -94,7 +95,7 @@ export function SubtitleStatusBadge({
       initial={reduced ? false : { opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: reduced ? 0 : -4 }}
-      transition={{ duration: 0.18 }}
+      transition={{ duration: reduced ? 0 : duration.micro }}
     >
       {status === 'DOWNLOADED' ? (
         <Check size={13} />

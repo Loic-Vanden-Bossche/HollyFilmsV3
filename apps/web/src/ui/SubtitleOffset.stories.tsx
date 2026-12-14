@@ -210,3 +210,36 @@ export const SaveFailure: Story = {
     await expect(canvas.getByText('Affichage 0,2 s plus tôt')).toBeVisible()
   },
 }
+
+export const UnsavedDraftGuard: Story = {
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Trop tôt' }))
+    await waitFor(() =>
+      expect(canvas.getByText('Affichage 0,2 s plus tard')).toBeVisible(),
+    )
+    await userEvent.click(canvas.getByRole('button', { name: 'Fermer' }))
+    const guard = await canvas.findByRole('alertdialog')
+    await waitFor(() => expect(guard).toBeVisible())
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Ignorer les modifications' }),
+    )
+    await expect(args.onChange).toHaveBeenLastCalledWith(originalTiming)
+    await expect(args.service.save).not.toHaveBeenCalled()
+    await waitFor(() =>
+      expect(
+        canvas.queryByRole('region', { name: 'Corriger la synchronisation' }),
+      ).not.toBeInTheDocument(),
+    )
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Corriger la synchronisation' }),
+    )
+    await userEvent.click(canvas.getByRole('button', { name: 'Trop tôt' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Annuler' }))
+    await canvas.findByRole('alertdialog')
+    await userEvent.click(canvas.getByRole('button', { name: 'Enregistrer' }))
+    await expect(args.service.save).toHaveBeenCalledTimes(1)
+    await waitFor(() =>
+      expect(canvas.getByText('Réglage mémorisé pour ce film')).toBeVisible(),
+    )
+  },
+}

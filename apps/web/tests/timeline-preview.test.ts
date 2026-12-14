@@ -57,6 +57,19 @@ test('uses the preceding available chapter image when tiles are missing', () => 
   )
 })
 
+test('preserves active chapter title alongside Trickplay thumbnails', () => {
+  const withChapters = {
+    ...details,
+    Chapters: [
+      { StartPositionTicks: 0, Name: 'Prologue' },
+      { StartPositionTicks: 40_000_000, Name: 'Développement' },
+    ],
+  }
+  const frame = timelinePreview(withChapters, 'abcd', 5, mediaUrl)!
+  assert.match(frame.url, /Trickplay\/320\/1.jpg\?MediaSourceId=abcd/)
+  assert.equal(frame.label, 'Développement')
+})
+
 test('missing or invalid preview data has no image URL', () => {
   assert.equal(timelinePreview(undefined, 'abcd', 0, mediaUrl), undefined)
   assert.equal(timelinePreview({ Id: 'abcd' }, 'abcd', 0, mediaUrl), undefined)

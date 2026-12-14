@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { UserRound, X } from 'lucide-react'
 import type {
@@ -51,8 +51,12 @@ export function AdminUserEditor({
 }) {
   const { t } = useI18n()
   const heading = useId()
+  const discardTitle = useId()
+  const discardDescription = useId()
   const { dialog } = useModalPresence(fallbackFocus)
   const [busy, setBusy] = useState(false)
+  const [dirty, setDirty] = useState(false)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const details = useQuery({
     queryKey: ['admin-user', session.deviceId, account?.id],
     queryFn: ({ signal }) => getAdminUser(session, account!.id, signal),
@@ -67,7 +71,12 @@ export function AdminUserEditor({
     details.data?.username ??
     account?.username
   const close = () => {
-    if (!busy) onClose()
+    if (busy) return
+    if (dirty) {
+      setConfirmDiscard(true)
+      return
+    }
+    onClose()
   }
 
   return (
@@ -78,7 +87,18 @@ export function AdminUserEditor({
       aria-labelledby={heading}
       onCancel={(event) => {
         event.preventDefault()
+        if (confirmDiscard) {
+          setConfirmDiscard(false)
+          return
+        }
         close()
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && confirmDiscard) {
+          event.preventDefault()
+          event.stopPropagation()
+          setConfirmDiscard(false)
+        }
       }}
     >
       <div className="admin-user-editor-frame">
@@ -110,6 +130,7 @@ export function AdminUserEditor({
           <CreateAccount
             session={session}
             onBusy={setBusy}
+            onDirtyChange={setDirty}
             onClose={close}
             onCreated={() => {
               onChanged()
@@ -121,6 +142,7 @@ export function AdminUserEditor({
             user={details.data}
             session={session}
             onBusy={setBusy}
+            onDirtyChange={setDirty}
             onChanged={onChanged}
             onDeleted={onClose}
           />
@@ -148,6 +170,42 @@ export function AdminUserEditor({
             )}
           </div>
         )}
+        {confirmDiscard && (
+          <div className="admin-user-discard-backdrop">
+            <div
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby={discardTitle}
+              aria-describedby={discardDescription}
+              className="admin-user-discard-dialog"
+            >
+              <h4 id={discardTitle}>{t('Modifications non enregistrées')}</h4>
+              <p id={discardDescription}>
+                {t(
+                  'Vous avez des modifications non enregistrées. Voulez-vous quitter sans enregistrer ?',
+                )}
+              </p>
+              <div className="admin-request-actions">
+                <Button
+                  autoFocus
+                  variant="secondary"
+                  onClick={() => setConfirmDiscard(false)}
+                >
+                  {t('Rester')}
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={() => {
+                    setConfirmDiscard(false)
+                    onClose()
+                  }}
+                >
+                  {t('Ignorer les modifications')}
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </dialog>
   )
@@ -172,17 +230,24 @@ function EditorError({ error }: { error: Error | null }) {
 function CreateAccount({
   session,
   onBusy,
+  onDirtyChange,
   onClose,
   onCreated,
 }: {
   session: JellyfinSession
   onBusy: (busy: boolean) => void
+  onDirtyChange: (dirty: boolean) => void
   onClose: () => void
   onCreated: () => void
 }) {
   const { t } = useI18n()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const dirty = Boolean(username.trim() || password)
+  useEffect(() => {
+    onDirtyChange(dirty)
+    return () => onDirtyChange(false)
+  }, [dirty, onDirtyChange])
   const create = useMutation({
     mutationFn: () => createAdminUser(session, username.trim(), password),
     onMutate: () => onBusy(true),
@@ -250,12 +315,14 @@ function EditAccount({
   user,
   session,
   onBusy,
+  onDirtyChange,
   onChanged,
   onDeleted,
 }: {
   user: AdminUserDetails
   session: JellyfinSession
   onBusy: (busy: boolean) => void
+  onDirtyChange: (dirty: boolean) => void
   onChanged: () => void
   onDeleted: () => void
 }) {
@@ -267,6 +334,7 @@ function EditAccount({
   const [usernameDraft, setUsername] = useState<string>()
   const [password, setPassword] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleteConfirm, setDeleteConfirm] = useState('')
   const [notice, setNotice] = useState('')
   const policyForm = useRef<HTMLFormElement>(null)
   const username = usernameDraft ?? user.username
@@ -288,6 +356,14 @@ function EditAccount({
     ),
   ) as AdminUserPolicy
   const changed = Object.keys(patch).length > 0
+  const dirty =
+    changed ||
+    (usernameDraft !== undefined && usernameDraft.trim() !== user.username) ||
+    password.length > 0
+  useEffect(() => {
+    onDirtyChange(dirty)
+    return () => onDirtyChange(false)
+  }, [dirty, onDirtyChange])
 
   const begin = () => {
     setNotice('')
@@ -388,6 +464,7 @@ function EditAccount({
                 return
               setSection(item)
               setConfirmDelete(false)
+              setDeleteConfirm('')
             }}
             disabled={pending}
           >
@@ -457,16 +534,40 @@ function EditAccount({
                         'Son historique de lecture et ses préférences seront supprimés.',
                       )}
                     </p>
+                    <label className="admin-user-field">
+                      <span>
+                        {t(
+                          'Saisissez « {name} » pour confirmer la suppression.',
+                          { name: user.username },
+                        )}
+                      </span>
+                      <TextInput
+                        type="text"
+                        value={deleteConfirm}
+                        onChange={(event) =>
+                          setDeleteConfirm(event.target.value)
+                        }
+                        autoComplete="off"
+                        spellCheck={false}
+                        placeholder={user.username}
+                        disabled={pending}
+                      />
+                    </label>
                     <div className="admin-user-inline-actions">
                       <Button
                         disabled={pending}
-                        onClick={() => setConfirmDelete(false)}
+                        onClick={() => {
+                          setConfirmDelete(false)
+                          setDeleteConfirm('')
+                        }}
                       >
                         {t('Annuler')}
                       </Button>
                       <Button
                         variant="destructive"
-                        disabled={pending}
+                        disabled={
+                          pending || deleteConfirm.trim() !== user.username
+                        }
                         onClick={() => remove.mutate()}
                       >
                         {t('Confirmer la suppression')}
@@ -479,6 +580,7 @@ function EditAccount({
                     disabled={pending}
                     onClick={() => {
                       remove.reset()
+                      setDeleteConfirm('')
                       setConfirmDelete(true)
                     }}
                   >

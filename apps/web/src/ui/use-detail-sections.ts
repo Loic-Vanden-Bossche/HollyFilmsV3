@@ -2,14 +2,15 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 
 export const detailSections = [
   ['detail-overview', 'Présentation'],
-  ['detail-providers', 'Disponibilités'],
-  ['detail-reviews', 'Critiques'],
-  ['detail-cast', 'Distribution'],
+  ['detail-episodes', 'Épisodes'],
   ['detail-scenes', 'Scènes'],
+  ['detail-cast', 'Distribution'],
   ['detail-related', 'À découvrir'],
+  ['detail-reviews', 'Critiques'],
+  ['detail-providers', 'Disponibilités'],
 ] as const
 
-type SectionId = (typeof detailSections)[number][0]
+export type DetailSectionId = (typeof detailSections)[number][0]
 
 function visibleTop(dialog: HTMLDialogElement) {
   return (
@@ -45,15 +46,26 @@ export function scrollToDetailContent(
   return moves
 }
 
-export function useDetailSections(scope: RefObject<HTMLDialogElement | null>) {
-  const [active, setActive] = useState<SectionId>('detail-overview')
-  const requested = useRef<SectionId | null>(null)
+export function useDetailSections(
+  scope: RefObject<HTMLDialogElement | null>,
+  visibleSectionIds?: readonly DetailSectionId[],
+) {
+  const activeIds =
+    visibleSectionIds && visibleSectionIds.length
+      ? visibleSectionIds
+      : detailSections.map(([id]) => id)
+  const visibleKey = activeIds.join(',')
+  const [active, setActive] = useState<DetailSectionId>('detail-overview')
+  const requested = useRef<DetailSectionId | null>(null)
 
   useEffect(() => {
     const dialog = scope.current
     if (!dialog) return
     const toolbar = dialog.querySelector<HTMLElement>('.detail-toolbar')!
-    const sections = detailSections.map(([id]) => ({
+    const ids = (
+      visibleKey ? visibleKey.split(',') : ['detail-overview']
+    ) as DetailSectionId[]
+    const sections = ids.map((id) => ({
       id,
       node: dialog.querySelector<HTMLElement>('#' + id),
     }))
@@ -62,7 +74,7 @@ export function useDetailSections(scope: RefObject<HTMLDialogElement | null>) {
       frame = 0
       // The section crossing just below the sticky toolbar becomes current.
       const boundary = visibleTop(dialog) + 2
-      let next: SectionId = 'detail-overview'
+      let next: DetailSectionId = ids[0] ?? 'detail-overview'
       for (const { id, node } of sections) {
         if (node && node.getBoundingClientRect().top <= boundary) next = id
       }
@@ -70,7 +82,7 @@ export function useDetailSections(scope: RefObject<HTMLDialogElement | null>) {
         dialog.scrollHeight > dialog.clientHeight + 2 &&
         dialog.scrollTop + dialog.clientHeight >= dialog.scrollHeight - 2
       )
-        next = 'detail-related'
+        next = ids.at(-1) ?? 'detail-overview'
       // Keep a tapped tab visible on a narrow screen as intermediate
       // sections pass underneath it. Manual scrolling follows the content.
       if (requested.current && requested.current !== next) return
@@ -110,7 +122,7 @@ export function useDetailSections(scope: RefObject<HTMLDialogElement | null>) {
       dialog.removeEventListener('touchmove', resumeTracking)
       dialog.style.removeProperty('--detail-toolbar-height')
     }
-  }, [scope])
+  }, [scope, visibleKey])
 
   useEffect(() => {
     const nav = scope.current?.querySelector<HTMLElement>('.detail-section-nav')
@@ -130,7 +142,7 @@ export function useDetailSections(scope: RefObject<HTMLDialogElement | null>) {
     if (offset) nav.scrollBy({ left: offset })
   }, [active, scope])
 
-  function selectSection(id: SectionId) {
+  function selectSection(id: DetailSectionId) {
     const dialog = scope.current
     const target = dialog?.querySelector<HTMLElement>('#' + id)
     if (!dialog || !target) return

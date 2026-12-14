@@ -99,9 +99,17 @@ export function DiscoveryResults({
     retry: false,
   })
   const mutation = useMutation({
-    mutationFn: (item: DiscoveryTitle) =>
-      createMediaRequest(session, item.type, item.id, language),
-    onSuccess: (request, title) => {
+    mutationFn: ({
+      item,
+      seasons,
+    }: {
+      item: DiscoveryTitle
+      seasons?: number[]
+    }) =>
+      seasons?.length
+        ? createMediaRequest(session, item.type, item.id, language, seasons)
+        : createMediaRequest(session, item.type, item.id, language),
+    onSuccess: (request, { item: title }) => {
       setSuccess(request)
       setSubmitted(
         (previous) => new Set([...previous, `${title.type}:${title.id}`]),
@@ -133,11 +141,11 @@ export function DiscoveryResults({
       ])
     },
   })
-  const submit = async () => {
+  const submit = async (seasons?: number[]) => {
     if (!confirming || submitting.current) return
     submitting.current = true
     try {
-      await mutation.mutateAsync(confirming)
+      await mutation.mutateAsync({ item: confirming, seasons })
     } catch {
       // The modal keeps its title and shows the server error for retry.
     } finally {
@@ -177,7 +185,7 @@ export function DiscoveryResults({
             initial={{ opacity: 0, y: reduced ? 0 : -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: reduced ? duration.press : duration.micro }}
+            transition={{ duration: reduced ? 0 : duration.micro }}
             className="mb-4"
           >
             <AlertBanner
@@ -252,7 +260,7 @@ export function DiscoveryResults({
                   layout={reduced ? false : 'position'}
                   layoutDependency={term}
                   transition={{
-                    duration: reduced ? duration.press : duration.panel,
+                    duration: reduced ? 0 : duration.panel,
                     ease: ease.out,
                     delay: reduced ? 0 : staggerDelay(index),
                   }}
@@ -354,6 +362,7 @@ export function DiscoveryResults({
           <MediaRequestDialog
             key={`${confirming.type}:${confirming.id}`}
             title={confirming}
+            session={session}
             administrator={administrator}
             pending={mutation.isPending}
             request={success}
@@ -367,7 +376,7 @@ export function DiscoveryResults({
                   )
                 : undefined
             }
-            onConfirm={() => void submit()}
+            onConfirm={(seasons) => void submit(seasons)}
             onClose={() => setConfirming(undefined)}
           />
         )}

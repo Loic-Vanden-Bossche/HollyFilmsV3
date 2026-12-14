@@ -26,6 +26,7 @@ export type HomeShelf = {
   browse?: HomeShelfBrowse
   genre?: string
   decade?: number
+  uhd?: boolean
 }
 
 const moods = {
@@ -87,7 +88,14 @@ export function buildHomeShelves(
     Math.min(limit, Math.max(2, Math.ceil(latest.length / 3))),
   )
   if (arrivals.length)
-    shelves.push({ id: 'recent', title: titles.recent, items: arrivals })
+    shelves.push({
+      id: 'recent',
+      title: titles.recent,
+      items: arrivals,
+      browse: arrivals.every((item) => item.kind === 'Série')
+        ? 'series'
+        : 'movies',
+    })
   // Rank the user's rating-sorted Jellyfin page (or their entire small
   // library). A top film keeps its rank even if another shelf features it.
   const ranking = distinct(rated)
@@ -136,7 +144,7 @@ export function buildHomeShelves(
   }
   for (const id of ['suspense', 'adventure', 'imagination'] as const) {
     addTheme(
-      { id, title: titles[id] },
+      { id, title: titles[id], browse: 'movies' },
       movies.filter((item) =>
         item.genres.some((genre) => moods[id].test(genreKey(genre))),
       ),
@@ -144,7 +152,7 @@ export function buildHomeShelves(
     )
   }
   addTheme(
-    { id: 'short', title: titles.short },
+    { id: 'short', title: titles.short, browse: 'movies' },
     movies.filter(
       ({ minutes }) => minutes != null && minutes > 0 && minutes <= 90,
     ),
@@ -175,18 +183,25 @@ export function buildHomeShelves(
   )
   function addGenre([key, group]: (typeof popularGenres)[number]) {
     addTheme(
-      { id: genreShelfId(key), title: titles.genre, genre: group.name },
+      {
+        id: genreShelfId(key),
+        title: titles.genre,
+        genre: group.name,
+        browse: group.items.every((item) => item.kind === 'Série')
+          ? 'series'
+          : 'movies',
+      },
       group.items,
     )
   }
   // Mix genres with other ways of choosing a film before the rail fills up.
   popularGenres.slice(0, 4).forEach(addGenre)
   addTheme(
-    { id: 'epics', title: titles.epics },
+    { id: 'epics', title: titles.epics, browse: 'movies' },
     movies.filter(({ minutes }) => (minutes ?? 0) >= 150),
   )
   addTheme(
-    { id: 'uhd', title: titles.uhd },
+    { id: 'uhd', title: titles.uhd, browse: 'movies', uhd: true },
     movies.filter(({ quality }) => quality === '4K UHD'),
   )
   const decades = new Map<number, MediaItem[]>()
@@ -199,7 +214,15 @@ export function buildHomeShelves(
   }
   const byDecade = [...decades].sort(([, a], [, b]) => b.length - a.length)
   for (const [decade, group] of byDecade.slice(0, 2)) {
-    addTheme({ id: `decade-${decade}`, title: titles.decade, decade }, group)
+    addTheme(
+      {
+        id: `decade-${decade}`,
+        title: titles.decade,
+        decade,
+        browse: 'movies',
+      },
+      group,
+    )
   }
   popularGenres.slice(4).forEach(addGenre)
   shelves.push(...themes)

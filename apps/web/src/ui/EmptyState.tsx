@@ -7,7 +7,7 @@ export type EmptyStateProps = {
   title: ReactNode
   description?: ReactNode
   action?: ReactNode
-  headingAs?: 'h2' | 'h3'
+  headingAs?: 'h1' | 'h2' | 'h3'
   role?: 'status' | 'alert'
   className?: string
 }
@@ -26,6 +26,7 @@ export function EmptyState({
   return (
     <div
       role={role}
+      data-empty-state=""
       className={cn(
         'holly-empty-state flex flex-col items-center justify-center gap-3.5 rounded-card border border-border bg-card/85 px-6 py-12 text-center',
         className,

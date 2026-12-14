@@ -1,4 +1,5 @@
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api.js'
+import { getShowApi } from '@jellyfin/sdk/lib/utils/api/show-api.js'
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto.js'
 import type { JellyfinSession } from './accounts.ts'
 import { createJellyfinApi } from './jellyfin.ts'
@@ -8,6 +9,7 @@ import {
   type MediaItem,
   type LibraryPage,
 } from './library.ts'
+import { normalizeAudioLanguage } from './media-metadata.ts'
 
 export type MediaPerson = {
   id?: string
@@ -28,6 +30,37 @@ export type MediaCollection = {
   poster?: LibraryImage | string
   item?: MediaItem
 }
+export type MediaSeason = {
+  id: string
+  name: string
+  seasonNumber: number
+  unplayedCount?: number
+  played: boolean
+  image?: LibraryImage | string
+}
+export type MediaEpisodeSubtitle = {
+  index: number
+  language?: string
+  title: string
+  codec?: string
+  external: boolean
+}
+export type MediaEpisode = {
+  id: string
+  name: string
+  seasonId?: string
+  seasonNumber: number
+  episodeNumber: number
+  overview: string
+  runtimeMinutes?: number
+  runtimeSeconds?: number
+  progress: number
+  playbackPosition: number
+  played: boolean
+  image?: LibraryImage | string
+  subtitleStreams: MediaEpisodeSubtitle[]
+  item: MediaItem
+}
 export type MediaDetailsData = {
   item: MediaItem
   tags: string[]
@@ -37,6 +70,9 @@ export type MediaDetailsData = {
   studios: string[]
   links: { name: string; url: string }[]
   chapters: MediaChapter[]
+  seasons?: MediaSeason[]
+  episodes?: MediaEpisode[]
+  localTrailers?: MediaItem[]
 }
 export type MediaRelations = {
   similar: MediaItem[]
@@ -262,6 +298,167 @@ export async function getRelatedPage(
     { signal, timeout: 10000 },
   )
   return { items: mediaItems(data.Items), total: data.TotalRecordCount ?? 0 }
+}
+export async function getSeriesSeasons(
+  base: string,
+  session: JellyfinSession,
+  userId: string,
+  seriesId: string,
+  signal?: AbortSignal,
+): Promise<MediaSeason[]> {
+  const api = getShowApi(
+    createJellyfinApi(base, session.deviceId, session.accessToken),
+  )
+  const { data } = await api.getSeasons(
+    {
+      seriesId,
+      userId,
+      isMissing: false,
+      enableImages: true,
+      imageTypeLimit: 1,
+      enableUserData: true,
+    },
+    { signal, timeout: 10000 },
+  )
+  return (data.Items ?? [])
+    .flatMap((season): MediaSeason[] => {
+      if (!season.Id || !season.Name) return []
+      const seasonNumber = season.IndexNumber ?? 0
+      return [
+        {
+          id: season.Id,
+          name: season.Name,
+          seasonNumber,
+          unplayedCount: season.UserData?.UnplayedItemCount ?? undefined,
+          played: season.UserData?.Played ?? false,
+          image: season.ImageTags?.Primary
+            ? {
+                itemId: season.Id,
+                type: 'Primary',
+                tag: season.ImageTags.Primary,
+              }
+            : undefined,
+        },
+      ]
+    })
+    .sort((a, b) => {
+      if (a.seasonNumber === 0 && b.seasonNumber > 0) return 1
+      if (b.seasonNumber === 0 && a.seasonNumber > 0) return -1
+      return a.seasonNumber - b.seasonNumber
+    })
+}
+export async function getSeriesEpisodes(
+  base: string,
+  session: JellyfinSession,
+  userId: string,
+  seriesId: string,
+  seasonId?: string,
+  signal?: AbortSignal,
+): Promise<MediaEpisode[]> {
+  const api = getShowApi(
+    createJellyfinApi(base, session.deviceId, session.accessToken),
+  )
+  const { data } = await api.getEpisodes(
+    {
+      seriesId,
+      userId,
+      seasonId,
+      isMissing: false,
+      fields: ['Overview', 'MediaSources', 'MediaStreams'],
+      enableImages: true,
+      imageTypeLimit: 1,
+      enableUserData: true,
+    },
+    { signal, timeout: 10000 },
+  )
+  return (data.Items ?? []).flatMap((dto): MediaEpisode[] => {
+    const item = toMediaItem(dto)
+    if (!dto.Id || !dto.Name || !item) return []
+    const runtimeTicks = dto.RunTimeTicks ?? 0
+    const positionTicks = dto.UserData?.PlaybackPositionTicks ?? 0
+    const progress =
+      runtimeTicks > 0
+        ? Math.min(1, Math.max(0, positionTicks / runtimeTicks))
+        : Math.min(1, Math.max(0, (dto.UserData?.PlayedPercentage ?? 0) / 100))
+    const streams = [
+      ...(dto.MediaStreams ?? []),
+      ...(dto.MediaSources?.[0]?.MediaStreams ?? []),
+    ]
+    const seenIndices = new Set<number>()
+    const subtitleStreams: MediaEpisodeSubtitle[] = []
+    for (let i = 0; i < streams.length; i += 1) {
+      const stream = streams[i]
+      if (stream.Type !== 'Subtitle') continue
+      const index = stream.Index ?? i
+      if (seenIndices.has(index)) continue
+      seenIndices.add(index)
+      subtitleStreams.push({
+        index,
+        language: normalizeAudioLanguage(stream.Language),
+        title:
+          stream.DisplayTitle ??
+          stream.Title ??
+          stream.Language ??
+          'Sous-titres',
+        codec: stream.Codec ?? undefined,
+        external: Boolean(stream.IsExternal),
+      })
+    }
+    const image: LibraryImage | undefined = dto.ImageTags?.Primary
+      ? { itemId: dto.Id, type: 'Primary', tag: dto.ImageTags.Primary }
+      : dto.ImageTags?.Thumb
+        ? { itemId: dto.Id, type: 'Thumb', tag: dto.ImageTags.Thumb }
+        : typeof item.thumb === 'object'
+          ? item.thumb
+          : typeof item.backdrop === 'object'
+            ? item.backdrop
+            : typeof item.poster === 'object'
+              ? item.poster
+              : undefined
+    return [
+      {
+        id: dto.Id,
+        name: dto.Name,
+        seasonId: dto.SeasonId ?? undefined,
+        seasonNumber: dto.ParentIndexNumber ?? 0,
+        episodeNumber: dto.IndexNumber ?? 0,
+        overview: dto.Overview ?? '',
+        runtimeMinutes:
+          runtimeTicks > 0
+            ? Math.max(1, Math.round(runtimeTicks / 600_000_000))
+            : undefined,
+        runtimeSeconds:
+          runtimeTicks > 0 ? runtimeTicks / 10_000_000 : undefined,
+        progress,
+        playbackPosition: positionTicks / 10_000_000,
+        played: dto.UserData?.Played ?? false,
+        image,
+        subtitleStreams,
+        item,
+      },
+    ]
+  })
+}
+export async function getLocalTrailers(
+  base: string,
+  session: JellyfinSession,
+  userId: string,
+  itemId: string,
+  signal?: AbortSignal,
+): Promise<MediaItem[]> {
+  const { data } = await client(base, session).getLocalTrailers(
+    { itemId, userId },
+    { signal, timeout: 5000 },
+  )
+  return (data ?? [])
+    .filter(
+      (video) =>
+        video.Id &&
+        video.PlayAccess !== 'None' &&
+        video.LocationType !== 'Virtual',
+    )
+    .map(toMediaItem)
+    .filter((item): item is MediaItem => item !== null)
 }
 export async function mediaRequest<T>(
   session: JellyfinSession,

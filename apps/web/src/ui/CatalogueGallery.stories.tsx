@@ -93,4 +93,10 @@ export const Narrow: Story = {
       </div>
     ),
   ],
+  play: async ({ canvasElement }) => {
+    const gallery = canvasElement.querySelector('.catalogue-gallery')!
+    const container = gallery.parentElement!
+    await expect(container.scrollHeight).toBe(container.clientHeight)
+    await expect(container.scrollWidth).toBe(container.clientWidth)
+  },
 }

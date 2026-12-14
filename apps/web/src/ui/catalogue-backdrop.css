@@ -42,65 +42,12 @@
     transparent 70%
   );
 }
-.catalogue-nebula-teal {
-  width: 85%;
-  height: 32%;
-  left: 8%;
-  top: 45%;
-  background: radial-gradient(ellipse, #2ab2c13d, transparent 68%);
-}
-.catalogue-ribbon {
-  position: absolute;
-  width: 140%;
-  height: 50%;
-  left: -20%;
-  top: 30%;
-  border-radius: 50%;
-  opacity: 0.45;
-  transform: rotate(-24deg);
-  box-shadow:
-    0 -1px 0 #55dfbb40,
-    0 -8px 28px #1d9b8a24,
-    inset 0 18px 40px -30px #54d7cc73;
-  background: radial-gradient(ellipse at 50% 0%, #148c8c19, transparent 60%);
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 28%,
-    #000 72%,
-    transparent
-  );
-}
-.catalogue-ribbon-1 {
-  top: 41%;
-  left: -8%;
-  transform: rotate(-18deg);
-  box-shadow:
-    0 -1px 0 #3b82f650,
-    0 -10px 38px #3b82f626,
-    inset 0 20px 38px -30px #3b82f673;
-}
-.catalogue-ribbon-2 {
-  top: 48%;
-  left: -28%;
-  transform: rotate(-12deg);
-  filter: blur(3px);
-}
-.catalogue-stardust {
-  position: absolute;
-  inset: -4%;
-}
-.catalogue-stardust i {
-  position: absolute;
-  border-radius: 50%;
-  background: #7dded8;
-  box-shadow: 0 0 10px #4ade8066;
-}
 .catalogue-vignette {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse at 50% 50%, transparent 20%, #080f1b99 100%),
+    radial-gradient(ellipse at 50% 45%, transparent 25%, #080f1bb3 100%),
+    radial-gradient(ellipse at 80% 15%, transparent 35%, #080f1b80 100%),
     linear-gradient(#080f1b33, transparent 25%, transparent 75%, #080f1b66);
 }
 @media (max-width: 680px) {
@@ -111,12 +58,5 @@
   .catalogue-nebula-blue {
     width: 130%;
     right: -65%;
-  }
-  .catalogue-ribbon {
-    width: 200%;
-    left: -50%;
-  }
-  .catalogue-stardust i:nth-child(2n) {
-    display: none;
   }
 }

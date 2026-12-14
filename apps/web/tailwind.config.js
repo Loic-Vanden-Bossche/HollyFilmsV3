@@ -6,9 +6,9 @@ const background = '#080f1b'
 const foreground = '#f4f7fc'
 const card = '#0d1726'
 const border = '#233247'
-const ring = colors.sky[300]
-const brandStart = colors.green[400]
-const brandEnd = colors.blue[500]
+const ring = '#7dd3fc'
+const brandStart = '#4ade80'
+const brandEnd = '#3b82f6'
 const primary = { DEFAULT: brandStart, foreground: background }
 const accent = { DEFAULT: '#142e3d', foreground: '#b0f5e8' }
 
@@ -51,7 +51,7 @@ export default {
         muted: { DEFAULT: '#142235', foreground: '#a4b6cb' },
         accent,
         link: '#7dded8',
-        success: colors.green[300],
+        success: '#86efac',
         destructive: { DEFAULT: '#fda4af', foreground: background },
         border,
         input: '#627b96',

@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { memo, useId } from 'react'
 import { motion } from 'motion/react'
 import { ArrowDownRight } from 'lucide-react'
 import type { HomeShelf } from '../home-shelves.ts'
@@ -10,7 +10,11 @@ import { HorizontalRail } from './HorizontalRail.tsx'
 import { allowPageScrollInterruption } from './page-scroll.ts'
 import './home-explore-row.css'
 
-export function HomeExploreRow({ shelves }: { shelves: readonly HomeShelf[] }) {
+export const HomeExploreRow = memo(function HomeExploreRow({
+  shelves,
+}: {
+  shelves: readonly HomeShelf[]
+}) {
   const heading = useId()
   const { t } = useI18n()
   const reduced = usePerformanceReducedMotion()
@@ -87,4 +91,4 @@ export function HomeExploreRow({ shelves }: { shelves: readonly HomeShelf[] }) {
       </HorizontalRail>
     </nav>
   )
-}
+})

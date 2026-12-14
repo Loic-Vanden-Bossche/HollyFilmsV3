@@ -151,7 +151,7 @@ export function AdminUsers({ session }: { session: JellyfinSession }) {
           <h3 id="admin-directory-heading">{t('Tous les comptes')}</h3>
         </div>
         <div className="admin-user-toolbar">
-          <div className="relative min-w-[min(220px,100%)] flex-1">
+          <div className="admin-user-search relative min-w-[min(220px,100%)] flex-1">
             <Search
               size={17}
               aria-hidden="true"

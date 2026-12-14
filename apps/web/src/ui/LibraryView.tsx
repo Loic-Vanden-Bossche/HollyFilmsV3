@@ -1,5 +1,6 @@
 import { usePerformanceReducedMotion as useReducedMotion } from '../performance/PerformanceProvider.tsx'
 import { useI18n } from '../i18n/I18nProvider.tsx'
+import { localizeText } from '../i18n/messages.ts'
 import { useMediaLocalization } from '../MediaLocalizations.tsx'
 import { AlertBanner } from './AlertBanner.tsx'
 import { Button } from './Button.tsx'
@@ -53,6 +54,12 @@ export type LibraryViewProps = {
   state: 'loading' | 'error' | 'ready'
   total: number
   sort?: LibrarySort
+  genre?: string
+  unwatched?: boolean
+  uhd?: boolean
+  decade?: number
+  availableGenres?: string[]
+  availableDecades?: number[]
   updatingOrder?: boolean
   search?: string
   session?: JellyfinSession
@@ -62,6 +69,11 @@ export type LibraryViewProps = {
   loadMoreError?: boolean
   paused?: boolean
   onSort?: (sort: LibrarySort) => void
+  onGenre?: (genre?: string) => void
+  onUnwatched?: (unwatched: boolean) => void
+  onUhd?: (uhd: boolean) => void
+  onDecade?: (decade?: number) => void
+  onResetFilters?: () => void
   onCollection?: (id?: string) => void
   onNavigate: (page: LibraryFilter) => void
   onSelect: (item: MediaItem) => void
@@ -82,6 +94,12 @@ export function LibraryView({
   state,
   total,
   sort = 'recent',
+  genre,
+  unwatched = false,
+  uhd = false,
+  decade,
+  availableGenres,
+  availableDecades,
   updatingOrder = false,
   search = '',
   session,
@@ -91,6 +109,11 @@ export function LibraryView({
   loadMoreError,
   paused,
   onSort,
+  onGenre,
+  onUnwatched,
+  onUhd,
+  onDecade,
+  onResetFilters,
   onCollection,
   onNavigate,
   onSelect,
@@ -109,6 +132,35 @@ export function LibraryView({
   const featured = original && localize(original)
   const collectionIndex = page === 'collections' && !collectionId
   const ready = state === 'ready'
+  const hasActiveFilters = Boolean(genre || unwatched || uhd || decade != null)
+  const showTotalCount =
+    ready && !(hasActiveFilters && (hasMore || loadingMore || updatingOrder))
+  const currentCount = collectionIndex ? collections.length : items.length
+  const genreOptions = [
+    ...new Set([
+      ...(availableGenres ?? []),
+      ...items.flatMap((entry) => entry.genres),
+      ...(genre ? [genre] : []),
+    ]),
+  ]
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, locale))
+  const decadeOptions = [
+    ...new Set([
+      2020,
+      2010,
+      2000,
+      1990,
+      1980,
+      ...(availableDecades ?? []),
+      ...items.flatMap((entry) =>
+        entry.year && entry.year >= 1880
+          ? [Math.floor(entry.year / 10) * 10]
+          : [],
+      ),
+      ...(decade != null ? [decade] : []),
+    ]),
+  ].sort((a, b) => b - a)
   const episodes = resumeItems
     .filter((item) => item.kind === 'Épisode')
     .slice(0, 6)
@@ -116,7 +168,7 @@ export function LibraryView({
     initial: { opacity: 0, y: reduced ? 0 : distance.panel },
     animate: { opacity: 1, y: 0 },
     transition: {
-      duration: reduced ? 0.08 : duration.scene,
+      duration: reduced ? 0 : duration.scene,
       delay: reduced ? 0 : Math.min(delay, staggerDelay(4)),
       ease: ease.out,
     },
@@ -209,7 +261,7 @@ export function LibraryView({
             <motion.p className="library-lead" {...reveal(0.1)}>
               {t('Les films et séries que vous avez gardés à portée de main.')}
             </motion.p>
-            {ready && (
+            {showTotalCount && (
               <motion.span className="library-total" {...reveal(0.15)}>
                 <strong>{total.toLocaleString(locale)}</strong>{' '}
                 {total === 1 ? t('titre enregistré') : t('titres enregistrés')}
@@ -244,7 +296,7 @@ export function LibraryView({
       {page === 'movies' && (
         <MoviesIntro
           featured={original}
-          count={ready ? total : undefined}
+          count={showTotalCount ? total : undefined}
           session={session}
           userId={userId}
           paused={paused || !present}
@@ -267,7 +319,7 @@ export function LibraryView({
               <motion.p className="library-lead" {...reveal(0.1)}>
                 {t('Retrouvez vos séries et reprenez là où vous en étiez.')}
               </motion.p>
-              {ready && (
+              {showTotalCount && (
                 <motion.span className="library-total" {...reveal(0.15)}>
                   <strong>{total.toLocaleString(locale)}</strong>{' '}
                   {total === 1
@@ -400,33 +452,108 @@ export function LibraryView({
             </p>
             <h2 id="library-grid-title">{gridTitle}</h2>
           </div>
-          {!collectionIndex && onSort ? (
-            <label className="library-sort" data-updating={updatingOrder}>
-              {updatingOrder && (
-                <span className="sr-only" role="status">
-                  {t('Chargement des titres…')}
+          {!collectionIndex ? (
+            <div className="library-controls">
+              <div
+                className="library-filters"
+                role="group"
+                aria-label={t('Filtres du catalogue')}
+              >
+                <label className="library-filter-field">
+                  <span className="sr-only">{t('Genre')}</span>
+                  <Select
+                    aria-label={t('Genre')}
+                    value={genre ?? ''}
+                    onValueChange={(value) => onGenre?.(value || undefined)}
+                  >
+                    <option value="">{t('Tous les genres')}</option>
+                    {genreOptions.map((entry) => (
+                      <option key={entry} value={entry}>
+                        {localizeText(t, entry)}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+                <label className="library-filter-field">
+                  <span className="sr-only">{t('Décennie')}</span>
+                  <Select
+                    aria-label={t('Décennie')}
+                    value={decade != null ? String(decade) : ''}
+                    onValueChange={(value) =>
+                      onDecade?.(value ? Number(value) : undefined)
+                    }
+                  >
+                    <option value="">{t('Toutes les décennies')}</option>
+                    {decadeOptions.map((value) => (
+                      <option key={value} value={String(value)}>
+                        {t('Années {decade}', { decade: String(value) })}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={unwatched ? 'primary' : 'secondary'}
+                  aria-pressed={Boolean(unwatched)}
+                  onClick={() => onUnwatched?.(!unwatched)}
+                >
+                  {t('Non vus')}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={uhd ? 'primary' : 'secondary'}
+                  aria-pressed={Boolean(uhd)}
+                  onClick={() => onUhd?.(!uhd)}
+                >
+                  {t('4K')}
+                </Button>
+                {hasActiveFilters && onResetFilters && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={onResetFilters}
+                  >
+                    {t('Réinitialiser les filtres')}
+                  </Button>
+                )}
+              </div>
+              {onSort ? (
+                <label className="library-sort" data-updating={updatingOrder}>
+                  {updatingOrder && (
+                    <span className="sr-only" role="status">
+                      {t('Chargement des titres…')}
+                    </span>
+                  )}
+                  <ListFilter size={16} />
+                  <span className="sr-only">{t('Trier les titres')}</span>
+                  <Select
+                    aria-label={t('Trier les titres')}
+                    value={sort}
+                    onValueChange={(value) => onSort(value as LibrarySort)}
+                  >
+                    <option value="recent">{t('Ajouts récents')}</option>
+                    <option value="title">{t('Titre A–Z')}</option>
+                    <option value="rating">{t('Mieux notés')}</option>
+                    <option value="year">{t('Année de sortie')}</option>
+                  </Select>
+                </label>
+              ) : (
+                <span className="library-sort-caption">
+                  {t('Ajouts récents')}
                 </span>
               )}
-              <ListFilter size={16} />
-              <span className="sr-only">{t('Trier les titres')}</span>
-              <Select
-                aria-label={t('Trier les titres')}
-                value={sort}
-                onValueChange={(value) => onSort(value as LibrarySort)}
-              >
-                <option value="recent">{t('Ajouts récents')}</option>
-                <option value="title">{t('Titre A–Z')}</option>
-                <option value="rating">{t('Mieux notés')}</option>
-                <option value="year">{t('Année de sortie')}</option>
-              </Select>
-            </label>
+            </div>
           ) : (
             <span className="library-sort-caption">
-              {collectionIndex ? t('Classées de A à Z') : t('Ajouts récents')}
+              {t('Classées de A à Z')}
             </span>
           )}
         </motion.div>
-        {state === 'loading' ? (
+        {state === 'loading' ||
+        (!currentCount && (loadingMore || updatingOrder)) ? (
           <div className="library-loading" role="status">
             <span>
               {t(
@@ -460,7 +587,30 @@ export function LibraryView({
               </Button>
             }
           />
-        ) : !(collectionIndex ? collections.length : items.length) ? (
+        ) : !currentCount && hasMore ? (
+          <div className="library-more-pending">
+            {loadMoreError && (
+              <AlertBanner
+                tone="error"
+                className="my-6"
+                title={t('La suite n’a pas pu être chargée.')}
+              />
+            )}
+            <Button
+              variant="secondary"
+              className="home-more"
+              disabled={loadingMore}
+              onClick={onLoadMore}
+            >
+              {loadMoreError
+                ? t('Réessayer')
+                : collectionIndex
+                  ? t('Afficher plus de collections')
+                  : t('Afficher plus de titres')}
+              <ArrowUpRight size={17} aria-hidden="true" />
+            </Button>
+          </div>
+        ) : !currentCount ? (
           <motion.div role="status" {...reveal()}>
             <EmptyState
               role="status"
@@ -475,31 +625,41 @@ export function LibraryView({
                 )
               }
               title={
-                page === 'favorites'
-                  ? t('Vos prochains coups de cœur vous attendent.')
-                  : search.trim()
-                    ? t('Aucune collection ne correspond.')
-                    : collectionIndex
-                      ? t('Aucune collection pour le moment.')
-                      : collectionId
-                        ? t('Cette collection est vide.')
-                        : t('Aucun titre pour le moment.')
+                hasActiveFilters
+                  ? t('Aucun titre ne correspond aux filtres.')
+                  : page === 'favorites'
+                    ? t('Vos prochains coups de cœur vous attendent.')
+                    : search.trim()
+                      ? t('Aucune collection ne correspond.')
+                      : collectionIndex
+                        ? t('Aucune collection pour le moment.')
+                        : collectionId
+                          ? t('Cette collection est vide.')
+                          : t('Aucun titre pour le moment.')
               }
               description={
-                page === 'favorites'
+                hasActiveFilters
                   ? t(
-                      'Utilisez le cœur sur un film ou une série pour le retrouver ici.',
+                      'Modifiez ou réinitialisez les filtres pour afficher d’autres titres.',
                     )
-                  : collectionIndex
+                  : page === 'favorites'
                     ? t(
-                        'Les collections accessibles avec votre compte apparaîtront ici.',
+                        'Utilisez le cœur sur un film ou une série pour le retrouver ici.',
                       )
-                    : t(
-                        'Les titres accessibles avec votre compte apparaîtront ici.',
-                      )
+                    : collectionIndex
+                      ? t(
+                          'Les collections accessibles avec votre compte apparaîtront ici.',
+                        )
+                      : t(
+                          'Les titres accessibles avec votre compte apparaîtront ici.',
+                        )
               }
               action={
-                page === 'favorites' ? (
+                hasActiveFilters && onResetFilters ? (
+                  <Button variant="primary" onClick={onResetFilters}>
+                    {t('Réinitialiser les filtres')}
+                  </Button>
+                ) : page === 'favorites' ? (
                   <Button
                     variant="primary"
                     onClick={() => onNavigate('movies')}
@@ -516,7 +676,7 @@ export function LibraryView({
             key={collectionIndex ? 'collection-results' : 'media-results'}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: reduced ? 0.1 : 0.35 }}
+            transition={{ duration: reduced ? 0 : duration.scene }}
           >
             {collectionIndex ? (
               <div className="collection-gallery">

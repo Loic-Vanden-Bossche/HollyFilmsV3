@@ -120,6 +120,7 @@
 }
 .hero-metadata small {
   @apply text-muted-foreground;
+  font-size: var(--hf-font-min);
   font-weight: 400;
 }
 .hero-metadata .hero-finish {
@@ -163,9 +164,9 @@
   -webkit-backdrop-filter: blur(24px) saturate(130%);
   backdrop-filter: blur(24px) saturate(130%);
   transition:
-    background 0.2s,
-    border-color 0.2s,
-    color 0.2s;
+    background var(--hf-micro),
+    border-color var(--hf-micro),
+    color var(--hf-micro);
   cursor: pointer;
 }
 .hero-glass:hover {
@@ -263,16 +264,18 @@
 }
 .hero-dots button > span {
   width: 4px;
-  height: 4px;
-  border-radius: 4px;
+  height: 14px;
+  border-radius: var(--hf-radius-control);
   background: #ecf4fb4d;
+  transform-origin: center;
+  transform: scaleY(calc(4 / 14));
   transition:
-    background 0.3s,
-    height 0.3s;
+    background var(--hf-panel) var(--hf-ease-out),
+    transform var(--hf-panel) var(--hf-ease-out);
 }
 .hero-dots button[aria-current] > span {
   @apply bg-brand-gradient;
-  height: 14px;
+  transform: scaleY(1);
 }
 .hero-progress {
   margin-top: 10px;
@@ -357,6 +360,12 @@
   .hero-favorite {
     width: 44px;
     min-width: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-glass,
+  .hero-dots button > span {
+    transition: none;
   }
 }
 @media (prefers-reduced-transparency: reduce) {

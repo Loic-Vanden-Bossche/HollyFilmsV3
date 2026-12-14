@@ -13,9 +13,17 @@ export function useSubtitleClearance(
       const controls = stage.querySelector<HTMLElement>(
         '.player-controls-layer',
       )
+      const panel = controls?.querySelector<HTMLElement>('.player-controls')
       // Layout dimensions exclude Motion's entrance/exit transforms.
-      const clearance =
-        controlsVisible && controls ? controls.offsetHeight + 16 : 0
+      const footprint = controls
+        ? Math.max(controls.offsetHeight, panel?.offsetHeight ?? 0)
+        : 0
+      const clearance = controlsVisible && controls ? footprint + 16 : 0
+      const overlayClearance = controlsVisible && controls ? footprint + 12 : 0
+      stage.style.setProperty(
+        '--player-controls-clearance',
+        `${overlayClearance}px`,
+      )
       const lift = Math.max(0, clearance - stage.clientHeight * 0.06)
       stage.style.setProperty('--subtitle-lift', `${lift}px`)
       for (const canvas of stage.querySelectorAll<HTMLCanvasElement>(
@@ -47,7 +55,7 @@ export function useSubtitleClearance(
       const targets = new Set<Element>([
         stage,
         ...stage.querySelectorAll(
-          '.player-controls-layer, .player-subtitle-canvas',
+          '.player-controls-layer, .player-controls, .player-subtitle-canvas',
         ),
       ])
       for (const element of observed) {

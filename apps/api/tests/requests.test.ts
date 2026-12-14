@@ -44,7 +44,8 @@ test('requests use Jellyfin identities, Seerr approval and measured downloads', 
   let permissions = 32,
     imported = false,
     unavailable = false,
-    available = false
+    available = false,
+    sonarrAvailable = false
   const users = {
     1: { id: 1, jellyfinUserId: admin, permissions: 2, username: 'Admin' },
     3: { id: 3, jellyfinUserId: member, permissions: 32, username: 'Member' },
@@ -62,11 +63,13 @@ test('requests use Jellyfin identities, Seerr approval and measured downloads', 
     is4k: boolean
     createdAt: string
     updatedAt: string
+    seasons?: { seasonNumber: number }[]
     requestedBy: (typeof users)[1]
     media: {
       id: number
       tmdbId: number
       status: number
+      jellyfinMediaId?: string
       serviceUrl: string
       externalServiceId: number
       downloadStatus: {
@@ -159,7 +162,11 @@ test('requests use Jellyfin identities, Seerr approval and measured downloads', 
       return
     }
     if (path === 'service/sonarr') {
-      json([])
+      json(
+        sonarrAvailable
+          ? [{ id: 1, name: 'Sonarr', isDefault: true, is4k: false }]
+          : [],
+      )
       return
     }
     if (path === 'request/count') {
@@ -199,15 +206,28 @@ test('requests use Jellyfin identities, Seerr approval and measured downloads', 
       return
     }
     if (/^(movie|tv)\//.test(path)) {
-      const id = Number(path.split('/')[1])
+      const [mediaType, idRaw] = path.split('/')
+      const id = Number(idRaw)
       json({
         id,
-        title: 'Movie ' + id,
+        title: mediaType === 'tv' ? undefined : 'Movie ' + id,
+        name: mediaType === 'tv' ? 'Series ' + id : undefined,
         overview: 'Description',
         releaseDate: '2026-01-01',
         posterPath: '/poster.jpg',
+        ...(mediaType === 'tv'
+          ? {
+              numberOfSeasons: 2,
+              seasons: [
+                { id: 90, seasonNumber: 0, name: 'Specials', episodeCount: 2 },
+                { id: 91, seasonNumber: 1, name: 'Saison 1', episodeCount: 8 },
+                { id: 92, seasonNumber: 2, name: 'Saison 2', episodeCount: 10 },
+              ],
+            }
+          : {}),
         mediaInfo: {
           status: available ? 5 : 1,
+          ...(available ? { jellyfinMediaId: `jf-${id}` } : {}),
           requests: rows.filter((row) => row.media.tmdbId === id),
         },
       })
@@ -215,7 +235,7 @@ test('requests use Jellyfin identities, Seerr approval and measured downloads', 
     }
     if (path === 'request' && req.method === 'POST') {
       assert.ok(actor, 'Creation must impersonate the linked user')
-      assert.equal(body.mediaType, 'movie')
+      assert.ok(['movie', 'tv'].includes(String(body.mediaType)))
       const requester = users[Number(actor) as keyof typeof users]
       const row: Row = {
         id: rows.length + 1,
@@ -224,6 +244,13 @@ test('requests use Jellyfin identities, Seerr approval and measured downloads', 
         is4k: false,
         createdAt: '2026-11-17T10:00:00Z',
         updatedAt: '2026-11-17T10:00:00Z',
+        ...(Array.isArray(body.seasons)
+          ? {
+              seasons: body.seasons.map((seasonNumber: number) => ({
+                seasonNumber,
+              })),
+            }
+          : {}),
         requestedBy: requester,
         rootFolder: '/private/media',
         media: {
@@ -256,11 +283,17 @@ test('requests use Jellyfin identities, Seerr approval and measured downloads', 
     }
     const match = /^request\/(\d+)(?:\/(approve|decline|retry))?$/.exec(path)
     if (match) {
-      const row = rows.find((row) => row.id === Number(match[1]))
-      if (!row) {
+      const index = rows.findIndex((row) => row.id === Number(match[1]))
+      if (index === -1) {
         res.writeHead(404).end('{}')
         return
       }
+      if (req.method === 'DELETE' && !match[2]) {
+        rows.splice(index, 1)
+        res.writeHead(204).end()
+        return
+      }
+      const row = rows[index]
       if (match[2]) {
         assert.equal(actor, undefined)
         row.status = match[2] === 'decline' ? 3 : 2
@@ -616,6 +649,83 @@ test('requests use Jellyfin identities, Seerr approval and measured downloads', 
       )
       unavailable = false
       assert.equal((await create('member', 50)).statusCode, 200)
+    },
+  )
+  await t.test(
+    'TV season selection, GET /api/requests/tv/:id, and DELETE /api/requests/:id cancel rules',
+    async () => {
+      // Start this scenario with a separate per-IP creation limit.
+      const remoteAddress = '192.0.2.60'
+      const tvDetails = await app.inject({
+        url: '/api/requests/tv/60?language=fr',
+        headers: headers('member'),
+      })
+      assert.equal(tvDetails.statusCode, 200)
+      assert.equal(tvDetails.json().numberOfSeasons, 2)
+      assert.deepEqual(
+        tvDetails
+          .json()
+          .seasons.map((s: { seasonNumber: number }) => s.seasonNumber),
+        [1, 2],
+      )
+
+      sonarrAvailable = true
+      const tvReq = await app.inject({
+        method: 'POST',
+        url: '/api/requests',
+        remoteAddress,
+        headers: headers('member'),
+        payload: { type: 'tv', id: 60, seasons: [1, 2] },
+      })
+      assert.equal(tvReq.statusCode, 200, tvReq.body)
+      assert.deepEqual(tvReq.json().seasons, [1, 2])
+      const tvReqId = tvReq.json().id as number
+
+      // Non-owner member cannot cancel another user's pending request
+      assert.equal(
+        (
+          await app.inject({
+            method: 'DELETE',
+            url: `/api/requests/${tvReqId}`,
+            headers: headers('missing'),
+          })
+        ).statusCode,
+        403,
+      )
+
+      // Owner member can cancel pending request (204)
+      assert.equal(
+        (
+          await app.inject({
+            method: 'DELETE',
+            url: `/api/requests/${tvReqId}`,
+            headers: headers('member'),
+          })
+        ).statusCode,
+        204,
+      )
+
+      // Non-pending request (status !== 1) cannot be cancelled (409)
+      const adminTvReq = await app.inject({
+        method: 'POST',
+        url: '/api/requests',
+        remoteAddress,
+        headers: headers('admin'),
+        payload: { type: 'tv', id: 61 },
+      })
+      assert.equal(adminTvReq.statusCode, 200)
+      assert.equal(adminTvReq.json().status, 2)
+      assert.equal(
+        (
+          await app.inject({
+            method: 'DELETE',
+            url: `/api/requests/${adminTvReq.json().id}`,
+            headers: headers('admin'),
+          })
+        ).statusCode,
+        409,
+      )
+      sonarrAvailable = false
     },
   )
 })

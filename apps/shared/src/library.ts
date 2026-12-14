@@ -28,6 +28,7 @@ export type MediaItem = {
   watched?: boolean
   quality?: string
   audioLanguages?: string[]
+  subtitleLanguages?: string[]
   editions?: string[]
   logo?: LibraryImage | string
   trailers?: { url: string; name: string }[]
@@ -48,7 +49,14 @@ export type LibraryPage = { items: MediaItem[]; total: number }
 export type LibraryFilter =
   'all' | 'favorites' | 'movies' | 'series' | 'collections'
 export type LibrarySort = 'recent' | 'title' | 'rating' | 'year'
-export type LibraryOptions = { sort?: LibrarySort; collectionId?: string }
+export type LibraryOptions = {
+  sort?: LibrarySort
+  collectionId?: string
+  genre?: string
+  unwatched?: boolean
+  uhd?: boolean
+  decade?: number
+}
 export type CollectionItem = Pick<
   MediaItem,
   'id' | 'title' | 'overview' | 'poster' | 'backdrop' | 'logo'
@@ -179,6 +187,13 @@ export async function getLibraryPage(
       parentId: options.collectionId,
       collapseBoxSetItems: false,
       isFavorite: filter === 'favorites' ? true : undefined,
+      isPlayed: options.unwatched ? false : undefined,
+      is4K: options.uhd ? true : undefined,
+      genres: options.genre ? [options.genre] : undefined,
+      years:
+        options.decade != null
+          ? Array.from({ length: 10 }, (_, index) => options.decade! + index)
+          : undefined,
       includeItemTypes:
         filter === 'movies'
           ? ['Movie']

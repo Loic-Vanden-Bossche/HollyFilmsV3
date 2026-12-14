@@ -1,6 +1,9 @@
 import { createContext, useContext, useRef, useSyncExternalStore } from 'react'
 import { useInView } from 'motion/react'
-import { usePerformanceProfile } from '../../performance/PerformanceProvider.tsx'
+import {
+  usePerformancePanelOpen,
+  usePerformanceProfile,
+} from '../../performance/PerformanceProvider.tsx'
 import { useSystemReducedMotion } from '../../motion/use-system-reduced-motion.ts'
 import { duration, ease, scale, spring } from '../../motion/tokens.ts'
 
@@ -48,6 +51,7 @@ const fineSubscribe = sharedSubscription((notify) => {
 const finePointer = () => fineQuery().matches
 export function useMotionPolicy(localPaused = false) {
   const parentPaused = useContext(Paused)
+  const panelOpen = usePerformancePanelOpen()
   const profile = usePerformanceProfile()
   const reduced = useSystemReducedMotion() || !profile.ambient
   const pageVisible = useSyncExternalStore(subscribe, visible, () => false)
@@ -60,6 +64,7 @@ export function useMotionPolicy(localPaused = false) {
     running:
       !parentPaused &&
       !localPaused &&
+      !panelOpen &&
       !reduced &&
       pageVisible &&
       profile.ambient,

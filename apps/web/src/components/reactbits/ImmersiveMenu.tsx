@@ -9,9 +9,9 @@ import type { JellyfinSession } from '@hollyfilms/shared/accounts'
 import { MediaArtwork } from '../../ui/MediaArtwork.tsx'
 import { Wordmark } from '../../ui/Wordmark.tsx'
 import { useModalPresence } from '../../ui/use-modal-presence.ts'
-import { duration, distance, staggerDelay } from '../../motion/tokens.ts'
+import { duration, distance, ease, staggerDelay } from '../../motion/tokens.ts'
 import { cinemaMotion, useMotionPolicy } from './policy.ts'
-import './effects.css'
+import './showcase-effects.css'
 
 const CloseMenu = createContext<() => void>(() => {})
 
@@ -63,7 +63,7 @@ export function FlowingMenu({
             initial={{ opacity: 0.6, y: reduced ? 0 : distance.panel }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
-              duration: reduced ? duration.press : duration.panel,
+              duration: reduced ? 0 : duration.panel,
               delay: reduced ? 0 : staggerDelay(index),
               ease: cinemaMotion.ease,
             }}
@@ -113,8 +113,11 @@ export function StaggeredMenu({
       data-exiting={!present || undefined}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: duration.micro }}
+      exit={{
+        opacity: 0,
+        transition: { duration: reduced ? 0 : duration.micro, ease: ease.in },
+      }}
+      transition={{ duration: reduced ? 0 : duration.micro }}
       className="rb-staggered-menu"
       aria-label={t('Navigation HollyFilms')}
       onCancel={(e) => {
@@ -134,8 +137,20 @@ export function StaggeredMenu({
         className="rb-menu-panel"
         initial={reduced ? false : { scale: 0.98, y: -distance.panel }}
         animate={{ scale: 1, y: 0 }}
-        exit={reduced ? {} : { scale: 0.98, y: -distance.panel }}
-        transition={{ duration: duration.panel, ease: cinemaMotion.ease }}
+        exit={
+          reduced
+            ? { opacity: 0, transition: { duration: 0 } }
+            : {
+                opacity: 0,
+                scale: 0.98,
+                y: -distance.panel,
+                transition: { duration: duration.micro, ease: ease.in },
+              }
+        }
+        transition={{
+          duration: reduced ? 0 : duration.panel,
+          ease: cinemaMotion.ease,
+        }}
       >
         <header>
           <Wordmark compact />

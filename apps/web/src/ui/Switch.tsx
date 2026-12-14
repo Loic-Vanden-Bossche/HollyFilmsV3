@@ -1,5 +1,4 @@
-import { useId, type ReactNode } from 'react'
-import { Switch as Primitive } from '@base-ui/react/switch'
+import { useId, useState, type ReactNode } from 'react'
 import { cn } from '../lib/utils.ts'
 import './primitives.css'
 
@@ -40,28 +39,54 @@ export function Switch({
   const switchId = id ?? generatedId
   const labelId = `${switchId}-label`
   const descriptionId = `${switchId}-description`
+  const [internalChecked, setInternalChecked] = useState(
+    Boolean(defaultChecked),
+  )
+  const isControlled = checked !== undefined
+  const isChecked = isControlled ? checked : internalChecked
   const describedBy =
     [ariaDescribedBy, description ? descriptionId : undefined]
       .filter(Boolean)
       .join(' ') || undefined
 
   const control = (
-    <Primitive.Root
-      id={switchId}
-      name={name}
-      checked={checked}
-      defaultChecked={defaultChecked}
-      disabled={disabled}
-      readOnly={readOnly}
-      required={required}
-      aria-label={ariaLabel}
-      aria-labelledby={ariaLabelledBy ?? (label ? labelId : undefined)}
-      aria-describedby={describedBy}
-      onCheckedChange={(next) => onCheckedChange?.(next)}
-      className={cn('holly-switch', !label && !description && className)}
-    >
-      <Primitive.Thumb className="holly-switch-thumb" />
-    </Primitive.Root>
+    <>
+      <button
+        type="button"
+        role="switch"
+        id={switchId}
+        aria-checked={isChecked}
+        aria-disabled={disabled || undefined}
+        aria-readonly={readOnly || undefined}
+        aria-required={required || undefined}
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy ?? (label ? labelId : undefined)}
+        aria-describedby={describedBy}
+        data-checked={isChecked ? '' : undefined}
+        data-disabled={disabled ? '' : undefined}
+        onClick={() => {
+          if (disabled || readOnly) return
+          const next = !isChecked
+          if (!isControlled) setInternalChecked(next)
+          onCheckedChange?.(next)
+        }}
+        className={cn('holly-switch', !label && !description && className)}
+      >
+        <span
+          className="holly-switch-thumb"
+          data-checked={isChecked ? '' : undefined}
+          aria-hidden="true"
+        />
+      </button>
+      {name && (
+        <input
+          type="hidden"
+          name={name}
+          value="on"
+          disabled={disabled || !isChecked}
+        />
+      )}
+    </>
   )
 
   if (!label && !description) return control

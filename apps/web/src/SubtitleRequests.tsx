@@ -315,7 +315,7 @@ export function SubtitleRequests({
                         initial={{ opacity: 0, height: reduced ? 'auto' : 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: reduced ? 'auto' : 0 }}
-                        transition={{ duration: reduced ? 0.1 : 0.25 }}
+                        transition={{ duration: reduced ? 0 : duration.panel }}
                         style={{ overflow: 'hidden' }}
                       >
                         <div className="subtitle-review glass-panel">

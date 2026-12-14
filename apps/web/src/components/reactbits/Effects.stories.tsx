@@ -3,22 +3,24 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fireEvent, waitFor } from 'storybook/test'
 import { Play } from 'lucide-react'
 import {
-  AnimatedContent,
-  AnimatedList,
   BlurText,
   ClickSpark,
+  GooeyNav,
+  RotatingText,
+  ShinyText,
+} from './Effects.tsx'
+import {
+  AnimatedContent,
+  AnimatedList,
   CountUp,
   ElasticSlider,
   GlareHover,
-  GooeyNav,
   GradualBlur,
   MagicBento,
   Magnet,
-  RotatingText,
-  ShinyText,
   SpotlightCard,
   StarBorder,
-} from './Effects.tsx'
+} from './ShowcaseEffects.tsx'
 import { MotionEnvironment } from './MotionEnvironment.tsx'
 
 const meta = {
@@ -77,7 +79,7 @@ export const Actions: Story = {
     return (
       <StarBorder className="inline-block rounded-full">
         <button
-          className="relative rounded-full bg-brand-gradient px-6 py-4 text-primary-foreground"
+          className="relative rounded-full bg-primary bg-brand-gradient px-6 py-4 text-primary-foreground"
           onClick={() => setBurst((n) => n + 1)}
         >
           <Magnet>

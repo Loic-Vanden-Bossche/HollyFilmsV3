@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { cinemaMotion, useEffectActivity } from './policy.ts'
 import './effects.css'
 const Aurora = lazy(() => import('./Aurora.tsx'))
@@ -11,16 +11,18 @@ export function Atmosphere({
   paused?: boolean
 }) {
   const { ref, running, fine, profile } = useEffectActivity(paused)
-  const rendering = running && profile.shaders
+  const [mounted, setMounted] = useState(false)
+  if (!profile.shaders && mounted) setMounted(false)
+  else if (running && profile.shaders && !mounted) setMounted(true)
   return (
     <div
       ref={ref}
       className={`rb-atmosphere rb-atmosphere-${kind}`}
-      data-motion={rendering ? 'running' : 'paused'}
+      data-motion={running && profile.shaders ? 'running' : 'paused'}
       aria-hidden="true"
     >
       <div className="rb-atmosphere-fallback" />
-      {rendering && (
+      {mounted && profile.shaders && (
         <Suspense fallback={null}>
           {kind === 'aurora' ? (
             <Aurora
@@ -32,6 +34,7 @@ export function Atmosphere({
               glow={0.25}
               opacity={0.55}
               intro={false}
+              paused={!running}
               dpr={profile.dpr}
               mouseInteraction={fine}
             />
@@ -50,6 +53,7 @@ export function Atmosphere({
               cursorShadow={false}
               clickPulse={false}
               intro={false}
+              paused={!running}
               maxDevicePixelRatio={profile.dpr}
             />
           )}

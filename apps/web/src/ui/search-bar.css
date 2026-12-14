@@ -16,7 +16,7 @@
 .cinema-search-icon {
   display: flex;
   flex: none;
-  color: #9eb3c9;
+  color: var(--hf-text-muted);
 }
 .cinema-search-icon svg {
   width: 17px;
@@ -103,8 +103,44 @@
 }
 .cinema-search-hint {
   margin-top: 24px;
-  color: #93a7bf;
+  color: var(--hf-text-muted);
   font-size: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.cinema-search-scope {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cinema-search-scope-chip {
+  min-height: 32px;
+  padding: 5px 12px;
+  border-radius: var(--hf-radius-control);
+  border: 1px solid var(--hf-border-subtle);
+  background: color-mix(in srgb, var(--hf-surface-2) 72%, transparent);
+  color: var(--hf-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background var(--hf-micro),
+    border-color var(--hf-micro),
+    color var(--hf-micro);
+}
+.cinema-search-scope-chip:hover {
+  color: var(--hf-text-primary);
+  border-color: color-mix(in srgb, var(--hf-link) 35%, transparent);
+}
+.cinema-search-scope-chip[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--hf-link) 16%, transparent);
+  border-color: color-mix(in srgb, var(--hf-link) 45%, transparent);
+  color: var(--hf-link);
+}
+.cinema-search-scope-chip:focus-visible {
+  outline: 2px solid var(--hf-ring);
+  outline-offset: 2px;
 }
 .cinema-search button {
   min-width: 36px;
@@ -126,7 +162,7 @@
   font-size: 12px;
 }
 .cinema-search-close kbd {
-  color: #8da3bb;
+  color: var(--hf-text-muted);
   font-size: 10px;
 }
 .cinema-search-line {
@@ -140,7 +176,7 @@
   background: linear-gradient(90deg, #4ade80, #3b82f6);
   opacity: 0.8;
 }
-.cinema-search-line i {
+.cinema-search-line > span {
   display: block;
   width: 25%;
   height: 100%;
@@ -160,7 +196,7 @@
   display: grid;
   align-content: center;
   gap: 12px;
-  color: #93a7bf;
+  color: var(--hf-text-muted);
 }
 .search-idle > svg {
   color: #7dded8;

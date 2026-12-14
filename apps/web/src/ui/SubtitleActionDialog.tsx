@@ -70,7 +70,7 @@ export function SubtitleActionDialog({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: reduced ? duration.press : duration.micro }}
+      transition={{ duration: reduced ? 0 : duration.micro }}
       onCancel={(event) => {
         event.preventDefault()
         event.stopPropagation()
@@ -104,7 +104,7 @@ export function SubtitleActionDialog({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: reduced ? 0 : 10 }}
         transition={{
-          duration: reduced ? duration.press : duration.panel,
+          duration: reduced ? 0 : duration.panel,
           ease: ease.out,
         }}
       >
@@ -140,7 +140,7 @@ export function SubtitleActionDialog({
               initial={{ opacity: 0, y: reduced ? 0 : 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.16 }}
+              transition={{ duration: reduced ? 0 : duration.micro }}
             >
               {result ? (
                 <SubtitleFeedback

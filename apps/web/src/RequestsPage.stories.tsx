@@ -6,6 +6,7 @@ import { RequestsPage } from './RequestsPage.tsx'
 import { getSubtitleRequests } from './subtitles-api.ts'
 import { subtitleRequestFixture } from './subtitle-fixtures.ts'
 import {
+  cancelMediaRequest,
   getMediaRequests,
   getRequestOptions,
   decideMediaRequest,
@@ -45,12 +46,13 @@ const meta = {
       serviceErrors: [],
     })
     mocked(decideMediaRequest).mockReset().mockResolvedValue({ ok: true })
+    mocked(cancelMediaRequest).mockReset().mockResolvedValue(undefined)
   },
 } satisfies Meta<typeof RequestsPage>
 export default meta
 type Story = StoryObj<typeof meta>
 export const MyRequests: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     await waitFor(() =>
       expect(canvas.getByRole('heading', { name: 'ORBITAL' })).toBeVisible(),
     )
@@ -64,6 +66,15 @@ export const MyRequests: Story = {
     await expect(
       canvas.queryByText('Informations administrateur'),
     ).not.toBeInTheDocument()
+    await expect(
+      canvas.getByRole('link', { name: 'Voir / Lire' }),
+    ).toBeVisible()
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Annuler la demande' }),
+    )
+    await waitFor(() =>
+      expect(cancelMediaRequest).toHaveBeenCalledWith(requestSession, 1),
+    )
   },
 }
 

@@ -259,3 +259,49 @@ test('SDK requests use the signed-in user, search, pagination and header authent
     assert(!request.url.searchParams.has('api_key'))
   }
 })
+
+test('library page forwards genre, unwatched, 4K and decade filters to Jellyfin', async (t) => {
+  const requests: URL[] = []
+  const server = createServer((request, response) => {
+    requests.push(new URL(request.url!, 'http://localhost'))
+    response.setHeader('Content-Type', 'application/json')
+    response.end(JSON.stringify({ Items: [], TotalRecordCount: 0 }))
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => {
+    server.closeAllConnections()
+    server.close()
+  })
+  const address = server.address()
+  assert(address && typeof address !== 'string')
+  await getLibraryPage(
+    `http://127.0.0.1:${address.port}`,
+    { deviceId: 'device', accessToken: 'user-token' },
+    'user-123',
+    'movies',
+    '',
+    0,
+    undefined,
+    { genre: 'Thriller', unwatched: true, uhd: true, decade: 1990 },
+  )
+  assert.equal(requests[0].searchParams.get('genres'), 'Thriller')
+  assert.equal(requests[0].searchParams.get('isPlayed'), 'false')
+  assert.equal(requests[0].searchParams.get('is4K'), 'true')
+  assert.deepEqual(
+    requests[0].searchParams.getAll('years').length > 1
+      ? requests[0].searchParams.getAll('years')
+      : requests[0].searchParams.get('years')?.split(','),
+    [
+      '1990',
+      '1991',
+      '1992',
+      '1993',
+      '1994',
+      '1995',
+      '1996',
+      '1997',
+      '1998',
+      '1999',
+    ],
+  )
+})

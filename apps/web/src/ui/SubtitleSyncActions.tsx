@@ -53,6 +53,9 @@ export function SubtitleSyncActions({
               }}
               onClick={(event) => onOpen(slot, event.currentTarget)}
             >
+              <span className="sr-only">
+                {t('Corriger la synchronisation')}{' '}
+              </span>
               <span id={labelId}>
                 {t(slot === 'primary' ? 'Piste principale' : 'Deuxième piste')}
               </span>

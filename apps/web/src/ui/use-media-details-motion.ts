@@ -155,7 +155,7 @@ export function useMediaDetailsMotion(mediaId: string) {
       pending.add(node)
       node.dataset.detailReveal = 'pending'
       node.style.opacity = '0'
-      node.style.translate = '0px 16px'
+      node.style.translate = `0px ${distance.panel}px`
       observer.observe(node)
     }
     dialog.querySelectorAll<HTMLElement>(revealSelector).forEach(register)

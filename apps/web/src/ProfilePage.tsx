@@ -146,7 +146,12 @@ export function ProfilePage({
     </motion.div>
   )
   return (
-    <MemberPageShell variant="page" account={shellAccount} backHref="/app">
+    <MemberPageShell
+      variant="page"
+      account={shellAccount}
+      backHref="/app"
+      mainClassName="profile-page"
+    >
       <motion.div className="profile-heading" {...entry(0)}>
         <span className="profile-eyebrow">{t('VOTRE ESPACE')}</span>
         <h1>

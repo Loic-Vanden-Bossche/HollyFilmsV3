@@ -292,13 +292,13 @@ export const ScrollTracking: Story = {
     const nav = canvas.getByRole('navigation', { name: 'Sections de la fiche' })
     await waitFor(() => expect(dialog).toHaveAttribute('data-phase', 'open'))
     const sections = [
-      ['detail-providers', 'Disponibilités'],
+      ['detail-scenes', 'Scènes'],
+      ['detail-cast', 'Distribution'],
+      ['detail-related', 'À découvrir'],
       ['detail-reviews', 'Critiques'],
+      ['detail-providers', 'Disponibilités'],
       ['detail-cast', 'Distribution'],
       ['detail-scenes', 'Scènes'],
-      ['detail-related', 'À découvrir'],
-      ['detail-cast', 'Distribution'],
-      ['detail-providers', 'Disponibilités'],
     ]
     for (const [id, name] of sections) {
       dialog
@@ -314,15 +314,21 @@ export const ScrollTracking: Story = {
         nav.querySelectorAll('[aria-current="location"]'),
       ).toHaveLength(1)
     }
-    const scenes = within(nav).getByRole('button', { name: 'Scènes' })
-    const section = dialog.querySelector<HTMLElement>('#detail-scenes')!
+    dialog.scrollTo({ top: 0, behavior: 'instant' })
+    await waitFor(() =>
+      expect(
+        within(nav).getByRole('button', { name: 'Présentation' }),
+      ).toHaveAttribute('aria-current', 'location'),
+    )
+    const related = within(nav).getByRole('button', { name: 'À découvrir' })
+    const section = dialog.querySelector<HTMLElement>('#detail-related')!
     const before = dialog.scrollTop
     const pageTop = window.scrollY
     const positions: number[] = []
     const record = () => positions.push(dialog.scrollTop)
     dialog.addEventListener('scroll', record)
     try {
-      await userEvent.click(scenes)
+      await userEvent.click(related)
       await waitFor(
         () => {
           const inset = parseFloat(getComputedStyle(dialog).scrollPaddingTop)
@@ -335,8 +341,8 @@ export const ScrollTracking: Story = {
         },
         { timeout: 3000 },
       )
-      await expect(scenes).toHaveAttribute('aria-current', 'location')
-      await expect(scenes).toHaveFocus()
+      await expect(related).toHaveAttribute('aria-current', 'location')
+      await expect(related).toHaveFocus()
       await expect(window.scrollY).toBe(pageTop)
       if (getComputedStyle(dialog).scrollBehavior === 'smooth')
         await expect(
@@ -348,7 +354,7 @@ export const ScrollTracking: Story = {
     dialog.scrollTo({ top: dialog.scrollHeight, behavior: 'instant' })
     await waitFor(() =>
       expect(
-        within(nav).getByRole('button', { name: 'À découvrir' }),
+        within(nav).getByRole('button', { name: 'Disponibilités' }),
       ).toHaveAttribute('aria-current', 'location'),
     )
     dialog.scrollTo({ top: 0, behavior: 'instant' })
@@ -366,6 +372,7 @@ export const RichMetadata: Story = {
       ...homeItems[0],
       quality: '4K',
       audioLanguages: ['fr', 'en'],
+      subtitleLanguages: ['fr', 'zh'],
       editions: ['Version longue'],
       criticRating: 94,
       watched: true,
@@ -378,6 +385,142 @@ export const RichMetadata: Story = {
     await expect(
       canvas.getByLabelText('Langues audio : français et anglais'),
     ).toBeVisible()
+    await expect(
+      canvas.getByLabelText('Sous-titres : français et chinois'),
+    ).toBeVisible()
+  },
+}
+export const Series: Story = {
+  name: 'Série — saisons, épisodes et lecture',
+  args: {
+    item: {
+      ...homeItems[0],
+      id: 'series-horizon',
+      title: 'Horizon Nord',
+      kind: 'Série',
+    },
+    detailsData: {
+      ...detailedMovie,
+      item: {
+        ...homeItems[0],
+        id: 'series-horizon',
+        title: 'Horizon Nord',
+        kind: 'Série',
+      },
+      chapters: [],
+      seasons: [
+        { id: 's1', name: 'Saison 1', seasonNumber: 1, played: false },
+        { id: 's2', name: 'Saison 2', seasonNumber: 2, played: false },
+      ],
+      episodes: [
+        {
+          id: 'ep-1',
+          name: 'L’Aube',
+          seasonId: 's1',
+          seasonNumber: 1,
+          episodeNumber: 1,
+          overview: 'Premier épisode de la saison.',
+          runtimeMinutes: 45,
+          progress: 0.4,
+          playbackPosition: 1080,
+          played: false,
+          image: homeItems[0].backdrop,
+          subtitleStreams: [
+            { index: 1, language: 'fr', title: 'Français', external: false },
+          ],
+          item: {
+            ...homeItems[0],
+            id: 'ep-1',
+            kind: 'Épisode',
+            episode: 'S1 · E1 · L’Aube',
+            progress: 0.4,
+            playbackPosition: 1080,
+          },
+        },
+        {
+          id: 'ep-2',
+          name: 'Brume',
+          seasonId: 's2',
+          seasonNumber: 2,
+          episodeNumber: 1,
+          overview: 'Ouverture de la saison 2.',
+          runtimeMinutes: 50,
+          progress: 0,
+          playbackPosition: 0,
+          played: false,
+          image: homeItems[1].backdrop,
+          subtitleStreams: [],
+          item: {
+            ...homeItems[1],
+            id: 'ep-2',
+            kind: 'Épisode',
+            episode: 'S2 · E1 · Brume',
+            progress: 0,
+          },
+        },
+      ],
+    },
+    relationsData: detailedRelations,
+    providersData: detailedProviders,
+    reviewsData: detailedReviews,
+    onPlay: fn(),
+    onWatched: fn(async (_item, value) => value),
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    const dialog = canvas.getByRole('dialog')
+    await waitFor(() => expect(dialog).toHaveAttribute('data-phase', 'open'))
+    await waitFor(() => expect(canvas.getByText('1. L’Aube')).toBeVisible())
+    await expect(canvas.getByRole('progressbar')).toHaveAttribute(
+      'aria-valuenow',
+      '40',
+    )
+    await userEvent.click(canvas.getByRole('tab', { name: 'Saison 2' }))
+    await waitFor(() => expect(canvas.getByText('1. Brume')).toBeVisible())
+    const episodesSection =
+      dialog.querySelector<HTMLElement>('#detail-episodes')!
+    await userEvent.click(
+      within(episodesSection).getByRole('button', { name: 'Marquer comme vu' }),
+    )
+    await expect(args.onWatched).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'ep-2' }),
+      true,
+    )
+  },
+}
+export const EmptySectionsOmitted: Story = {
+  name: 'Onglets vides masqués',
+  args: {
+    item: { ...homeItems[0], kind: 'Film', genres: [] },
+    detailsData: {
+      item: { ...homeItems[0], kind: 'Film', genres: [] },
+      tags: [],
+      people: [],
+      directors: [],
+      writers: [],
+      studios: [],
+      links: [],
+      chapters: [],
+    },
+    relationsData: { similar: [], collections: [], errors: [] },
+    providersData: {
+      status: 'unmatched',
+      region: 'FR',
+      regions: [],
+      providers: [],
+    },
+    reviewsData: {
+      items: [],
+      own: null,
+      total: 0,
+      hasMore: false,
+      external: 'ready',
+    },
+  },
+  play: async ({ canvas }) => {
+    const nav = canvas.getByRole('navigation', { name: 'Sections de la fiche' })
+    const tabs = within(nav).getAllByRole('button')
+    await expect(tabs).toHaveLength(1)
+    await expect(tabs[0]).toHaveTextContent('Présentation')
   },
 }
 export const WithoutPoster: Story = {

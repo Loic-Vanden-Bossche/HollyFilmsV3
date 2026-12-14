@@ -40,7 +40,7 @@ export function RequestRow({
         transition: { duration: visibility === 'near' ? duration.press : 0 },
       }}
       transition={{
-        duration: reduced ? duration.press : duration.panel,
+        duration: reduced ? 0 : duration.panel,
         delay: reduced ? 0 : staggerDelay(order),
         ease: ease.out,
         layout: { duration: reduced ? 0 : duration.panel, ease: ease.out },

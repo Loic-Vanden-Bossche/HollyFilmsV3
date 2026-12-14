@@ -29,20 +29,19 @@
   .holly-select-list,
   .media-request-dialog,
   .media-request-surface,
-  .performance-dialog,
-  .rb-staggered-menu
+  .performance-dialog
 ) {
   scroll-behavior: var(--hf-scroll-behavior);
 }
 
 /* Document links (profile, requests, admin) keep native history and focus. */
 @media (prefers-reduced-motion: no-preference) {
-  ::view-transition {
+  :root:not([data-performance='light'])::view-transition {
     pointer-events: none;
   }
-  ::view-transition-group(root),
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
+  :root:not([data-performance='light'])::view-transition-group(root),
+  :root:not([data-performance='light'])::view-transition-old(root),
+  :root:not([data-performance='light'])::view-transition-new(root) {
     animation-duration: var(--hf-micro);
     animation-timing-function: var(--hf-ease-in-out);
   }

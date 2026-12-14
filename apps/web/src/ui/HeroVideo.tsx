@@ -1,7 +1,14 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { animate, motion } from 'motion/react'
 import type { HeroPreview } from '@hollyfilms/shared/library'
 import { duration } from '../motion/tokens.ts'
+import { usePerformanceReducedMotion } from '../performance/PerformanceProvider.tsx'
 import './hero-video.css'
 
 type PreviewStatus = 'playing' | 'unavailable'
@@ -23,6 +30,9 @@ export function HeroVideo({
   /** End an excerpt after its fragment or 15 seconds of active playback. */
   onExcerptEnd?: () => void
 }) {
+  const reduced = usePerformanceReducedMotion()
+  const isReduced = useEffectEvent(() => reduced)
+  const wrapper = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const excerptFinished = useRef(false)
   const bounded = Boolean(onExcerptEnd)
@@ -85,7 +95,11 @@ export function HeroVideo({
       excerptFinished.current = true
       stopClock()
       element.pause()
-      fade = animate(element, { opacity: 0 }, { duration: duration.press })
+      fade = animate(
+        element,
+        { opacity: 0 },
+        { duration: isReduced() ? 0 : duration.press },
+      )
       void fade.then(() => {
         if (lifetime.signal.aborted) return
         element.removeAttribute('src')
@@ -136,16 +150,30 @@ export function HeroVideo({
     return () => clearTimeout(timeout)
   }, [url, running, status])
 
+  useLayoutEffect(() => {
+    if (!reduced) return
+    for (const anim of wrapper.current?.getAnimations({ subtree: true }) ??
+      []) {
+      if (
+        anim.playState === 'running' &&
+        anim.effect?.getComputedTiming().iterations !== Infinity
+      ) {
+        anim.finish()
+      }
+    }
+  }, [reduced])
+
   if (unavailable) return null
   return (
     <motion.div
       key={url}
+      ref={wrapper}
       className="hero-video"
       data-playing={status === 'playing' || undefined}
       aria-hidden="true"
       initial={{ opacity: 0 }}
       animate={{ opacity: status === 'playing' ? 1 : 0 }}
-      transition={{ duration: 0.9 }}
+      transition={{ duration: reduced ? 0 : 0.9 }}
       onUpdate={onFade && ((values) => onFade(Number(values.opacity)))}
     >
       <video

@@ -8,7 +8,7 @@ import {
   useTransform,
 } from 'motion/react'
 import { duration, spring as springs } from '../motion/tokens.ts'
-import { GlareHover } from './reactbits/Effects.tsx'
+import { GlareHover } from './reactbits/ShowcaseEffects.tsx'
 import { cinemaMotion, useMotionPolicy } from './reactbits/policy.ts'
 import './TiltedCard.css'
 
@@ -159,7 +159,7 @@ export default function TiltedCard({
           opacity: active ? 0.7 : 0,
           scale: active && !disabled ? 1.04 : 0.96,
         }}
-        transition={{ duration: disabled ? duration.press : duration.panel }}
+        transition={{ duration: disabled ? 0 : duration.panel }}
       />
       <motion.div
         className="tilted-card__body"
@@ -181,7 +181,7 @@ export default function TiltedCard({
           aria-hidden="true"
           initial={false}
           animate={{ opacity: active ? 1 : 0 }}
-          transition={{ duration: duration.micro }}
+          transition={{ duration: disabled ? 0 : duration.micro }}
         >
           <motion.span
             className="tilted-card__light"
@@ -193,7 +193,7 @@ export default function TiltedCard({
           aria-hidden="true"
           initial={false}
           animate={{ opacity: active ? 0.85 : 0 }}
-          transition={{ duration: duration.micro }}
+          transition={{ duration: disabled ? 0 : duration.micro }}
         />
       </motion.div>
     </div>

@@ -221,6 +221,16 @@ export const Watched: Story = {
     ...Actions.args,
     item: { ...homeItems[0], watched: true, favorite: true },
   },
+  play: async ({ canvas }) => {
+    const card = canvas.getByRole('article')
+    await expect(
+      card.querySelector('[data-media-badge="watched"]'),
+    ).toBeVisible()
+    await expect(
+      card.querySelector('[data-media-badge="favorite"]'),
+    ).toBeVisible()
+    await expect(card.textContent).toBe('')
+  },
 }
 export const SaveFailure: Story = {
   args: {

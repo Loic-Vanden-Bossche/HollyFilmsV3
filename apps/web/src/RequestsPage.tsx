@@ -1,13 +1,14 @@
 import { useId, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, X, RotateCcw, Download, Clock3 } from 'lucide-react'
+import { Check, X, RotateCcw, Download, Clock3, Play } from 'lucide-react'
 import type { JellyfinSession } from '@hollyfilms/shared/accounts'
 import type {
   MediaRequestItem,
   RequestFilter,
 } from '@hollyfilms/shared/requests'
 import {
+  cancelMediaRequest,
   getMediaRequests,
   getRequestOptions,
   decideMediaRequest,
@@ -117,6 +118,15 @@ export function RequestsPage({
       action: 'approve' | 'decline' | 'retry'
     }) => decideMediaRequest(session, id, action),
     onSuccess: () => setRejecting(undefined),
+    onSettled: () =>
+      Promise.all([
+        cache.invalidateQueries({ queryKey: ['media-requests'] }),
+        cache.invalidateQueries({ queryKey: ['request-search'] }),
+        cache.invalidateQueries({ queryKey: ['request-options'] }),
+      ]),
+  })
+  const cancel = useMutation({
+    mutationFn: (id: number) => cancelMediaRequest(session, id),
     onSettled: () =>
       Promise.all([
         cache.invalidateQueries({ queryKey: ['media-requests'] }),
@@ -318,6 +328,17 @@ export function RequestsPage({
               )}
             />
           )}
+          {cancel.isError && (
+            <AlertBanner
+              tone="error"
+              className="my-3"
+              title={localizeError(
+                t,
+                cancel.error,
+                'Impossible d’annuler cette demande.',
+              )}
+            />
+          )}
           {!!data.data?.serviceErrors.length && (
             <AlertBanner
               tone="error"
@@ -403,7 +424,7 @@ export function RequestsPage({
                           initial={{ opacity: 0, y: reduced ? 0 : 5 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{
-                            duration: reduced ? duration.press : duration.micro,
+                            duration: reduced ? 0 : duration.micro,
                             ease: ease.out,
                           }}
                         >
@@ -455,7 +476,9 @@ export function RequestsPage({
                                     Math.min(100, download.progress ?? 0),
                                   ) / 100,
                               }}
-                              transition={{ duration: reduced ? 0 : 0.4 }}
+                              transition={{
+                                duration: reduced ? 0 : duration.scene,
+                              }}
                             />
                           </div>
                           <p>
@@ -511,78 +534,114 @@ export function RequestsPage({
                           )}
                         </details>
                       )}
-                      {administrator && (
-                        <div className="request-actions">
-                          {item.status === 1 &&
-                            (rejecting === item.id ? (
-                              <>
-                                <span>{t('Refuser cette demande ?')}</span>
-                                <Button
-                                  variant="destructive"
-                                  size="sm"
-                                  disabled={decision.isPending}
-                                  onClick={() =>
-                                    decision.mutate({
-                                      id: item.id,
-                                      action: 'decline',
-                                    })
-                                  }
-                                >
-                                  {t('Confirmer le refus')}
-                                </Button>
-                                <Button
-                                  variant="secondary"
-                                  size="sm"
-                                  onClick={() => setRejecting(undefined)}
-                                >
-                                  {t('Annuler')}
-                                </Button>
-                              </>
-                            ) : (
-                              <>
-                                <Button
-                                  variant="primary"
-                                  size="sm"
-                                  disabled={decision.isPending}
-                                  onClick={() =>
-                                    decision.mutate({
-                                      id: item.id,
-                                      action: 'approve',
-                                    })
-                                  }
-                                >
-                                  <Check size={16} aria-hidden="true" />
-                                  {t('Approuver')}
-                                </Button>
-                                <Button
-                                  variant="destructive"
-                                  size="sm"
-                                  disabled={decision.isPending}
-                                  onClick={() => setRejecting(item.id)}
-                                >
-                                  <X size={16} aria-hidden="true" />
-                                  {t('Refuser')}
-                                </Button>
-                              </>
-                            ))}
-                          {item.status === 4 && (
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              disabled={decision.isPending}
-                              onClick={() =>
-                                decision.mutate({
-                                  id: item.id,
-                                  action: 'retry',
-                                })
-                              }
-                            >
-                              <RotateCcw size={16} aria-hidden="true" />
-                              {t('Réessayer')}
-                            </Button>
-                          )}
-                        </div>
-                      )}
+                      {(() => {
+                        const isAvailable =
+                          item.status === 5 || item.title.mediaStatus === 5
+                        const showCancel = !administrator && item.status === 1
+                        const showAdminActions =
+                          administrator &&
+                          (item.status === 1 || item.status === 4)
+                        if (!isAvailable && !showCancel && !showAdminActions)
+                          return null
+                        const watchHref = item.title.jellyfinMediaId
+                          ? `/app?media=${encodeURIComponent(item.title.jellyfinMediaId)}`
+                          : `/app?q=${encodeURIComponent(item.title.title)}`
+                        return (
+                          <div className="request-actions">
+                            {isAvailable && (
+                              <Button asChild variant="primary" size="sm">
+                                <AppLink href={watchHref}>
+                                  <Play size={15} aria-hidden="true" />
+                                  {t('Voir / Lire')}
+                                </AppLink>
+                              </Button>
+                            )}
+                            {showCancel && (
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                disabled={
+                                  cancel.isPending &&
+                                  cancel.variables === item.id
+                                }
+                                onClick={() => cancel.mutate(item.id)}
+                              >
+                                <X size={16} aria-hidden="true" />
+                                {t('Annuler la demande')}
+                              </Button>
+                            )}
+                            {administrator &&
+                              item.status === 1 &&
+                              (rejecting === item.id ? (
+                                <>
+                                  <span>{t('Refuser cette demande ?')}</span>
+                                  <Button
+                                    variant="destructive"
+                                    size="sm"
+                                    disabled={decision.isPending}
+                                    onClick={() =>
+                                      decision.mutate({
+                                        id: item.id,
+                                        action: 'decline',
+                                      })
+                                    }
+                                  >
+                                    {t('Confirmer le refus')}
+                                  </Button>
+                                  <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    onClick={() => setRejecting(undefined)}
+                                  >
+                                    {t('Annuler')}
+                                  </Button>
+                                </>
+                              ) : (
+                                <>
+                                  <Button
+                                    variant="primary"
+                                    size="sm"
+                                    disabled={decision.isPending}
+                                    onClick={() =>
+                                      decision.mutate({
+                                        id: item.id,
+                                        action: 'approve',
+                                      })
+                                    }
+                                  >
+                                    <Check size={16} aria-hidden="true" />
+                                    {t('Approuver')}
+                                  </Button>
+                                  <Button
+                                    variant="destructive"
+                                    size="sm"
+                                    disabled={decision.isPending}
+                                    onClick={() => setRejecting(item.id)}
+                                  >
+                                    <X size={16} aria-hidden="true" />
+                                    {t('Refuser')}
+                                  </Button>
+                                </>
+                              ))}
+                            {administrator && item.status === 4 && (
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                disabled={decision.isPending}
+                                onClick={() =>
+                                  decision.mutate({
+                                    id: item.id,
+                                    action: 'retry',
+                                  })
+                                }
+                              >
+                                <RotateCcw size={16} aria-hidden="true" />
+                                {t('Réessayer')}
+                              </Button>
+                            )}
+                          </div>
+                        )
+                      })()}
                     </div>
                   </RequestRow>
                 ))}

@@ -337,10 +337,28 @@
 }
 .library-section-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px 20px;
   margin-bottom: 24px;
+}
+.library-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 14px;
+}
+.library-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.library-filter-field {
+  display: inline-flex;
+  align-items: center;
 }
 .library-section-heading h2 {
   font-size: clamp(22px, 2.3vw, 30px);
@@ -426,7 +444,7 @@
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .collection-card-cover:not([data-reduced-motion]) .collection-card-poster {
-    transition: transform 0.3s ease-out;
+    transition: transform var(--hf-panel) var(--hf-ease-out);
   }
   .collection-card:is(:hover, :focus-within)
     .collection-card-cover:not([data-reduced-motion])

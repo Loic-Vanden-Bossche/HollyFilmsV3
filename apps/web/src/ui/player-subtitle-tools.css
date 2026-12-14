@@ -18,8 +18,8 @@
   text-align: left;
   cursor: pointer;
   transition:
-    border-color 180ms,
-    background-color 180ms;
+    border-color var(--hf-micro),
+    background-color var(--hf-micro);
 }
 .player-subtitle-tools-trigger:hover,
 .player-subtitle-tools[data-open='true'] .player-subtitle-tools-trigger {

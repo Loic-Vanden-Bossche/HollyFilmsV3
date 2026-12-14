@@ -17,6 +17,7 @@ export const ease = {
 export const spring = {
   control: { type: 'spring', stiffness: 440, damping: 36, mass: 0.7 },
   card: { type: 'spring', stiffness: 270, damping: 30, mass: 0.75 },
+  scrub: { type: 'spring', stiffness: 700, damping: 55, mass: 0.7 },
 } as const
 
 export const scale = { pressed: 0.97, card: 1.018 } as const
@@ -33,5 +34,6 @@ export const motionVariables = {
   ),
   '--hf-ease-out': `cubic-bezier(${ease.out.join(',')})`,
   '--hf-ease-in-out': `cubic-bezier(${ease.inOut.join(',')})`,
+  '--hf-ease-in': `cubic-bezier(${ease.in.join(',')})`,
   '--hf-pressed': String(scale.pressed),
 }

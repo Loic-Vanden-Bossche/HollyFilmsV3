@@ -41,6 +41,21 @@
 .admin-navigation svg {
   flex: none;
 }
+.admin-nav-badge {
+  margin-left: auto;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 7px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--hf-radius-control);
+  background: color-mix(in srgb, var(--hf-link) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--hf-link) 32%, transparent);
+  color: var(--hf-link);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .admin-section-heading {
   margin-bottom: 22px;
 }
@@ -82,27 +97,9 @@
   margin-bottom: 14px;
 }
 .admin-user-search {
-  @apply text-muted-foreground;
+  position: relative;
   flex: 1;
   min-width: min(220px, 100%);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 46px;
-  padding-inline: 12px;
-  border-radius: var(--hf-radius-lg);
-}
-.admin-user-search:focus-within {
-  @apply ring-2 ring-ring;
-}
-.admin-user-search input {
-  @apply text-foreground;
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  outline: 0;
-  background: transparent;
-  font-size: 14px;
 }
 .admin-refresh {
   display: inline-flex;
@@ -188,8 +185,8 @@
   font-size: 12px;
   cursor: pointer;
   transition:
-    background 0.2s,
-    color 0.2s;
+    background var(--hf-micro),
+    color var(--hf-micro);
 }
 .admin-filters button[aria-pressed='true'] {
   @apply bg-accent text-accent-foreground;

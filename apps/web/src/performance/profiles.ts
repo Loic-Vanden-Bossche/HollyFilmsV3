@@ -62,11 +62,14 @@ export class PerformanceController {
     admin: false,
   }
   private trace: PerformanceTrace = { samples: [], events: [] }
+  private panelOpen = false
   private settingsListeners = new Set<() => void>()
   private traceListeners = new Set<() => void>()
+  private panelListeners = new Set<() => void>()
 
   getSettings = () => this.settings
   getTrace = () => this.trace
+  getPanelOpen = () => this.panelOpen
   subscribeSettings = (listener: () => void) => {
     this.settingsListeners.add(listener)
     return () => {
@@ -78,6 +81,17 @@ export class PerformanceController {
     return () => {
       this.traceListeners.delete(listener)
     }
+  }
+  subscribePanelOpen = (listener: () => void) => {
+    this.panelListeners.add(listener)
+    return () => {
+      this.panelListeners.delete(listener)
+    }
+  }
+  setPanelOpen(open: boolean) {
+    if (this.panelOpen === open) return
+    this.panelOpen = open
+    this.panelListeners.forEach((listener) => listener())
   }
   private publishSettings() {
     this.settingsListeners.forEach((listener) => listener())

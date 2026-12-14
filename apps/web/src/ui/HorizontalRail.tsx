@@ -8,12 +8,14 @@ export function HorizontalRail({
   previousLabel,
   nextLabel,
   step = 'page',
+  active = true,
 }: {
   children: ReactNode
   trackClassName: string
   previousLabel: string
   nextLabel: string
   step?: 'card' | 'page'
+  active?: boolean
 }) {
   const id = useId()
   const track = useRef<HTMLDivElement>(null)
@@ -23,6 +25,7 @@ export function HorizontalRail({
   const [edges, setEdges] = useState({ back: false, forward: false })
 
   useLayoutEffect(() => {
+    if (!active) return
     const node = track.current!
     const measure = () => {
       const back = node.scrollLeft > 1
@@ -40,17 +43,10 @@ export function HorizontalRail({
     }
     const observer = new ResizeObserver(measure)
     observer.observe(node)
-    for (const child of node.children) observer.observe(child)
-    let frame = 0
-    const childrenObserver = new MutationObserver((records) => {
-      for (const record of records) {
-        for (const child of record.removedNodes)
-          if (child instanceof Element) observer.unobserve(child)
-        for (const child of record.addedNodes)
-          if (child instanceof Element) observer.observe(child)
-      }
+    let frame = requestAnimationFrame(measure)
+    const childrenObserver = new MutationObserver(() => {
       // Removing or reordering cards can change the scroll extent without
-      // resizing any remaining card. Coalesce that measurement before paint.
+      // resizing the container. Coalesce that measurement before paint.
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(measure)
     })
@@ -62,7 +58,7 @@ export function HorizontalRail({
       observer.disconnect()
       node.removeEventListener('scroll', measure)
     }
-  }, [])
+  }, [active])
 
   useLayoutEffect(() => {
     focusAfterScroll.current?.focus({ preventScroll: true })

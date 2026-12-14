@@ -10,7 +10,7 @@ import {
 import { motion, useInView } from 'motion/react'
 import { MediaTile } from './MediaTile.tsx'
 import { Skeleton } from './Skeleton.tsx'
-import { staggerDelay } from '../motion/tokens.ts'
+import { duration, staggerDelay } from '../motion/tokens.ts'
 import { cinemaMotion } from '../components/reactbits/policy.ts'
 
 // Inside each mounted virtual row, defer the expensive artwork/gesture/control
@@ -44,7 +44,7 @@ export const DeferredMediaTile = memo(function DeferredMediaTile({
         transform: !ready && !reduced ? 'translateY(16px)' : 'translateY(0px)',
       }}
       transition={{
-        duration: reduced ? 0 : 0.4,
+        duration: reduced ? 0 : duration.scene,
         delay: reduced || focused ? 0 : staggerDelay(order),
         ease: cinemaMotion.ease,
       }}

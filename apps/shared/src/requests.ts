@@ -1,6 +1,12 @@
 export type RequestMediaType = 'movie' | 'tv'
 export type RequestFilter =
   'all' | 'pending' | 'approved' | 'processing' | 'available' | 'failed'
+export type DiscoverySeason = {
+  id?: number
+  seasonNumber: number
+  name?: string
+  episodeCount?: number
+}
 export type DiscoveryTitle = {
   id: number
   type: RequestMediaType
@@ -12,6 +18,9 @@ export type DiscoveryTitle = {
   mediaStatus: number
   requested: boolean
   requestId?: number
+  numberOfSeasons?: number
+  seasons?: DiscoverySeason[]
+  jellyfinMediaId?: string
 }
 export type DiscoveryPage = {
   items: DiscoveryTitle[]

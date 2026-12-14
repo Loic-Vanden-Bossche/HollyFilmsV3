@@ -1,7 +1,13 @@
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { languageFlag } from './language-flags.ts'
 import { Tooltip } from './Tooltip.tsx'
-export function AudioLanguages({ languages }: { languages: string[] }) {
+export function AudioLanguages({
+  languages,
+  kind = 'audio',
+}: {
+  languages: string[]
+  kind?: 'audio' | 'subtitles'
+}) {
   const { t, locale } = useI18n()
   if (!languages.length) return null
   const names = new Intl.DisplayNames(locale, { type: 'language' })
@@ -13,12 +19,26 @@ export function AudioLanguages({ languages }: { languages: string[] }) {
     }
   }
   const list = new Intl.ListFormat(locale).format(languages.map(label))
+  const accessible =
+    kind === 'subtitles'
+      ? t('Sous-titres : {languages}', { languages: list })
+      : t('Langues audio : {languages}', { languages: list })
+  const titleText =
+    kind === 'subtitles'
+      ? t('Sous-titres : {languages}', { languages: list })
+      : t('Audio : {languages}', { languages: list })
   return (
     <Tooltip>
       <span
-        className="media-audio-languages"
-        aria-label={t('Langues audio : {languages}', { languages: list })}
-        title={t('Audio : {languages}', { languages: list })}
+        role="group"
+        className={
+          kind === 'subtitles'
+            ? 'media-audio-languages subtitle-flags'
+            : 'media-audio-languages'
+        }
+        data-subtitle-flags={kind === 'subtitles' ? '' : undefined}
+        aria-label={accessible}
+        title={titleText}
       >
         {languages.slice(0, 4).map((language) => {
           const flag = languageFlag(language)

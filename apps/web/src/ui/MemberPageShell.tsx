@@ -105,7 +105,8 @@ export function MemberPageShell({
     <div
       ref={shellRef}
       className={cn(
-        isPage ? 'member-shell min-h-dvh bg-background text-foreground' : '',
+        'member-shell',
+        isPage && 'min-h-dvh bg-background text-foreground',
         shellClassName,
       )}
       data-opening={shellOpening}

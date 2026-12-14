@@ -215,7 +215,56 @@ export function addRequestRoutes(
     { config: limited, schema: { querystring: querySchema } },
     (request) => listing(request, true),
   )
-  app.post<{ Body: { type: RequestMediaType; id: number; language?: string } }>(
+  app.get<{
+    Params: { id: string }
+    Querystring: { language?: string }
+  }>(
+    '/api/requests/tv/:id',
+    {
+      config: limited,
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: { id: idSchema },
+        },
+        querystring: {
+          type: 'object',
+          additionalProperties: false,
+          properties: { language: languageSchema },
+        },
+      },
+    },
+    async (request) => {
+      await authorizeRequest(config, request)
+      const data = await seerr.detail(
+        'tv',
+        Number(request.params.id),
+        request.query.language ?? 'fr',
+      )
+      return {
+        numberOfSeasons: data.numberOfSeasons,
+        seasons: (data.seasons ?? [])
+          .filter((season) => season.seasonNumber >= 1)
+          .map((season) => ({
+            ...(season.id != null ? { id: season.id } : {}),
+            seasonNumber: season.seasonNumber,
+            ...(season.name ? { name: season.name } : {}),
+            ...(season.episodeCount != null
+              ? { episodeCount: season.episodeCount }
+              : {}),
+          })),
+      }
+    },
+  )
+  app.post<{
+    Body: {
+      type: RequestMediaType
+      id: number
+      language?: string
+      seasons?: number[]
+    }
+  }>(
     '/api/requests',
     {
       config: { rateLimit: { max: 12, timeWindow: '1 minute' } },
@@ -228,6 +277,12 @@ export function addRequestRoutes(
             type: { type: 'string', enum: ['movie', 'tv'] },
             id: { type: 'integer', minimum: 1, maximum: 2147483647 },
             language: languageSchema,
+            seasons: {
+              type: 'array',
+              items: { type: 'integer', minimum: 1, maximum: 500 },
+              maxItems: 100,
+              uniqueItems: true,
+            },
           },
         },
       },
@@ -288,7 +343,13 @@ export function addRequestRoutes(
                 body: JSON.stringify({
                   mediaType: request.body.type,
                   mediaId: request.body.id,
-                  ...(request.body.type === 'tv' ? { seasons: 'all' } : {}),
+                  ...(request.body.type === 'tv'
+                    ? {
+                        seasons: request.body.seasons?.length
+                          ? request.body.seasons
+                          : 'all',
+                      }
+                    : {}),
                 }),
               },
               user.id,
@@ -324,6 +385,46 @@ export function addRequestRoutes(
       } finally {
         if (operations.get(key) === operation) operations.delete(key)
       }
+    },
+  )
+  app.delete<{ Params: { id: string } }>(
+    '/api/requests/:id',
+    {
+      config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: { id: idSchema },
+        },
+      },
+    },
+    async (request, reply) => {
+      const identity = await authorizeRequest(config, request)
+      const user = identity.admin ? undefined : await seerr.user(identity.id)
+      if (!identity.admin && !user)
+        throw new ApiError(
+          404,
+          'REQUEST_NOT_FOUND',
+          'Cette demande est introuvable.',
+        )
+      const current = await seerr.call<SeerrRequest>(
+        'request/' + request.params.id,
+      )
+      if (!identity.admin && current.requestedBy?.id !== user?.id)
+        throw new ApiError(
+          403,
+          'REQUEST_FORBIDDEN',
+          'Tu ne peux annuler que tes propres demandes.',
+        )
+      if (current.status !== 1)
+        throw new ApiError(
+          409,
+          'REQUEST_CHANGED',
+          'Seules les demandes en attente peuvent être annulées.',
+        )
+      await seerr.call('request/' + request.params.id, { method: 'DELETE' })
+      return reply.code(204).send()
     },
   )
   app.post<{ Params: { id: string; action: 'approve' | 'decline' | 'retry' } }>(

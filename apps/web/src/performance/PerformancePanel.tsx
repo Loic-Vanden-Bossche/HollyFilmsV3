@@ -42,6 +42,13 @@ export function PerformanceGraph({ trace }: { trace: PerformanceTrace }) {
     const move = !previous || sample.time - previous.time > 3500
     path += `${move ? 'M' : 'L'}${x(sample.time).toFixed(1)},${y(sample.fps).toFixed(1)} `
   })
+  const latest = samples.at(-1)
+  const minFps = samples.length
+    ? Math.min(...samples.map((sample) => Math.round(sample.fps)))
+    : 0
+  const maxFps = samples.length
+    ? Math.max(...samples.map((sample) => Math.round(sample.fps)))
+    : 0
   return (
     <figure className="performance-graph">
       <svg
@@ -117,6 +124,19 @@ export function PerformanceGraph({ trace }: { trace: PerformanceTrace }) {
           'FPS mesurés par rAF · pointillés = changement de profil · bande = profil actif',
         )}
       </figcaption>
+      <p className="sr-only">
+        {latest
+          ? t(
+              '{count} mesures FPS · actuel : {current} FPS · min : {min} FPS · max : {max} FPS',
+              {
+                count: samples.length,
+                current: Math.round(latest.fps),
+                min: minFps,
+                max: maxFps,
+              },
+            )
+          : t('FPS : mesure en cours.')}
+      </p>
     </figure>
   )
 }
@@ -158,7 +178,7 @@ export default function PerformancePanel({ onClose }: { onClose: () => void }) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: reduced ? duration.press : duration.micro }}
+      transition={{ duration: reduced ? 0 : duration.micro }}
       onCancel={(event) => {
         event.preventDefault()
         onClose()

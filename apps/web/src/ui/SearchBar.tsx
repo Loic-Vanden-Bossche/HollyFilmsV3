@@ -1,7 +1,7 @@
 import { usePerformanceReducedMotion as useReducedMotion } from '../performance/PerformanceProvider.tsx'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { Tooltip } from './Tooltip.tsx'
-import { useRef } from 'react'
+import { useRef, type RefObject } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowUpLeft, Search, X } from 'lucide-react'
 import { duration, ease } from '../motion/tokens.ts'
@@ -16,6 +16,10 @@ export function SearchBar({
   onExpand,
   onClose,
   scopeLabel,
+  inputRef,
+  searchScope,
+  currentScopeLabel,
+  onSearchScopeChange,
 }: {
   value: string
   expanded: boolean
@@ -24,9 +28,14 @@ export function SearchBar({
   onExpand: () => void
   onClose: () => void
   scopeLabel?: string
+  inputRef?: RefObject<HTMLInputElement | null>
+  searchScope?: 'all' | 'current'
+  currentScopeLabel?: string
+  onSearchScopeChange?: (scope: 'all' | 'current') => void
 }) {
   const { t } = useI18n()
-  const input = useRef<HTMLInputElement>(null)
+  const localInput = useRef<HTMLInputElement>(null)
+  const input = inputRef ?? localInput
   const restoring = useRef(false)
   const reduced = useReducedMotion()
   const { pageVisible } = useMotionPolicy()
@@ -71,7 +80,10 @@ export function SearchBar({
             initial={{ opacity: 0, y: reduced ? 0 : 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18, delay: reduced ? 0 : 0.1 }}
+            transition={{
+              duration: reduced ? 0 : duration.micro,
+              delay: reduced ? 0 : duration.press,
+            }}
           >
             <span>{t('VOTRE PROCHAINE SÉANCE')}</span>
             <span>{t('RECHERCHE')}</span>
@@ -118,7 +130,7 @@ export function SearchBar({
             }
             if (event.key === 'ArrowDown' && expanded) {
               const first = document.querySelector<HTMLButtonElement>(
-                '#home-search-results .media-tile-select, #home-search-results .media-tile-placeholder',
+                '#home-search-results .media-tile-select, #home-search-results .media-tile-placeholder, #home-search-results .collection-trigger',
               )
               if (first) {
                 event.preventDefault()
@@ -172,11 +184,45 @@ export function SearchBar({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2, delay: reduced ? 0 : 0.18 }}
+            transition={{
+              duration: reduced ? 0 : duration.micro,
+              delay: reduced ? 0 : duration.micro,
+            }}
           >
-            <span>
-              {scopeLabel ?? t('Films & séries de votre bibliothèque')}
-            </span>
+            {onSearchScopeChange && currentScopeLabel ? (
+              <div
+                className="cinema-search-scope"
+                role="group"
+                aria-label={t('Périmètre de recherche')}
+              >
+                <button
+                  type="button"
+                  className="cinema-search-scope-chip"
+                  aria-pressed={searchScope !== 'current'}
+                  onClick={() => {
+                    onSearchScopeChange('all')
+                    input.current?.focus({ preventScroll: true })
+                  }}
+                >
+                  {t('Tout chercher')}
+                </button>
+                <button
+                  type="button"
+                  className="cinema-search-scope-chip"
+                  aria-pressed={searchScope === 'current'}
+                  onClick={() => {
+                    onSearchScopeChange('current')
+                    input.current?.focus({ preventScroll: true })
+                  }}
+                >
+                  {currentScopeLabel}
+                </button>
+              </div>
+            ) : (
+              <span>
+                {scopeLabel ?? t('Films & séries de votre bibliothèque')}
+              </span>
+            )}
             <span className="cinema-search-keyboard">
               {t('↓ pour explorer les résultats')}
             </span>
@@ -195,7 +241,7 @@ export function SearchBar({
           }}
         >
           {loading && (
-            <motion.i
+            <motion.span
               animate={
                 reduced || !pageVisible ? { x: '0%' } : { x: ['-100%', '400%'] }
               }

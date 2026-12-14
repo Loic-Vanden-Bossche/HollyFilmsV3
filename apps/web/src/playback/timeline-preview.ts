@@ -20,6 +20,9 @@ export function timelinePreview(
 ): TimelinePreview | undefined {
   if (!details?.Id || !sourceId || !Number.isFinite(position)) return
   const normalize = (id: string) => id.replaceAll('-', '').toLowerCase()
+  const activeChapter = details.Chapters?.findLast(
+    (chapter) => (chapter.StartPositionTicks ?? 0) / 10_000_000 <= position,
+  )
   const tiles = Object.entries(details.Trickplay ?? {}).find(
     ([id]) => normalize(id) === normalize(sourceId),
   )?.[1]
@@ -54,6 +57,7 @@ export function timelinePreview(
       y: Math.floor(slot / tile.TileWidth!) * tile.Height! * scale,
       sheetWidth: tile.TileWidth! * tile.Width! * scale,
       sheetHeight: tile.TileHeight! * tile.Height! * scale,
+      ...(activeChapter?.Name ? { label: activeChapter.Name } : {}),
     }
   }
   // A chapter is a useful approximation when no generated frame tiles exist.

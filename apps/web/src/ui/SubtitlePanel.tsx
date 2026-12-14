@@ -26,6 +26,7 @@ import { useI18n } from '../i18n/I18nProvider.tsx'
 import { localizeError, apiMessage } from '../i18n/api-messages.ts'
 import { usePerformanceReducedMotion } from '../performance/PerformanceProvider.tsx'
 import { useMotionPolicy } from '../components/reactbits/policy.ts'
+import { duration, staggerDelay } from '../motion/tokens.ts'
 import { AppLink } from './AppLink.tsx'
 import { Select } from './Select.tsx'
 import { Switch } from './Switch.tsx'
@@ -321,7 +322,7 @@ export function SubtitlePanel({
                   key={index + 1 < stage ? 'done' : 'number'}
                   initial={reduced ? false : { opacity: 0.6, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: reduced ? 0 : 0.18 }}
+                  transition={{ duration: reduced ? 0 : duration.micro }}
                 >
                   {index + 1 < stage ? <Check size={13} /> : index + 1}
                 </motion.span>
@@ -394,7 +395,7 @@ export function SubtitlePanel({
                 {t('Pistes installées')} · {source.tracks.length}
                 <motion.span
                   animate={{ rotate: tracksOpen ? 180 : 0 }}
-                  transition={{ duration: reduced ? 0 : 0.2 }}
+                  transition={{ duration: reduced ? 0 : duration.micro }}
                 >
                   <ChevronDown size={15} />
                 </motion.span>
@@ -406,7 +407,7 @@ export function SubtitlePanel({
                     initial={{ height: reduced ? 'auto' : 0, opacity: 0 }}
                     animate={{ height: 'auto', opacity: 1 }}
                     exit={{ height: reduced ? 'auto' : 0, opacity: 0 }}
-                    transition={{ duration: reduced ? 0.08 : 0.24 }}
+                    transition={{ duration: reduced ? 0 : duration.panel }}
                     style={{ overflow: 'hidden' }}
                   >
                     {source.tracks.map((track) => (
@@ -447,7 +448,7 @@ export function SubtitlePanel({
                 className="subtitle-match"
               />
               <motion.button
-                className="subtitle-action subtitle-primary bg-brand-gradient text-primary-foreground"
+                className="subtitle-action subtitle-primary bg-primary bg-brand-gradient text-primary-foreground"
                 whileHover={reduced ? undefined : { y: -1 }}
                 whileTap={reduced ? undefined : { scale: 0.98 }}
                 disabled={!source || search.isPending || busy}
@@ -499,8 +500,8 @@ export function SubtitlePanel({
                       initial={reduced ? false : { opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{
-                        duration: reduced ? 0.08 : 0.28,
-                        delay: reduced ? 0 : Math.min(index * 0.035, 0.2),
+                        duration: reduced ? 0 : duration.panel,
+                        delay: reduced ? 0 : staggerDelay(index),
                       }}
                     >
                       <div className="subtitle-candidate-heading">
@@ -589,7 +590,7 @@ export function SubtitlePanel({
                 )}
               </p>
               <motion.button
-                className="subtitle-action subtitle-primary bg-brand-gradient text-primary-foreground"
+                className="subtitle-action subtitle-primary bg-primary bg-brand-gradient text-primary-foreground"
                 whileTap={reduced ? undefined : { scale: 0.98 }}
                 disabled={!source || busy || !!duplicate}
                 onClick={() => {
