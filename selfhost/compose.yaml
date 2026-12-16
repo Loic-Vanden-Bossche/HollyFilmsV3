@@ -1,0 +1,130 @@
+name: hollyfilms
+
+services:
+  db:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hollyfilms
+      POSTGRES_DB: hollyfilms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Lance sh install.sh ou configure selfhost/.env}
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U hollyfilms -d hollyfilms']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/infrastructure/docker/Dockerfile
+      target: api
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    depends_on:
+      db:
+        condition: service_healthy
+    # NGINX shares this network namespace, as in the production pod.
+    # Only the web port is published. Fastify listens on loopback.
+    ports:
+      - '127.0.0.1:${WEB_PORT:-8080}:8080'
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    environment:
+      HOLLYFILMS_API_HOST: 127.0.0.1
+      TRUST_PROXY: loopback
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:${WEB_PORT:-8080}}
+      DATABASE_URL: postgresql://hollyfilms:${POSTGRES_PASSWORD}@db:5432/hollyfilms
+      JELLYFIN_URL: ${JELLYFIN_URL:?Indique une origine Jellyfin}
+      JELLYFIN_API_KEY: ${JELLYFIN_API_KEY:?Indique une clé API Jellyfin}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_PASSWORD_KEY: ${GOOGLE_PASSWORD_KEY:-}
+      TMDB_API_TOKEN: ${TMDB_API_TOKEN:-}
+      SEERR_URL: ${SEERR_URL:-}
+      SEERR_API_KEY: ${SEERR_API_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      SUBTITLE_SYNC_ENABLED: ${SUBTITLE_SYNC_ENABLED:-true}
+    command:
+      - sh
+      - -ec
+      - |
+        node node_modules/prisma/build/index.js migrate deploy --config apps/api/prisma.config.ts
+        exec node apps/api/src/index.ts
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1))"
+      interval: 10s
+      start_period: 30s
+      timeout: 5s
+      retries: 6
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/infrastructure/docker/Dockerfile
+      target: web
+    restart: unless-stopped
+    network_mode: service:api
+    depends_on:
+      api:
+        condition: service_healthy
+        restart: true
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    environment:
+      JELLYFIN_URL: ${JELLYFIN_URL}
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8080/api/health']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  jellyfin:
+    profiles: [jellyfin]
+    image: jellyfin/jellyfin:12.4
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${JELLYFIN_PORT:-8096}:8096'
+    volumes:
+      - jellyfin_config:/config
+      - jellyfin_cache:/cache
+      - ${MOVIES_DIR:-../media/films}:/media/films:ro
+      - ${SERIES_DIR:-../media/series}:/media/series:ro
+
+  caddy:
+    profiles: [https]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  database:
+  jellyfin_config:
+  jellyfin_cache:
+  caddy_data:
+  caddy_config:

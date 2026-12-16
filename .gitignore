@@ -13,6 +13,9 @@ dist-ssr
 storybook-static
 *.local
 .env
+/selfhost/.env.*
+!/selfhost/.env.example
+/selfhost/backups/
 /media/
 /apps/api/src/generated/
 .yarn/install-state.gz

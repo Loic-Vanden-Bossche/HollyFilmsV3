@@ -6,6 +6,7 @@
 .env
 .env.*
 media
+selfhost
 apps/api/src/generated
 .yarn
 *.log

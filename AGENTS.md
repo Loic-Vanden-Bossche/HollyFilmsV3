@@ -16,7 +16,7 @@ Valider avec `terraform -chdir=apps/infrastructure init -backend=false`, `fmt -c
 
 ## Démarrage local
 
-1. Utilise le `.env` existant. Pour une installation neuve, suis le [README](README.md#démarrer-en-local) et utilise [`.env.example`](.env.example) comme modèle.
+1. Utilise le `.env` existant. Pour une installation neuve, suis le [README](docs/developpement.md#démarrer-en-local) et utilise [`.env.example`](.env.example) comme modèle.
 2. Exécute `corepack yarn install --immutable`, puis `corepack yarn dev`. Compose démarre Jellyfin 12.4 et PostgreSQL 17. `concurrently` lance Vite et Fastify en local avec rechargement automatique et préfixes colorés. L’API valide sa configuration, applique les migrations et génère le client Prisma au démarrage.
 3. Ouvre `http://localhost:5173`. Vite relaie `/api` vers Fastify (port 3000 par défaut) et `/jellyfin` vers Jellyfin (port 8096 par défaut). Vérifie `/api/health` et `/jellyfin/System/Info/Public` depuis cette origine si un service répond mal. Avec les services nécessaires déjà démarrés, `corepack yarn dev:web` et `corepack yarn dev:api` lancent chaque processus séparément.
 
@@ -47,7 +47,7 @@ Pour la vitrine publique, utilise **Motion for React** (`motion/react`) pour l�
 
 - Pour un changement de schéma, exécute `corepack yarn db:migrate --name nom_du_changement` sur une base de développement, puis `corepack yarn db:generate`. Versionne le schéma et la migration SQL générée. Le client généré est ignoré par Git.
 - Utilise `corepack yarn db:deploy` pour appliquer les migrations existantes. Pour valider une migration, applique-la sur une base de test vide et relance la commande pour vérifier la réexécution.
-- Pour tester les inscriptions et l’approbation, utilise un PostgreSQL 17 de test et un Jellyfin 12.4 neuf dans des conteneurs isolés. Applique les migrations en pointant `DATABASE_URL` vers la base de test, renseigne `HOLLYFILMS_TEST_DATABASE_URL` et `HOLLYFILMS_TEST_JELLYFIN_URL`, puis lance `corepack yarn test:accounts`. Le test initialise cette instance Jellyfin et simule Google. Pour valider Google en conditions réelles, utilise un compte de test et l’origine exacte de `PUBLIC_ORIGIN` conformément au [README](README.md#activer-google).
+- Pour tester les inscriptions et l’approbation, utilise un PostgreSQL 17 de test et un Jellyfin 12.4 neuf dans des conteneurs isolés. Applique les migrations en pointant `DATABASE_URL` vers la base de test, renseigne `HOLLYFILMS_TEST_DATABASE_URL` et `HOLLYFILMS_TEST_JELLYFIN_URL`, puis lance `corepack yarn test:accounts`. Le test initialise cette instance Jellyfin et simule Google. Pour valider Google en conditions réelles, utilise un compte de test et l’origine exacte de `PUBLIC_ORIGIN` conformément au [README](docs/developpement.md#activer-google).
 
 ## Vérifications avant livraison
 
