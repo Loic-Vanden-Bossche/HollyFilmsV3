@@ -1850,9 +1850,17 @@ test(
     await page.keyboard.press('m')
     assert.equal(
       await video.evaluate((element) => element.muted),
-      !mutedBeforeBack,
-      'the mute shortcut also works from the player header',
+      mutedBeforeBack,
+      'single-key shortcuts leave the focused header button alone',
     )
+    await video.focus()
+    await page.keyboard.press('m')
+    assert.equal(
+      await video.evaluate((element) => element.muted),
+      !mutedBeforeBack,
+      'the mute shortcut still works with the video focused',
+    )
+    await back.focus()
     await page.keyboard.press('Enter')
     await page.locator('.player-shell').waitFor({ state: 'detached' })
     assert.notEqual(
