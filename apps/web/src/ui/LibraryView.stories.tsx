@@ -53,7 +53,9 @@ export const Movies: Story = {
       }),
     )
     await expect(args.onSort).toHaveBeenCalledWith('rating')
-    const banner = canvas.getByRole('banner')
+    const banner = canvasElement.querySelector<HTMLElement>(
+      '.library-movies-intro',
+    )!
     const featured = within(banner)
     const film = args.items[0]
     await expect(
@@ -95,9 +97,11 @@ export const MovieWithPosterOnly: Story = {
     ],
     total: 1,
   },
-  play: async ({ canvas, args }) => {
+  play: async ({ canvasElement, args }) => {
     const film = args.items[0]
-    const banner = canvas.getByRole('banner')
+    const banner = canvasElement.querySelector<HTMLElement>(
+      '.library-movies-intro',
+    )!
     const featured = within(banner)
     await expect(
       featured.getByRole('heading', { level: 2, name: film.title }),
@@ -118,11 +122,13 @@ export const Series: Story = {
     resumeItems: episodeFixtures,
     total: 42,
   },
-  play: async ({ canvas, args }) => {
+  play: async ({ canvas, canvasElement, args }) => {
     await expect(
       canvas.getByRole('heading', { name: 'Reprendre un épisode' }),
     ).toBeInTheDocument()
-    const featured = within(canvas.getByRole('banner'))
+    const featured = within(
+      canvasElement.querySelector<HTMLElement>('.library-series-intro')!,
+    )
     const trigger = featured.getByRole('button', { name: args.items[0].title })
     await userEvent.hover(trigger)
     await userEvent.click(

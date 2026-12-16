@@ -1320,4 +1320,7 @@ export default {
     '你有未保存的更改。确定不保存直接离开吗？',
   'Saisissez « {name} » pour confirmer la suppression.':
     '输入“{name}”以确认删除。',
+  'Raccourcis clavier à une touche': '单键键盘快捷键',
+  'Utiliser k, j, l, m, f et c pendant la lecture.':
+    '播放时使用 k、j、l、m、f 和 c 快捷键。',
 } as const

@@ -168,7 +168,8 @@ export default function PerformancePanel({ onClose }: { onClose: () => void }) {
       inert={!present}
       data-exiting={!present || undefined}
       aria-label={t('Débogage des performances')}
-      onKeyDownCapture={(event) => {
+      onKeyDown={(event) => {
+        if (event.defaultPrevented) return
         if (event.key === 'Escape') {
           event.preventDefault()
           event.stopPropagation()
@@ -180,6 +181,7 @@ export default function PerformancePanel({ onClose }: { onClose: () => void }) {
       exit={{ opacity: 0 }}
       transition={{ duration: reduced ? 0 : duration.micro }}
       onCancel={(event) => {
+        if (event.defaultPrevented) return
         event.preventDefault()
         onClose()
       }}

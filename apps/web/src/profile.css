@@ -365,3 +365,9 @@
     transition: none;
   }
 }
+@media (max-width: 740px), (pointer: coarse) {
+  .profile-back {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

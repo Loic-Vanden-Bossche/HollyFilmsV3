@@ -21,6 +21,8 @@ export function PlayerSessionActions({
 }) {
   const { t } = useI18n()
   const reduced = usePerformanceReducedMotion()
+  const castBlocked = Boolean(disabled || syncing)
+  const syncBlocked = Boolean(disabled || casting)
   return (
     <motion.div
       className="player-session-actions"
@@ -37,23 +39,20 @@ export function PlayerSessionActions({
             : t('Chromecast et appareils')
         }
       >
-        <span
-          className="inline-flex"
-          tabIndex={disabled || syncing ? 0 : undefined}
+        <button
+          type="button"
+          className="player-icon"
+          aria-label={t('Chromecast et appareils')}
+          data-player-menu-trigger="devices"
+          aria-disabled={castBlocked || undefined}
+          aria-pressed={Boolean(casting)}
+          onClick={(event) => {
+            if (castBlocked) return
+            onCast(event.currentTarget)
+          }}
         >
-          <button
-            type="button"
-            className="player-icon"
-            aria-label={t('Chromecast et appareils')}
-            data-player-menu-trigger="devices"
-            style={disabled || syncing ? { pointerEvents: 'none' } : undefined}
-            disabled={disabled || syncing}
-            aria-pressed={Boolean(casting)}
-            onClick={(event) => onCast(event.currentTarget)}
-          >
-            <Cast />
-          </button>
-        </span>
+          <Cast />
+        </button>
       </Tooltip>
       <Tooltip
         content={
@@ -62,23 +61,20 @@ export function PlayerSessionActions({
             : t('SyncPlay · Regarder ensemble')
         }
       >
-        <span
-          className="inline-flex"
-          tabIndex={disabled || casting ? 0 : undefined}
+        <button
+          type="button"
+          className="player-icon"
+          aria-label="SyncPlay"
+          data-player-menu-trigger="sync"
+          aria-disabled={syncBlocked || undefined}
+          aria-pressed={Boolean(syncing)}
+          onClick={(event) => {
+            if (syncBlocked) return
+            onSync(event.currentTarget)
+          }}
         >
-          <button
-            type="button"
-            className="player-icon"
-            aria-label="SyncPlay"
-            data-player-menu-trigger="sync"
-            style={disabled || casting ? { pointerEvents: 'none' } : undefined}
-            disabled={disabled || casting}
-            aria-pressed={Boolean(syncing)}
-            onClick={(event) => onSync(event.currentTarget)}
-          >
-            <Users />
-          </button>
-        </span>
+          <Users />
+        </button>
       </Tooltip>
     </motion.div>
   )

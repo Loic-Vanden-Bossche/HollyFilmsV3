@@ -72,11 +72,13 @@ export function SubtitleActionDialog({
       exit={{ opacity: 0 }}
       transition={{ duration: reduced ? 0 : duration.micro }}
       onCancel={(event) => {
+        if (event.defaultPrevented) return
         event.preventDefault()
         event.stopPropagation()
         if (!busy) onClose()
       }}
       onKeyDown={(event) => {
+        if (event.defaultPrevented) return
         // Arrow/space shortcuts belong to this dialog, never to the video underneath.
         event.stopPropagation()
         if (event.key === 'Escape') {
@@ -99,7 +101,7 @@ export function SubtitleActionDialog({
       <motion.section
         ref={surface}
         className="media-request-surface subtitle-action-surface"
-        layout={reduced ? false : 'size'}
+        layout={reduced || !present ? false : 'size'}
         initial={reduced ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: reduced ? 0 : 10 }}

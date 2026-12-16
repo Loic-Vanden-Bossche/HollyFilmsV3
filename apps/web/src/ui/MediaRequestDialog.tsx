@@ -135,10 +135,12 @@ export function MediaRequestDialog({
       exit={{ opacity: 0 }}
       transition={{ duration: reduced ? 0 : duration.micro }}
       onCancel={(event) => {
+        if (event.defaultPrevented) return
         event.preventDefault()
         if (!busy) onClose()
       }}
       onKeyDown={(event) => {
+        if (event.defaultPrevented) return
         if (event.key === 'Escape') {
           event.preventDefault()
           event.stopPropagation()

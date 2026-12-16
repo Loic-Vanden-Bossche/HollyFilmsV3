@@ -4,7 +4,8 @@
   position: relative;
   display: block;
   isolation: isolate;
-  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 4px;
   cursor: text;
 }
 .cinema-search-field {
@@ -188,7 +189,7 @@
 .home-search-view .home-section-header {
   margin-bottom: 28px;
 }
-.home-search-view h2 {
+.home-search-view :is(h1, h2) {
   overflow-wrap: anywhere;
 }
 .search-idle {
@@ -240,10 +241,16 @@
     padding: 0;
   }
   .cinema-search button {
-    min-width: 40px;
+    min-width: 44px;
     min-height: 44px;
   }
   .home-search-view {
     padding-top: 24px;
+  }
+}
+@media (pointer: coarse) {
+  .cinema-search button {
+    min-width: 44px;
+    min-height: 44px;
   }
 }

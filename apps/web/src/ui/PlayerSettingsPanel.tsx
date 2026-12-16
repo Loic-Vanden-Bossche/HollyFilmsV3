@@ -133,6 +133,47 @@ export function PlayerSettingsPanel({
         // Let a portaled picker or confirmation handle its own Escape.
         if (!event.currentTarget.contains(event.target as Node)) return
         event.stopPropagation()
+        if (event.key === 'Tab') {
+          if (
+            event.currentTarget
+              .closest('dialog')
+              ?.querySelector('.holly-select-popup[data-open]')
+          )
+            return
+          const targets = Array.from(
+            event.currentTarget.querySelectorAll<HTMLElement>(
+              'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])',
+            ),
+          ).filter(
+            (el) =>
+              !el.closest('[inert], [aria-hidden="true"]') &&
+              el.getAttribute('aria-hidden') !== 'true' &&
+              el.getClientRects().length > 0 &&
+              getComputedStyle(el).visibility !== 'hidden',
+          )
+          if (!targets.length) {
+            event.preventDefault()
+            event.currentTarget.focus({ preventScroll: true })
+            return
+          }
+          const first = targets[0]
+          const last = targets[targets.length - 1]
+          const active = document.activeElement
+          if (event.shiftKey) {
+            if (
+              active === first ||
+              !event.currentTarget.contains(active) ||
+              active === event.currentTarget
+            ) {
+              event.preventDefault()
+              last.focus({ preventScroll: true })
+            }
+          } else if (active === last || !event.currentTarget.contains(active)) {
+            event.preventDefault()
+            first.focus({ preventScroll: true })
+          }
+          return
+        }
         if (
           event.key === 'Escape' &&
           !event.defaultPrevented &&

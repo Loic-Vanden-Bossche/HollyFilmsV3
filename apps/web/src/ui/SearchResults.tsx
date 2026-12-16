@@ -86,10 +86,10 @@ export function SearchResults({
           <p className="home-section-kicker">
             {searching ? t('DANS VOTRE BIBLIOTHÈQUE') : t('À EXPLORER')}
           </p>
-          <h2>
+          <h1>
             {searching ? t('Résultats') : t('Les ajouts récents')}
             {state === 'ready' && searching && <span>{displayTotal}</span>}
-          </h2>
+          </h1>
         </div>
         <p className="home-sort" role="status" aria-live="polite">
           {state === 'loading'
@@ -185,7 +185,7 @@ export function SearchResults({
           ) : state === 'error' ? (
             <EmptyState
               role="alert"
-              headingAs="h3"
+              headingAs="h2"
               icon={<Search size={28} />}
               title={t('La recherche est indisponible.')}
               description={t('Réessayez dans un instant.')}
@@ -241,7 +241,7 @@ export function SearchResults({
                               )}
                               <div className="collection-card-copy">
                                 <small>{countLabel}</small>
-                                <h3>{collection.title}</h3>
+                                <h2>{collection.title}</h2>
                                 <span aria-hidden="true">
                                   {t('Explorer')} <ArrowUpRight size={18} />
                                 </span>

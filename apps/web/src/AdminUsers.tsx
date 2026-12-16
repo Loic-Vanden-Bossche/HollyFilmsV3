@@ -121,7 +121,7 @@ export function AdminUsers({ session }: { session: JellyfinSession }) {
 
   return (
     <section aria-labelledby="admin-users-heading">
-      <header className="admin-section-heading admin-accounts-heading">
+      <div className="admin-section-heading admin-accounts-heading">
         <h2 id="admin-users-heading">{t('Utilisateurs')}</h2>
         <div className="admin-account-actions">
           <Button
@@ -141,7 +141,7 @@ export function AdminUsers({ session }: { session: JellyfinSession }) {
             {t('Ajouter un utilisateur')}
           </Button>
         </div>
-      </header>
+      </div>
       <AdminPage session={session} />
       <section
         className="admin-inbox"

@@ -258,9 +258,10 @@ export const MediaTile = memo(function MediaTile({
           </span>
         )}
         {item.watched && (
-          <span className="media-card-watched" aria-label={t('Déjà vu')}>
+          <span className="media-card-watched">
             <Check size={14} aria-hidden="true" />
-            {t('Vu')}
+            <span className="sr-only">{t('Déjà vu')}</span>
+            <span aria-hidden="true">{t('Vu')}</span>
           </span>
         )}
       </div>
@@ -287,25 +288,25 @@ export const MediaTile = memo(function MediaTile({
         <div className="media-card-facts">
           {item.rating != null && (
             <Tooltip>
-              <span
-                aria-label={t('Note du public : {rating} sur 10', {
-                  rating: item.rating.toFixed(1),
-                })}
-              >
+              <span>
+                <span className="sr-only">
+                  {t('Note du public : {rating} sur 10', {
+                    rating: item.rating.toFixed(1),
+                  })}
+                </span>
                 <Star size={13} fill="currentColor" aria-hidden="true" />
-                {item.rating.toFixed(1)}
+                <span aria-hidden="true">{item.rating.toFixed(1)}</span>
               </span>
             </Tooltip>
           )}
           {item.criticRating != null && (
             <Tooltip>
-              <span
-                aria-label={
-                  t('Rotten Tomatoes :') + ' ' + item.criticRating + ' %'
-                }
-              >
+              <span>
+                <span className="sr-only">
+                  {t('Rotten Tomatoes :') + ' ' + item.criticRating + ' %'}
+                </span>
                 <span aria-hidden="true">🍅</span>
-                {item.criticRating}%
+                <span aria-hidden="true">{item.criticRating}%</span>
               </span>
             </Tooltip>
           )}

@@ -72,6 +72,7 @@ export function useDetailSections(
     let frame = 0
     const update = () => {
       frame = 0
+      if (!dialog.open || dialog.dataset.present === 'false') return
       // The section crossing just below the sticky toolbar becomes current.
       const boundary = visibleTop(dialog) + 2
       let next: DetailSectionId = ids[0] ?? 'detail-overview'

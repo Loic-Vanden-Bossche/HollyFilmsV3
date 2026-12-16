@@ -652,6 +652,7 @@ export function HomeScreen({
           : 'ready'
   const openingPlayer = route.play ? (
     <PlaybackRouteStatus
+      overlay={libraryMounted}
       openedAt={route.openedAt}
       onRestartOpening={route.restartOpening}
       onRetry={() =>

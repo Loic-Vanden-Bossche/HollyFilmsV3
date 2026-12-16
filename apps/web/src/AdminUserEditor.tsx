@@ -86,6 +86,7 @@ export function AdminUserEditor({
       data-create={!account || undefined}
       aria-labelledby={heading}
       onCancel={(event) => {
+        if (event.defaultPrevented) return
         event.preventDefault()
         if (confirmDiscard) {
           setConfirmDiscard(false)
@@ -94,6 +95,7 @@ export function AdminUserEditor({
         close()
       }}
       onKeyDown={(event) => {
+        if (event.defaultPrevented) return
         if (event.key === 'Escape' && confirmDiscard) {
           event.preventDefault()
           event.stopPropagation()
@@ -102,12 +104,12 @@ export function AdminUserEditor({
       }}
     >
       <div className="admin-user-editor-frame">
-        <header className="admin-user-editor-heading">
+        <div className="admin-user-editor-heading">
           <span className="admin-request-avatar" aria-hidden="true">
             <UserRound size={21} />
           </span>
           <div>
-            <h3 id={heading}>{name ?? t('Ajouter un utilisateur')}</h3>
+            <h2 id={heading}>{name ?? t('Ajouter un utilisateur')}</h2>
             {account && (
               <p>
                 {t(account.administrator ? 'Administrateur' : 'Membre')}
@@ -125,7 +127,7 @@ export function AdminUserEditor({
           >
             <X size={20} aria-hidden="true" />
           </Button>
-        </header>
+        </div>
         {!account ? (
           <CreateAccount
             session={session}
@@ -179,7 +181,7 @@ export function AdminUserEditor({
               aria-describedby={discardDescription}
               className="admin-user-discard-dialog"
             >
-              <h4 id={discardTitle}>{t('Modifications non enregistrées')}</h4>
+              <h3 id={discardTitle}>{t('Modifications non enregistrées')}</h3>
               <p id={discardDescription}>
                 {t(
                   'Vous avez des modifications non enregistrées. Voulez-vous quitter sans enregistrer ?',
@@ -293,7 +295,7 @@ function CreateAccount({
         </label>
         <EditorError error={create.error} />
       </div>
-      <footer className="admin-user-editor-footer">
+      <div className="admin-user-editor-footer">
         <Button onClick={onClose} disabled={create.isPending}>
           {t('Annuler')}
         </Button>
@@ -304,7 +306,7 @@ function CreateAccount({
         >
           {t('Créer le compte')}
         </Button>
-      </footer>
+      </div>
     </form>
   )
 }
@@ -487,7 +489,7 @@ function EditAccount({
                 changePassword.mutate()
               }}
             >
-              <h4>{t('Mot de passe')}</h4>
+              <h3>{t('Mot de passe')}</h3>
               {user.canChangePassword ? (
                 <>
                   <label className="admin-user-field">
@@ -521,7 +523,7 @@ function EditAccount({
             </form>
             {user.canDelete && (
               <section className="admin-user-policy-group admin-user-danger">
-                <h4>{t('Supprimer le compte')}</h4>
+                <h3>{t('Supprimer le compte')}</h3>
                 {confirmDelete ? (
                   <>
                     <p>
@@ -601,7 +603,7 @@ function EditAccount({
                   rename.mutate()
                 }}
               >
-                <h4>{t('Nom d’utilisateur')}</h4>
+                <h3>{t('Nom d’utilisateur')}</h3>
                 {user.canRename ? (
                   <div className="admin-user-inline-actions">
                     <TextInput
@@ -679,7 +681,7 @@ function EditAccount({
           </>
         )}
       </div>
-      <footer className="admin-user-editor-footer">
+      <div className="admin-user-editor-footer">
         <div className="admin-user-editor-feedback">
           {notice && (
             <AlertBanner tone="success" role="status" title={notice} />
@@ -695,7 +697,7 @@ function EditAccount({
             {t('Enregistrer les paramètres')}
           </Button>
         )}
-      </footer>
+      </div>
     </>
   )
 }

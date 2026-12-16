@@ -996,3 +996,20 @@
     max-width: 260px;
   }
 }
+@media (max-width: 740px), (pointer: coarse) {
+  .detail-section-nav > button,
+  .detail-season-tab {
+    min-height: 44px;
+  }
+  .detail-rail-controls button {
+    width: 44px;
+    height: 44px;
+  }
+  .detail-review-pagination button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .detail-card-menu button {
+    min-height: 44px;
+  }
+}

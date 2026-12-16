@@ -815,7 +815,7 @@ export const FiveDestinations: Story = {
     }
     await userEvent.click(
       canvas.getByRole('button', {
-        name: new RegExp(collectionFixtures[0].title),
+        name: collectionFixtures[0].title,
       }),
     )
     await waitFor(() =>

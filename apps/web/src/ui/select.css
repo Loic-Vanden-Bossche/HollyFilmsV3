@@ -72,7 +72,8 @@
   max-height: min(320px, var(--available-height));
   border-radius: var(--hf-radius-card);
   padding: 5px;
-  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 4px;
   transform-origin: var(--transform-origin);
   outline: none;
 }
@@ -254,5 +255,11 @@
   }
   .holly-select-option[data-highlighted]::before {
     background: HighlightText;
+  }
+}
+@media (max-width: 740px), (pointer: coarse) {
+  .holly-select-trigger,
+  .holly-select-native select {
+    min-height: 44px;
   }
 }

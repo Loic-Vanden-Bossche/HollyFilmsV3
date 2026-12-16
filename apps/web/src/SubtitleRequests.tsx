@@ -96,6 +96,7 @@ export function SubtitleRequests({
   }
   const names = new Intl.DisplayNames([locale], { type: 'language' })
   const Heading = embedded ? 'h2' : 'h1'
+  const SubHeading = embedded ? 'h3' : 'h2'
   return (
     <section
       className={
@@ -198,7 +199,7 @@ export function SubtitleRequests({
       ) : !data.data.items.length ? (
         <EmptyState
           role="status"
-          headingAs="h2"
+          headingAs={SubHeading}
           icon={<Captions size={32} />}
           title={t('Aucune demande de sous-titres pour le moment.')}
           description={t(
@@ -236,7 +237,7 @@ export function SubtitleRequests({
                         {names.of(row.language) || row.language} ·{' '}
                         {row.sourceName}
                       </p>
-                      <h2>{row.itemName}</h2>
+                      <SubHeading>{row.itemName}</SubHeading>
                     </div>
                     <SubtitleStatusBadge key={row.status} status={row.status} />
                   </div>

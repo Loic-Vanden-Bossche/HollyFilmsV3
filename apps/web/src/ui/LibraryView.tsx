@@ -44,8 +44,33 @@ import { VirtualMediaGrid, CatalogueLoadTrigger } from './VirtualMediaGrid.tsx'
 import { distance, duration, ease, staggerDelay } from '../motion/tokens.ts'
 import './library-pages.css'
 
+export type LibraryFooterProps = {
+  page: Exclude<LibraryFilter, 'all'>
+}
+
+export function LibraryFooter({ page }: LibraryFooterProps) {
+  const { t } = useI18n()
+  return (
+    <footer className="library-footer">
+      <span>
+        HOLLYFILMS <strong>3.0</strong>
+      </span>
+      <span>
+        {page === 'favorites'
+          ? t('VOTRE SÉLECTION')
+          : page === 'movies'
+            ? t('FILMS')
+            : page === 'series'
+              ? t('SÉRIES')
+              : t('COLLECTIONS')}
+      </span>
+    </footer>
+  )
+}
+
 export type LibraryViewProps = {
   page: Exclude<LibraryFilter, 'all'>
+  hideFooter?: boolean
   items: MediaItem[]
   collections?: CollectionItem[]
   collectionId?: string
@@ -86,6 +111,7 @@ export type LibraryViewProps = {
 
 export function LibraryView({
   page,
+  hideFooter = false,
   items,
   collections = [],
   collectionId,
@@ -249,7 +275,7 @@ export function LibraryView({
   return (
     <div className={`library-view library-view-${page}`}>
       {page === 'favorites' && (
-        <header className="library-favorites-intro">
+        <div className="library-favorites-intro">
           <div className="library-page-heading">
             <motion.p className="library-kicker" {...reveal()}>
               <Heart size={15} /> {t('VOTRE SÉLECTION PERSONNELLE')}
@@ -290,7 +316,7 @@ export function LibraryView({
               ))}
             {!items.length && <Heart size={100} strokeWidth={0.6} />}
           </motion.div>
-        </header>
+        </div>
       )}
 
       {page === 'movies' && (
@@ -307,7 +333,7 @@ export function LibraryView({
 
       {page === 'series' && (
         <>
-          <header className="library-series-intro">
+          <div className="library-series-intro">
             <div className="library-page-heading">
               <motion.p className="library-kicker" {...reveal()}>
                 <Tv size={15} /> {t('ÉPISODE APRÈS ÉPISODE')}
@@ -329,7 +355,7 @@ export function LibraryView({
               )}
             </div>
             {seriesFeature}
-          </header>
+          </div>
           {episodes.length > 0 && (
             <motion.section
               className="library-episodes"
@@ -370,7 +396,7 @@ export function LibraryView({
       )}
 
       {page === 'collections' && (
-        <header
+        <div
           className={`library-collections-intro ${collectionId ? 'is-collection' : ''}`}
         >
           {collectionId && collection?.backdrop && (
@@ -433,7 +459,7 @@ export function LibraryView({
               <span>{t('HOLLYFILMS / COLLECTIONS')}</span>
             </div>
           )}
-        </header>
+        </div>
       )}
 
       <section
@@ -810,20 +836,7 @@ export function LibraryView({
           </motion.div>
         )}
       </section>
-      <footer className="library-footer">
-        <span>
-          HOLLYFILMS <strong>3.0</strong>
-        </span>
-        <span>
-          {page === 'favorites'
-            ? t('VOTRE SÉLECTION')
-            : page === 'movies'
-              ? t('FILMS')
-              : page === 'series'
-                ? t('SÉRIES')
-                : t('COLLECTIONS')}
-        </span>
-      </footer>
+      {!hideFooter && <LibraryFooter page={page} />}
     </div>
   )
 }
@@ -871,7 +884,7 @@ function MoviesIntro({
   const hasLandscape = Boolean(landscapeKey && landscapeKey !== failedLandscape)
   const artwork = hasLandscape ? landscape : featured?.poster
   return (
-    <motion.header
+    <motion.div
       className="library-movies-intro"
       ref={ref}
       data-featured={featured ? true : undefined}
@@ -979,6 +992,6 @@ function MoviesIntro({
           </div>
         </div>
       )}
-    </motion.header>
+    </motion.div>
   )
 }

@@ -352,23 +352,22 @@ export const HomeCarousel = memo(function HomeCarousel({
             </h1>
             <div data-hero-stage className="hero-metadata">
               {item.rating != null && (
-                <span
-                  className="hero-score"
-                  aria-label={
-                    t('Note spectateurs :') + ' ' + item.rating.toFixed(1)
-                  }
-                >
-                  <Star size={15} fill="currentColor" />
-                  {item.rating.toFixed(1)}
+                <span className="hero-score">
+                  <span className="sr-only">
+                    {t('Note spectateurs :') + ' ' + item.rating.toFixed(1)}
+                  </span>
+                  <Star size={15} fill="currentColor" aria-hidden="true" />
+                  <span aria-hidden="true">{item.rating.toFixed(1)}</span>
                 </span>
               )}
               {item.criticRating != null && (
-                <span
-                  aria-label={
-                    t('Note critiques :') + ' ' + item.criticRating + '%'
-                  }
-                >
-                  {item.criticRating}% <small>{t('critiques')}</small>
+                <span>
+                  <span className="sr-only">
+                    {t('Note critiques :') + ' ' + item.criticRating + '%'}
+                  </span>
+                  <span aria-hidden="true">
+                    {item.criticRating}% <small>{t('critiques')}</small>
+                  </span>
                 </span>
               )}
               {item.year && <span>{item.year}</span>}
@@ -376,7 +375,7 @@ export const HomeCarousel = memo(function HomeCarousel({
               {item.minutes && <span>{formatDuration(item.minutes, t)}</span>}
               {finish && (
                 <span className="hero-finish">
-                  <Clock3 size={13} />
+                  <Clock3 size={13} aria-hidden="true" />
                   {t('Fin à {time}', { time: finish })}
                 </span>
               )}

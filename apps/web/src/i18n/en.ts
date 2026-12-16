@@ -1395,4 +1395,7 @@ export default {
     'You have unsaved changes. Do you want to leave without saving?',
   'Saisissez « {name} » pour confirmer la suppression.':
     'Type “{name}” to confirm deletion.',
+  'Raccourcis clavier à une touche': 'Single-key keyboard shortcuts',
+  'Utiliser k, j, l, m, f et c pendant la lecture.':
+    'Use k, j, l, m, f, and c during playback.',
 } as const

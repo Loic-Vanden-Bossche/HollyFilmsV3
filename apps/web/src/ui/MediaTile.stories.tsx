@@ -202,7 +202,8 @@ export const Actions: Story = {
     await userEvent.click(
       canvas.getByRole('button', { name: 'Marquer comme vu' }),
     )
-    await expect(await canvas.findByLabelText('Déjà vu')).toBeVisible()
+    await expect(await canvas.findByText('Déjà vu')).toBeInTheDocument()
+    await expect(canvas.getByText('Vu')).toBeVisible()
     await expect(args.onWatched).toHaveBeenCalledWith(
       expect.objectContaining({ id: args.item.id }),
       true,
@@ -211,7 +212,7 @@ export const Actions: Story = {
       canvas.getByRole('button', { name: 'Marquer comme non vu' }),
     )
     await waitFor(() =>
-      expect(canvas.queryByLabelText('Déjà vu')).not.toBeInTheDocument(),
+      expect(canvas.queryByText('Déjà vu')).not.toBeInTheDocument(),
     )
     await expect(args.onSelect).not.toHaveBeenCalled()
   },
@@ -276,10 +277,16 @@ export const Keyboard: Story = {
     await userEvent.tab()
     const trigger = canvas.getByRole('button', { name: /Voir la fiche de/ })
     await expect(trigger).toHaveFocus()
+    await expect(
+      canvas.queryByRole('button', { name: 'Ajouter aux favoris' }),
+    ).not.toBeInTheDocument()
+    const more = canvas.getByRole('button', { name: /^Plus d’actions pour/ })
+    await userEvent.tab()
+    await expect(more).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
     const favorite = await canvas.findByRole('button', {
       name: 'Ajouter aux favoris',
     })
-    await userEvent.tab()
     await expect(favorite).toHaveFocus()
     await userEvent.keyboard('{Enter}')
     await expect(args.onFavorite).toHaveBeenCalledWith(args.item, true)
@@ -315,8 +322,7 @@ export const ResumePlay: Story = {
       canvas.getByRole('button', { name: 'Reprendre ' + args.item.title }),
     )
     await expect(args.onPlay).toHaveBeenCalledWith(args.item, true)
-    const trigger = canvas.getByRole('button', { name: /Voir la fiche de/ })
-    await userEvent.pointer([{ keys: '[TouchA]', target: trigger }])
+    await userEvent.hover(canvas.getByRole('article'))
     const panel = await canvas.findByRole('group', { name: args.item.title })
     await expect(panel).toHaveAttribute('data-presentation', 'landscape')
     const image = panel.querySelector('.artwork-preview-hero')!
@@ -341,6 +347,10 @@ export const ResumePlay: Story = {
       )
     })
     await expect(panel.querySelector('.artwork-watermark')).toBeNull()
+    await userEvent.unhover(canvas.getByRole('article'))
+    const trigger = canvas.getByRole('button', { name: /Voir la fiche de/ })
+    await userEvent.pointer([{ keys: '[TouchA]', target: trigger }])
+    await expect(args.onSelect).toHaveBeenCalledWith(args.item)
   },
 }
 export const CompactEpisode: Story = {
@@ -380,10 +390,14 @@ export const KeyboardPlay: Story = {
   args: HoverPlay.args,
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.tab()
+    await userEvent.tab()
+    await expect(
+      canvas.getByRole('button', { name: /^Plus d’actions pour/ }),
+    ).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
     const play = await canvas.findByRole('button', {
       name: 'Lire ' + args.item.title,
     })
-    await userEvent.tab()
     await expect(play).toHaveFocus()
     await userEvent.keyboard('{Enter}')
     await expect(args.onPlay).toHaveBeenCalledWith(args.item, true)
@@ -485,11 +499,14 @@ export const LongTitle: Story = {
   },
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.tab()
+    await userEvent.tab()
+    await userEvent.keyboard('{Enter}')
     const heading = await canvas.findByRole('heading', {
       name: args.item.title,
     })
     await expect(heading).toHaveTextContent(args.item.title)
     await expect(heading.querySelector('img')).toBeNull()
+    await userEvent.keyboard('{Escape}')
     await userEvent.keyboard('{Enter}')
     await expect(args.onSelect).toHaveBeenCalledWith(args.item)
   },
@@ -510,7 +527,7 @@ export const UnavailableLogo: Story = {
       ),
     )
     await expect(canvas.getByRole('progressbar')).toBeVisible()
-    await userEvent.pointer([{ keys: '[TouchA]', target: trigger }])
+    await userEvent.hover(canvas.getByRole('article'))
     const heading = await canvas.findByRole('heading', {
       name: args.item.title,
     })

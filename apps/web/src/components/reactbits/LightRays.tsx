@@ -11,6 +11,8 @@ import {
 } from 'react'
 import './LightRays.css'
 
+const canvasSetupSeq = new WeakMap<HTMLCanvasElement, number>()
+
 export type RaysOrigin =
   | 'top-center'
   | 'top-left'
@@ -408,6 +410,8 @@ const LightRays = ({
     })
     const shader = gl ? link(gl) : null
     if (!gl || !shader) return
+    const currentSetup = (canvasSetupSeq.get(canvas) ?? 0) + 1
+    canvasSetupSeq.set(canvas, currentSetup)
 
     const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)')
     let reduced = motionQuery?.matches ?? false
@@ -730,10 +734,18 @@ const LightRays = ({
       canvas.removeEventListener('webglcontextlost', onLost)
       canvas.removeEventListener('webglcontextrestored', onRestored)
       if (!gl.isContextLost()) {
-        // React Strict Mode can run setup again with this same canvas.
+        // React Strict Mode can run setup again synchronously with this same canvas.
         gl.useProgram(null)
         gl.deleteVertexArray(vao)
         gl.deleteProgram(shader.program)
+        queueMicrotask(() => {
+          if (
+            canvasSetupSeq.get(canvas) === currentSetup &&
+            !gl.isContextLost()
+          ) {
+            gl.getExtension('WEBGL_lose_context')?.loseContext()
+          }
+        })
       }
     }
   }, [generation])

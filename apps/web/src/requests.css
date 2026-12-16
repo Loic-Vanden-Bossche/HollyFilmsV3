@@ -453,7 +453,7 @@
   align-items: start;
   flex-wrap: wrap;
 }
-.request-heading h2 {
+.request-heading :is(h2, h3) {
   font-size: clamp(18px, 2vw, 25px);
   font-weight: 600;
 }
@@ -553,6 +553,14 @@
   .request-admin-summary .glass-panel {
     min-width: 100px;
     flex: 1;
+  }
+}
+@media (max-width: 740px), (pointer: coarse) {
+  .request-actions button,
+  .request-pagination button,
+  .requests-toolbar > button {
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 @media (prefers-reduced-transparency: reduce) {

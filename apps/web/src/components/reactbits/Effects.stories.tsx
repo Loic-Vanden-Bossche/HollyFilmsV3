@@ -158,9 +158,12 @@ export const Bento: Story = {
     await userEvent.click(
       canvas.getByRole('button', { name: 'Nouvelle demande' }),
     )
-    await expect(canvas.getByLabelText('13')).toBeVisible()
+    const countCell = canvas.getByText('En attente').closest('dl')!
+    await expect(countCell.querySelector('.sr-only')).toHaveTextContent('13')
     await waitFor(() =>
-      expect(canvas.getByLabelText('13')).toHaveTextContent('13'),
+      expect(
+        countCell.querySelector('dd [aria-hidden="true"]'),
+      ).toHaveTextContent('13'),
     )
   },
 }

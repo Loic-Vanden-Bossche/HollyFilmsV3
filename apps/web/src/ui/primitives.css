@@ -18,7 +18,8 @@
 }
 .holly-switch[data-checked] {
   border-color: transparent;
-  background: linear-gradient(
+  background-color: var(--hf-brand-start);
+  background-image: linear-gradient(
     105deg in oklab,
     var(--hf-brand-start),
     var(--hf-brand-end)

@@ -43,6 +43,7 @@ const defaults = {
   autoNext: true,
   askAfterEpisodes: false,
   bitrate: 0,
+  singleKeyShortcuts: true,
 }
 
 export type PlaybackPreferences = typeof defaults
@@ -86,6 +87,7 @@ export function readPlaybackPreferences(userId: string): PlaybackPreferences {
         data.bitrate <= 120_000_000
           ? data.bitrate
           : 0,
+      singleKeyShortcuts: data.singleKeyShortcuts !== false,
     }
   } catch {
     return defaults

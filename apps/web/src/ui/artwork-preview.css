@@ -27,8 +27,30 @@
   aspect-ratio: 16 / 9;
 }
 .artwork-preview-trigger:focus-visible,
+.artwork-preview-more:focus-visible,
 .artwork-preview-panel button:focus-visible {
   @apply outline-2 outline-offset-2 outline-ring;
+}
+.artwork-preview-more {
+  position: absolute;
+  bottom: 8px;
+  inset-inline-end: 8px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--hf-border-input);
+  background: var(--hf-glass-solid-fallback);
+  color: var(--hf-text-primary);
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+}
+.artwork-preview-more:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
 }
 .artwork-preview-panel:has(.artwork-preview-trigger:focus-visible)
   .artwork-preview-surface {

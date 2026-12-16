@@ -41,7 +41,6 @@ export function MediaLocalizations({
   const { locale, t } = useI18n()
   const batches = useMemo(() => {
     const batches: string[][] = []
-    if (locale === 'fr') return batches
     const ids = [
       ...new Set(
         items.filter((item) => item.hasTmdb).map((item) => normalize(item.id)),
@@ -50,7 +49,7 @@ export function MediaLocalizations({
     for (let first = 0; first < ids.length; first += 12)
       batches.push(ids.slice(first, first + 12))
     return batches
-  }, [items, locale])
+  }, [items])
   const translations = useQueries({
     queries: batches.map((ids) =>
       queryOptions({
@@ -72,8 +71,19 @@ export function MediaLocalizations({
   const apply = useMemo(
     () =>
       (item: MediaItem): MediaItem => {
-        if (locale === 'fr') return item
         const translation = translations[normalize(item.id)]
+        if (locale === 'fr') {
+          if (!translation) return item
+          return {
+            ...item,
+            title: translation.title ?? item.title,
+            overview: translation.overview ?? item.overview,
+            backdrop: item.backdrop ?? translation.backdrop,
+            poster: translation.poster ?? item.poster,
+            logo: translation.logo ?? item.logo,
+            thumb: translation.thumb ?? item.thumb,
+          }
+        }
         return {
           ...item,
           title: translation?.title ?? item.title,

@@ -1,5 +1,5 @@
 import { useI18n } from '../i18n/I18nProvider.tsx'
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button } from './Button.tsx'
 import { PlayerLoading } from './PlayerLoading.tsx'
 import { PlayerProjectionSurface } from './PlayerProjectionSurface.tsx'
@@ -10,22 +10,44 @@ export function PlaybackRouteStatus({
   onRetry,
   onRestartOpening,
   failure,
+  overlay = false,
 }: {
   onClose: () => void
   openedAt?: number
   onRetry?: () => void
   onRestartOpening?: () => void
   failure?: { message: string; retry: () => void }
+  overlay?: boolean
 }) {
   const { t } = useI18n()
   const [mountedAt] = useState(Date.now)
+  const containerRef = useRef<HTMLElement | null>(null)
+  const handleClose = useEffectEvent(onClose)
+  useEffect(() => {
+    containerRef.current?.focus({ preventScroll: true })
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      handleClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [])
   const retry = failure?.retry ?? onRetry
   function retryOpening() {
     onRestartOpening?.()
     retry?.()
   }
+  const Container = overlay ? 'div' : 'main'
   return (
-    <main
+    <Container
+      ref={(node: HTMLElement | null) => {
+        containerRef.current = node
+      }}
+      role={overlay ? 'dialog' : undefined}
+      aria-modal={overlay || undefined}
+      tabIndex={-1}
       className="playback-route-status fixed inset-0 z-player flex flex-col items-center justify-center gap-5 bg-background px-stage text-center text-foreground"
       aria-label={t('Préparation de la lecture')}
     >
@@ -50,6 +72,6 @@ export function PlaybackRouteStatus({
       <Button className="absolute top-stage left-stage" onClick={onClose}>
         {t('Fermer')}
       </Button>
-    </main>
+    </Container>
   )
 }

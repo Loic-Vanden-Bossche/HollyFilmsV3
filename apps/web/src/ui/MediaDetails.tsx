@@ -492,7 +492,7 @@ export function MediaDetails({
               {activeSection === id && (
                 <motion.span
                   className="detail-nav-marker"
-                  layoutId={reduced ? undefined : marker}
+                  layoutId={reduced || !present ? undefined : marker}
                   aria-hidden="true"
                   transition={{
                     duration: reduced ? 0 : duration.panel,
@@ -550,18 +550,19 @@ export function MediaDetails({
           )}
           {item.rating != null && (
             <span>
-              <Star size={13} />
+              <Star size={13} aria-hidden="true" />
               {item.rating.toFixed(1)}
             </span>
           )}
           {item.criticRating != null && (
-            <span
-              aria-label={t('Rotten Tomatoes : {rating} %', {
-                rating: item.criticRating,
-              })}
-            >
+            <span>
+              <span className="sr-only">
+                {t('Rotten Tomatoes : {rating} %', {
+                  rating: item.criticRating,
+                })}
+              </span>
               <span aria-hidden="true">🍅</span>
-              {item.criticRating}%
+              <span aria-hidden="true">{item.criticRating}%</span>
             </span>
           )}
           {item.watched && <span className="text-success">{t('Déjà vu')}</span>}
@@ -1768,10 +1769,12 @@ export function MediaDetails({
         data-card-dialog={cardFrame ? true : undefined}
         aria-labelledby="media-detail-title"
         onCancel={(event) => {
+          if (event.defaultPrevented) return
           event.preventDefault()
           void close()
         }}
         onKeyDown={(event) => {
+          if (event.defaultPrevented) return
           if (event.key === 'Escape') {
             const menu = event.currentTarget.querySelector<HTMLDetailsElement>(
               '.detail-card-menu[open]',
@@ -1811,10 +1814,12 @@ export function MediaDetails({
         }}
       >
         {cardFrame
-          ? createPortal(
-              <div className="artwork-card-details">{contents}</div>,
-              cardFrame,
-            )
+          ? present
+            ? createPortal(
+                <div className="artwork-card-details">{contents}</div>,
+                cardFrame,
+              )
+            : null
           : contents}
       </motion.dialog>
     </>

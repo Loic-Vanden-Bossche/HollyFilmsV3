@@ -3,7 +3,12 @@ import { useI18n } from './i18n/I18nProvider.tsx'
 import { Tooltip } from './ui/Tooltip.tsx'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
-import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
+import {
+  AnimatePresence,
+  LayoutGroup,
+  motion,
+  useIsPresent,
+} from 'motion/react'
 import {
   ArrowRight,
   Play,
@@ -53,6 +58,7 @@ export function LoginForm({
   const id = useId()
   const { running } = useMotionPolicy(animationsPaused)
   const still = !running
+  const present = useIsPresent()
   const transition = {
     duration: still ? 0 : duration.panel,
     ease: ease.out,
@@ -170,7 +176,7 @@ export function LoginForm({
                     {registering === register && (
                       <motion.span
                         className="auth-switch-active"
-                        layoutId="auth-mode"
+                        layoutId={still || !present ? undefined : 'auth-mode'}
                         transition={still ? { duration: 0 } : spring.control}
                       />
                     )}

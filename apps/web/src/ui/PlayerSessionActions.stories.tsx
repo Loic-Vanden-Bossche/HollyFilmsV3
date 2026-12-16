@@ -27,7 +27,7 @@ export const Casting: Story = {
     ).toHaveAttribute('aria-pressed', 'true')
     await expect(
       canvas.getByRole('button', { name: 'SyncPlay' }),
-    ).toBeDisabled()
+    ).toHaveAttribute('aria-disabled', 'true')
   },
 }
 export const Syncing: Story = {
@@ -36,12 +36,15 @@ export const Syncing: Story = {
     const button = canvas.getByRole('button', {
       name: 'Chromecast et appareils',
     })
-    await expect(button).toBeDisabled()
-    await userEvent.hover(button.parentElement!)
+    await expect(button).toHaveAttribute('aria-disabled', 'true')
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => setTimeout(resolve, 0)),
+    )
+    await userEvent.hover(button)
     await expect(
       await within(canvasElement.ownerDocument.body).findByRole('tooltip'),
     ).toHaveTextContent('Quittez SyncPlay pour diffuser')
-    await userEvent.click(button.parentElement!)
+    await userEvent.click(button)
     await expect(args.onCast).not.toHaveBeenCalled()
   },
 }

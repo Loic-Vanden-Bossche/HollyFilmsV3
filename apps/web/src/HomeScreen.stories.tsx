@@ -640,7 +640,7 @@ export const LocalizedCatalogue: Story = {
       ...homeItems[0],
       id: 'a'.repeat(32),
       title: 'Projet Dernière Chance',
-      overview: 'Un résumé français.',
+      overview: 'Un résumé québécois.',
       genres: ['Horreur', 'Thriller'],
       hasTmdb: true,
       thumb: homeResume[0].thumb,
@@ -657,27 +657,34 @@ export const LocalizedCatalogue: Story = {
     })
     mocked(getResumeItems).mockResolvedValue([item])
     mocked(getMediaDetails).mockResolvedValue({ ...detailedMovie, item })
+    const translations = {
+      fr: {
+        title: 'Projet Dernière Chance',
+        overview: 'Un résumé français.',
+        poster: homeItems[2].poster,
+        thumb: homeResume[2].thumb,
+        backdrop: homeItems[1].backdrop,
+      },
+      en: {
+        title: 'Project Hail Mary',
+        overview: 'A science teacher wakes on a spaceship.',
+        poster: homeItems[1].poster,
+        thumb: homeResume[1].thumb,
+        backdrop: homeItems[1].backdrop,
+      },
+      'zh-Hans': {
+        title: '挽救计划',
+        overview: '一位科学教师在宇宙飞船上醒来。',
+        backdrop: homeItems[1].backdrop,
+      },
+    }
     mocked(mediaRequest).mockImplementation(async (_session, path) => {
       if (path.startsWith('localizations?')) {
         const locale = new URLSearchParams(path.split('?')[1]).get('locale')
-        expect(['en', 'zh-Hans']).toContain(locale)
+        if (locale !== 'fr' && locale !== 'en' && locale !== 'zh-Hans')
+          throw new Error('Unsupported catalogue locale')
         return {
-          items: {
-            [item.id]:
-              locale === 'en'
-                ? {
-                    title: 'Project Hail Mary',
-                    overview: 'A science teacher wakes on a spaceship.',
-                    poster: homeItems[1].poster,
-                    thumb: homeResume[1].thumb,
-                    backdrop: homeItems[1].backdrop,
-                  }
-                : {
-                    title: '挽救计划',
-                    overview: '一位科学教师在宇宙飞船上醒来。',
-                    backdrop: homeItems[1].backdrop,
-                  },
-          },
+          items: { [item.id]: translations[locale] },
           retry: false,
         } as never
       }
@@ -778,7 +785,7 @@ export const LocalizedCatalogue: Story = {
           .querySelector(
             'button[aria-label="Voir la fiche de Projet Dernière Chance"] img',
           )
-          ?.getAttribute('src') === homeResume[0].thumb,
+          ?.getAttribute('src') === homeResume[2].thumb,
       { root: resume },
     )
     const frenchCard = within(resume).getByRole('button', {
@@ -786,8 +793,28 @@ export const LocalizedCatalogue: Story = {
     })
     await expect(frenchCard.querySelector('img')).toHaveAttribute(
       'src',
-      homeResume[0].thumb,
+      homeResume[2].thumb,
     )
+    await expect(
+      frenchCard.closest('article')?.querySelector('.media-card-cover-title'),
+    ).toBeNull()
+    frenchCard.focus()
+    await userEvent.keyboard('{Enter}')
+    const frenchDialog = await canvas.findByRole('dialog')
+    await expect(
+      await within(frenchDialog).findByRole('heading', {
+        name: 'Projet Dernière Chance',
+      }),
+    ).toBeInTheDocument()
+    await expect(
+      within(frenchDialog).getAllByText('Un résumé français.')[0],
+    ).toBeInTheDocument()
+    await expect(
+      within(frenchDialog).queryByText('Un résumé québécois.'),
+    ).not.toBeInTheDocument()
+    await expect(
+      frenchDialog.querySelector('.media-detail-poster img'),
+    ).toHaveAttribute('src', homeItems[2].poster)
   },
 }
 

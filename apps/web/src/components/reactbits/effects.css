@@ -107,7 +107,8 @@
 .rb-gooey-pill {
   position: absolute;
   inset: 0;
-  background: linear-gradient(105deg, #163c39, #173346);
+  background-color: #163c39;
+  background-image: linear-gradient(105deg, #163c39, #173346);
   border: 1px solid #7dded833;
   border-radius: 999px;
   box-shadow: 0 0 22px #4ade800c;

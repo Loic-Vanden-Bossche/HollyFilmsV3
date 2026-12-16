@@ -226,7 +226,20 @@ export function Select({
           if (option) onValueChange(option.value)
         }}
       >
-        <Combobox.Trigger {...triggerProps}>
+        <Combobox.Trigger
+          {...triggerProps}
+          onKeyDown={(event) => {
+            if (
+              open &&
+              event.key === 'Escape' &&
+              !event.nativeEvent.isComposing
+            ) {
+              event.preventDefault()
+              event.stopPropagation()
+              setOpen(false)
+            }
+          }}
+        >
           {optionIcon?.(selected)}
           <span key={selected} className="holly-select-value">
             {current?.label}
@@ -243,6 +256,18 @@ export function Select({
             <Combobox.Popup
               aria-label={label['aria-label']}
               className="holly-select-popup holly-select-searchable"
+              onKeyDown={(event) => {
+                if (
+                  open &&
+                  event.key === 'Escape' &&
+                  !event.nativeEvent.isComposing
+                ) {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  setOpen(false)
+                  trigger.current?.focus({ preventScroll: true })
+                }
+              }}
             >
               <div className="holly-select-search">
                 <Search size={15} aria-hidden="true" />

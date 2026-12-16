@@ -83,8 +83,7 @@ export const OffscreenPointer: Story = {
     )
     await within(section).findByRole('group', { name: args.items[0].title })
 
-    // A browser may retarget only the final click when a touch starts on a
-    // placeholder. The first tap must still open the preview for this title.
+    // A tap directly navigates to the selected title instead of staging an inline preview.
     const next = within(section).getByRole('article', {
       name: args.items[1].title,
     })
@@ -95,8 +94,10 @@ export const OffscreenPointer: Story = {
         pointerType: 'touch',
       }),
     )
-    await within(next).findByRole('group', { name: args.items[1].title })
-    await expect(args.onSelect).not.toHaveBeenCalled()
+    await expect(args.onSelect).toHaveBeenCalledWith(args.items[1])
+    await expect(
+      within(next).queryByRole('group', { name: args.items[1].title }),
+    ).toBeNull()
   },
 }
 
@@ -219,16 +220,20 @@ export const RankedPreview: Story = {
   args: { onPlay: fn() },
   play: async ({ canvas, userEvent, args }) => {
     const item = args.items[0]
-    const { card, trigger } = await waitFor(() => {
+    const { card } = await waitFor(() => {
       const card = canvas.getByRole('article', { name: item.title })
       const trigger = within(card).getByRole('button', {
         name: /^Voir la fiche/,
       })
       expect(trigger.querySelector('img')).toHaveAttribute('src', item.thumb)
       expect(card.querySelector('.artwork-watermark')).toBeVisible()
-      return { card, trigger }
+      return { card }
     })
-    await userEvent.pointer([{ keys: '[TouchA]', target: trigger }])
+    const more = within(card).getByRole('button', {
+      name: /^Plus d’actions pour/,
+    })
+    more.focus()
+    await userEvent.keyboard('{Enter}')
     const panel = await within(card).findByRole('group', { name: item.title })
     await expect(panel).toHaveAttribute('data-presentation', 'ranked')
     const art = panel.querySelector('.artwork-preview-hero')!
@@ -256,7 +261,12 @@ export const RankedPreview: Story = {
     await expect(args.onSelect).not.toHaveBeenCalled()
     await userEvent.click(play)
     await expect(args.onPlay).toHaveBeenCalledWith(item, true)
-    await userEvent.unhover(card)
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(
+        within(card).queryByRole('group', { name: item.title }),
+      ).toBeNull(),
+    )
     await userEvent.hover(card)
     await within(card).findByRole('group', { name: item.title })
   },
@@ -276,14 +286,17 @@ export const RankedFallbackTitles: Story = {
     ],
   },
   play: async ({ canvas, userEvent, args }) => {
-    // Use the keyboard so opening and dismissing each preview also checks focus.
-    await userEvent.tab()
+    // Use the keyboard disclosure button so opening and dismissing each preview checks focus.
     for (const item of args.items) {
       const card = canvas.getByRole('article', { name: item.title })
       const trigger = within(card).getByRole('button', {
         name: /^Voir la fiche/,
       })
-      trigger.focus()
+      const more = within(card).getByRole('button', {
+        name: /^Plus d’actions pour/,
+      })
+      more.focus()
+      await userEvent.keyboard('{Enter}')
       const panel = await within(card).findByRole('group', { name: item.title })
       const art = panel.querySelector<HTMLElement>('.artwork-preview-hero')!
       const heading = await within(art).findByRole('heading', {
@@ -317,8 +330,9 @@ export const RankedFallbackTitles: Story = {
     }
     const first = canvas.getByRole('article', { name: args.items[0].title })
     within(first)
-      .getByRole('button', { name: /^Voir la fiche/ })
+      .getByRole('button', { name: /^Plus d’actions pour/ })
       .focus()
+    await userEvent.keyboard('{Enter}')
     await within(first).findByRole('heading', { name: args.items[0].title })
   },
 }

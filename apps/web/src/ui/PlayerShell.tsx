@@ -96,6 +96,7 @@ export function PlayerShell({
       onKeyDown={onKeyDown}
       data-motion={reduced ? 'reduced' : 'full'}
       onCancel={(event) => {
+        if (event.defaultPrevented) return
         event.preventDefault()
         onClose()
       }}

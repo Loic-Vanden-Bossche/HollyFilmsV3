@@ -179,13 +179,18 @@ export function RequestsPage({
     </div>
   )
   const Heading = embedded ? 'h2' : 'h1'
+  const SubHeading = embedded ? 'h3' : 'h2'
   const content = (
     <div
       className={embedded ? 'requests-page requests-embedded' : 'requests-page'}
     >
       {!embedded && tabs}
       {section === 'subtitles' ? (
-        <SubtitleRequests session={session} administrator={administrator} />
+        <SubtitleRequests
+          session={session}
+          administrator={administrator}
+          embedded={embedded}
+        />
       ) : (
         <>
           <motion.div
@@ -360,7 +365,7 @@ export function RequestsPage({
           ) : data.isError ? (
             <EmptyState
               role="alert"
-              headingAs="h2"
+              headingAs={SubHeading}
               title={localizeError(
                 t,
                 data.error,
@@ -375,7 +380,7 @@ export function RequestsPage({
           ) : !data.data?.items.length ? (
             <EmptyState
               role="status"
-              headingAs="h2"
+              headingAs={SubHeading}
               icon={<Clock3 size={32} />}
               title={t('Aucune demande pour le moment.')}
               action={
@@ -416,7 +421,7 @@ export function RequestsPage({
                             · {item.title.year}
                             {item.is4k ? ' · 4K' : ''}
                           </p>
-                          <h2>{item.title.title}</h2>
+                          <SubHeading>{item.title.title}</SubHeading>
                         </div>
                         <motion.span
                           key={status(item)}

@@ -66,6 +66,7 @@ export function MediaProviders({
 }: MediaProvidersProps) {
   const { t, locale } = useI18n()
   const reduced = usePerformanceReducedMotion()
+  const present = useIsPresent()
   const [settings, setSettings] = useState(false),
     [searching, setSearching] = useState(false),
     [search, setSearch] = useState('')
@@ -185,7 +186,7 @@ export function MediaProviders({
                 <motion.a
                   key={p.id}
                   className="detail-provider"
-                  layout={reduced ? false : 'position'}
+                  layout={reduced || !present ? false : 'position'}
                   layoutDependency={searching ? search : region}
                   transition={{ duration: duration.micro, ease: ease.out }}
                   href={safeExternalUrl(providers.url)}

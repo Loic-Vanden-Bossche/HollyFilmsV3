@@ -364,6 +364,7 @@ function AuthDialog({
         pressedBackdrop.current = false
       }}
       onCancel={(event) => {
+        if (event.defaultPrevented) return
         event.preventDefault()
         onClose()
       }}

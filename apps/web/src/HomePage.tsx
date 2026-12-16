@@ -45,7 +45,7 @@ import {
 import { useHomeShelfLocation } from './ui/use-home-shelf-location.ts'
 import { allowPageScrollInterruption, scrollPageTo } from './ui/page-scroll.ts'
 import { LibraryTransition } from './ui/LibraryTransition.tsx'
-import { LibraryView } from './ui/LibraryView.tsx'
+import { LibraryFooter, LibraryView } from './ui/LibraryView.tsx'
 import { GooeyNav, ShinyText } from './components/reactbits/Effects.tsx'
 import { MotionEnvironment } from './components/reactbits/MotionEnvironment.tsx'
 import { duration, ease as curves } from './motion/tokens.ts'
@@ -596,6 +596,7 @@ export function HomePage({
     filter !== 'all' ? (
       <LibraryView
         page={filter}
+        hideFooter
         items={items}
         collections={collections}
         collectionId={collectionId}
@@ -759,6 +760,40 @@ export function HomePage({
         mainClassName="home-page-content"
         afterMain={
           <>
+            {!searchActive &&
+              (browsing ? (
+                <LibraryFooter page={filter} />
+              ) : (
+                <footer className="home-footer">
+                  <span>
+                    HOLLYFILMS <strong>3.0</strong>
+                  </span>
+                  <span>{t('Votre bibliothèque. Votre rythme.')}</span>
+                  {!reduced && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-pressed={backgroundPaused}
+                      onClick={() => setBackgroundPaused((value) => !value)}
+                    >
+                      {backgroundPaused ? (
+                        <Play size={13} aria-hidden="true" />
+                      ) : (
+                        <Pause size={13} aria-hidden="true" />
+                      )}
+                      {backgroundPaused
+                        ? t('Animer le fond')
+                        : t('Mettre le fond en pause')}
+                    </Button>
+                  )}
+                  {!reduced && (
+                    <Button variant="ghost" size="sm" onClick={replayOpening}>
+                      <RotateCcw size={13} aria-hidden="true" />
+                      {t('Revoir l’ouverture')}
+                    </Button>
+                  )}
+                </footer>
+              ))}
             {!playbackOpen && (
               <AnimatePresence>
                 {selected && (
@@ -863,6 +898,9 @@ export function HomePage({
                   >
                     <div className="home-hero-shade" />
                     <div className="home-hero-copy">
+                      <h1 className="sr-only" id="home-title">
+                        {t('Votre bibliothèque.')}
+                      </h1>
                       <p className="home-eyebrow">
                         <span />
                         {t('À L’AFFICHE')}
@@ -893,6 +931,9 @@ export function HomePage({
                     <div className="home-hero-media" aria-hidden="true" />
                     <div className="home-hero-shade" />
                     <div className="home-hero-copy">
+                      <h1 className="sr-only" id="home-title">
+                        {t('Votre bibliothèque.')}
+                      </h1>
                       <p className="home-eyebrow">
                         <span />
                         {t('VOTRE BIBLIOTHÈQUE')}
@@ -953,7 +994,7 @@ export function HomePage({
                   ) : state === 'error' ? (
                     <EmptyState
                       role="alert"
-                      headingAs="h3"
+                      headingAs="h2"
                       icon={<Film size={30} />}
                       title={t('Impossible de charger le catalogue.')}
                       description={t('Réessayez dans un instant.')}
@@ -967,7 +1008,7 @@ export function HomePage({
                   ) : items.length === 0 ? (
                     <EmptyState
                       role="status"
-                      headingAs="h3"
+                      headingAs="h2"
                       icon={<Search size={30} />}
                       title={t('La bibliothèque est encore vide.')}
                       description={t(
@@ -996,35 +1037,6 @@ export function HomePage({
                       {themes.map(renderShelf)}
                     </>
                   )}
-                  <footer className="home-footer">
-                    <span>
-                      HOLLYFILMS <strong>3.0</strong>
-                    </span>
-                    <span>{t('Votre bibliothèque. Votre rythme.')}</span>
-                    {!reduced && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-pressed={backgroundPaused}
-                        onClick={() => setBackgroundPaused((value) => !value)}
-                      >
-                        {backgroundPaused ? (
-                          <Play size={13} aria-hidden="true" />
-                        ) : (
-                          <Pause size={13} aria-hidden="true" />
-                        )}
-                        {backgroundPaused
-                          ? t('Animer le fond')
-                          : t('Mettre le fond en pause')}
-                      </Button>
-                    )}
-                    {!reduced && (
-                      <Button variant="ghost" size="sm" onClick={replayOpening}>
-                        <RotateCcw size={13} aria-hidden="true" />
-                        {t('Revoir l’ouverture')}
-                      </Button>
-                    )}
-                  </footer>
                 </div>
               </>
             )}

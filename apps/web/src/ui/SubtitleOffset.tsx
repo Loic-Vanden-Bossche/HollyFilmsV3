@@ -227,6 +227,24 @@ export function SubtitleOffset({
   useEffect(() => {
     if (draftGuard) stayButton.current?.focus({ preventScroll: true })
   }, [draftGuard])
+  const previousStep = useRef(step)
+  useLayoutEffect(() => {
+    if (!present) {
+      previousStep.current = step
+      return
+    }
+    if (previousStep.current === step) return
+    previousStep.current = step
+    const surface = panel.current
+    if (!surface) return
+    const nextTarget =
+      surface.querySelector<HTMLElement>(
+        '.sync-saved button:not(:disabled), fieldset input:not(:disabled), fieldset button:not(:disabled)',
+      ) ??
+      closeButton.current ??
+      surface
+    nextTarget.focus({ preventScroll: true })
+  }, [present, step])
   useEffect(() => {
     if (!present) return
     mounted.current = true
@@ -272,6 +290,7 @@ export function SubtitleOffset({
   useEffect(() => {
     if (!present) return
     const escape = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return
       if (e.key === 'Escape') {
         e.preventDefault()
         e.stopImmediatePropagation()
@@ -280,6 +299,7 @@ export function SubtitleOffset({
     }
     const dialog = panel.current?.closest('dialog')
     const cancelled = (e: Event) => {
+      if (e.defaultPrevented) return
       e.preventDefault()
       e.stopImmediatePropagation()
       backRef.current()
@@ -437,6 +457,7 @@ export function SubtitleOffset({
   return (
     <motion.section
       ref={panel}
+      tabIndex={-1}
       aria-label={t('Corriger la synchronisation')}
       className="subtitle-sync"
       data-reduced={reduced}
@@ -451,7 +472,46 @@ export function SubtitleOffset({
         transition: { duration: reduced ? 0 : duration.press, ease: ease.in },
       }}
       transition={{ duration: reduced ? 0 : duration.panel, ease: ease.out }}
-      onKeyDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        e.stopPropagation()
+        if (e.key !== 'Tab') return
+        const scope = draftGuard
+          ? (e.currentTarget.querySelector<HTMLElement>('.sync-draft-guard') ??
+            e.currentTarget)
+          : e.currentTarget
+        const targets = Array.from(
+          scope.querySelectorAll<HTMLElement>(
+            'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter(
+          (el) =>
+            !el.closest('[inert], [aria-hidden="true"]') &&
+            el.getAttribute('aria-hidden') !== 'true' &&
+            el.getClientRects().length > 0 &&
+            getComputedStyle(el).visibility !== 'hidden',
+        )
+        if (!targets.length) {
+          e.preventDefault()
+          e.currentTarget.focus({ preventScroll: true })
+          return
+        }
+        const first = targets[0]
+        const last = targets[targets.length - 1]
+        const active = document.activeElement
+        if (e.shiftKey) {
+          if (
+            active === first ||
+            !scope.contains(active) ||
+            active === e.currentTarget
+          ) {
+            e.preventDefault()
+            last.focus({ preventScroll: true })
+          }
+        } else if (active === last || !scope.contains(active)) {
+          e.preventDefault()
+          first.focus({ preventScroll: true })
+        }
+      }}
     >
       <header>
         <span className="sync-heading-icon">

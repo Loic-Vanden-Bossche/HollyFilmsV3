@@ -6,7 +6,9 @@ import { PrismaClient } from '../src/generated/prisma/client.ts'
 import { createApp } from '../src/app.ts'
 const movie = '11111111111111111111111111111111',
   user = '22222222222222222222222222222222',
-  other = '33333333333333333333333333333333'
+  other = '33333333333333333333333333333333',
+  canadianOnly = '44444444444444444444444444444444',
+  originalTitleInFrance = '55555555555555555555555555555555'
 test('media access, independent TMDB providers and persistent member reviews', async (t) => {
   const databaseUrl = process.env.HOLLYFILMS_TEST_DATABASE_URL
   assert.ok(
@@ -46,7 +48,19 @@ test('media access, independent TMDB providers and persistent member reviews', a
         JSON.stringify({
           Items: header.includes('other')
             ? []
-            : [{ Id: movie, Type: 'Movie', ProviderIds: { Tmdb: '123' } }],
+            : [
+                { Id: movie, Type: 'Movie', ProviderIds: { Tmdb: '123' } },
+                {
+                  Id: canadianOnly,
+                  Type: 'Series',
+                  ProviderIds: { Tmdb: '456' },
+                },
+                {
+                  Id: originalTitleInFrance,
+                  Type: 'Movie',
+                  ProviderIds: { Tmdb: '545611' },
+                },
+              ].filter((item) => query.getAll('ids').includes(item.Id)),
         }),
       )
     } else if (req.url?.startsWith('/Items/' + movie))
@@ -76,7 +90,97 @@ test('media access, independent TMDB providers and persistent member reviews', a
         'Bearer server-only-key',
       )
       remoteCalls++
-      const params = new URL(String(url)).searchParams
+      const { pathname, searchParams: params } = new URL(String(url))
+      if (params.get('language') === 'fr-FR') {
+        assert.equal(params.get('include_image_language'), 'fr,null')
+        assert.equal(params.get('append_to_response'), 'translations,images')
+        if (pathname === '/3/movie/545611')
+          return Response.json({
+            title: 'Everything Everywhere All at Once',
+            original_title: 'Everything Everywhere All at Once',
+            translations: {
+              translations: [
+                {
+                  iso_639_1: 'fr',
+                  iso_3166_1: 'FR',
+                  data: {
+                    title: '',
+                    overview: 'Une famille dans le multivers.',
+                  },
+                },
+                {
+                  iso_639_1: 'fr',
+                  iso_3166_1: 'CA',
+                  data: { title: 'Tout, partout, tout à la fois' },
+                },
+              ],
+            },
+            images: {
+              posters: [
+                {
+                  iso_639_1: 'fr',
+                  iso_3166_1: 'CA',
+                  file_path: '/canadian.jpg',
+                },
+                { iso_639_1: 'fr', file_path: '/untagged.jpg' },
+                { iso_639_1: null, file_path: '/untitled.jpg' },
+                { iso_639_1: 'fr', iso_3166_1: 'FR', file_path: '/france.jpg' },
+              ],
+              backdrops: [
+                {
+                  iso_639_1: 'fr',
+                  iso_3166_1: 'CA',
+                  file_path: '/canada-wide.jpg',
+                },
+                {
+                  iso_639_1: 'fr',
+                  iso_3166_1: 'FR',
+                  file_path: '/france-wide.jpg',
+                },
+              ],
+              logos: [
+                { iso_639_1: 'fr', iso_3166_1: 'CA', file_path: '/canada.png' },
+                { iso_639_1: 'fr', iso_3166_1: 'FR', file_path: '/france.png' },
+              ],
+            },
+          })
+        const canadian = {
+          iso_639_1: 'fr',
+          iso_3166_1: 'CA',
+          data: {
+            title: 'Mission de la dernière chance',
+            overview: 'Résumé québécois.',
+          },
+        }
+        return Response.json({
+          title: canadian.data.title,
+          overview: canadian.data.overview,
+          translations: {
+            translations: [
+              canadian,
+              ...(pathname === '/3/movie/123'
+                ? [
+                    {
+                      iso_639_1: 'fr',
+                      iso_3166_1: 'FR',
+                      data: {
+                        title: 'Projet Dernière Chance',
+                        overview: 'Résumé français.',
+                      },
+                    },
+                  ]
+                : []),
+            ],
+          },
+          images: {
+            backdrops: [
+              { iso_639_1: 'fr', file_path: '/fr-wide.jpg' },
+              { iso_639_1: null, file_path: '/neutral.jpg' },
+            ],
+            logos: [{ iso_639_1: 'fr', file_path: '/fr.png' }],
+          },
+        })
+      }
       if (params.has('append_to_response'))
         return Response.json({
           title: 'Project Hail Mary',
@@ -170,10 +274,34 @@ test('media access, independent TMDB providers and persistent member reviews', a
     (await app.inject({ url: localePath + '&locale=zh-Hans' })).statusCode,
     401,
   )
-  assert.equal(
-    (await app.inject({ url: localePath + '&locale=fr', headers })).statusCode,
-    400,
-  )
+  const french = await app.inject({
+    url:
+      localePath +
+      ',' +
+      canadianOnly +
+      ',' +
+      originalTitleInFrance +
+      '&locale=fr',
+    headers,
+  })
+  assert.equal(french.statusCode, 200)
+  assert.deepEqual(french.json(), {
+    items: {
+      [movie]: {
+        title: 'Projet Dernière Chance',
+        overview: 'Résumé français.',
+        backdrop: 'https://image.tmdb.org/t/p/w1280/neutral.jpg',
+      },
+      [originalTitleInFrance]: {
+        title: 'Everything Everywhere All at Once',
+        overview: 'Une famille dans le multivers.',
+        poster: 'https://image.tmdb.org/t/p/w500/france.jpg',
+        thumb: 'https://image.tmdb.org/t/p/w780/france-wide.jpg',
+        logo: 'https://image.tmdb.org/t/p/w500/france.png',
+      },
+    },
+    retry: false,
+  })
   const chinese = await app.inject({
     url: localePath + '&locale=zh-Hans',
     headers,

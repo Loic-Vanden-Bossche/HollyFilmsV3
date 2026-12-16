@@ -380,24 +380,20 @@ export function PlaybackPlayer({
   }>()
   const syncOpening = useRef(0)
   const syncTrigger = useRef<HTMLButtonElement | null>(null)
+  const restoreFocusAfterOffset = useRef(false)
   const closeOffset = useCallback(() => {
+    restoreFocusAfterOffset.current = true
     setEditor(undefined)
-    if (syncTrigger.current?.isConnected) {
-      syncTrigger.current.focus({ preventScroll: true })
-      return
-    }
-    videoRef.current
-      ?.closest('.player-viewport')
-      ?.querySelector<HTMLButtonElement>(
-        '.player-controls [data-subtitles-trigger]',
-      )
-      ?.focus({ preventScroll: true })
-  }, [videoRef])
+    setControlsVisible(true)
+  }, [])
   const [subtitleStyles, setSubtitleStyles] = useState(saved.subtitleStyles)
   const filterId = useId()
   const [autoNext, setAutoNext] = useState(saved.autoNext)
   const [askAfterEpisodes, setAskAfterEpisodes] = useState(
     saved.askAfterEpisodes,
+  )
+  const [singleKeyShortcuts, setSingleKeyShortcuts] = useState(
+    saved.singleKeyShortcuts,
   )
   const [continueNext, setContinueNext] = useState<PlaybackTarget>()
   const [upNextCancelledId, setUpNextCancelledId] = useState<string>()
@@ -640,6 +636,23 @@ export function PlaybackPlayer({
         : current,
     )
   }, [editorKey, sameRevision])
+  useLayoutEffect(() => {
+    if (offsetOpen || !restoreFocusAfterOffset.current) return
+    restoreFocusAfterOffset.current = false
+    if (
+      syncTrigger.current?.isConnected &&
+      !syncTrigger.current.closest('[inert]')
+    ) {
+      syncTrigger.current.focus({ preventScroll: true })
+      return
+    }
+    videoRef.current
+      ?.closest('.player-viewport')
+      ?.querySelector<HTMLButtonElement>(
+        '.player-controls [data-subtitles-trigger]',
+      )
+      ?.focus({ preventScroll: true })
+  }, [offsetOpen, videoRef])
   function openSync(slot: Slot, trigger: HTMLButtonElement) {
     syncTrigger.current = trigger
     const snapshot = services[slot].snapshot
@@ -811,6 +824,7 @@ export function PlaybackPlayer({
       autoNext,
       askAfterEpisodes,
       bitrate: player.preferredBitrate ?? 0,
+      singleKeyShortcuts,
     })
   }, [
     userId,
@@ -822,6 +836,7 @@ export function PlaybackPlayer({
     autoNext,
     askAfterEpisodes,
     player.preferredBitrate,
+    singleKeyShortcuts,
   ])
 
   useEffect(() => {
@@ -1188,7 +1203,14 @@ export function PlaybackPlayer({
       return
 
     const key = event.key.toLowerCase()
-    if (key === ' ' && origin.closest('button, [role="button"], summary'))
+    if (
+      (key === ' ' || ['k', 'j', 'l', 'm', 'f', 'c', '?'].includes(key)) &&
+      origin.closest(
+        'button, [role="button"], summary, a[href], input, select, textarea, [contenteditable="true"]',
+      )
+    )
+      return
+    if (!singleKeyShortcuts && ['k', 'j', 'l', 'm', 'f', 'c'].includes(key))
       return
     if (event.repeat && [' ', 'k', 'm', 'c', 'f'].includes(key)) {
       event.preventDefault()
@@ -1890,6 +1912,15 @@ export function PlaybackPlayer({
                         className="player-settings-switch"
                       />
                     )}
+                    <Switch
+                      label={t('Raccourcis clavier à une touche')}
+                      description={t(
+                        'Utiliser k, j, l, m, f et c pendant la lecture.',
+                      )}
+                      checked={singleKeyShortcuts}
+                      onCheckedChange={setSingleKeyShortcuts}
+                      className="player-settings-switch"
+                    />
                     <div className="player-menu-actions">
                       {!devices.destination && (
                         <button

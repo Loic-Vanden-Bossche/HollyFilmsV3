@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { animate, stagger } from 'motion/react'
-import { X } from 'lucide-react'
+import { MoreHorizontal, X } from 'lucide-react'
 import type { JellyfinSession } from '@hollyfilms/shared/accounts'
 import type { LibraryImage } from '@hollyfilms/shared/library'
 import { useI18n } from '../i18n/I18nProvider.tsx'
@@ -18,7 +18,6 @@ import { ArtworkCardFrame } from './ArtworkCardFrame.tsx'
 import { MediaArtwork } from './MediaArtwork.tsx'
 import {
   artworkActivated,
-  restoringArtworkFocus,
   useArtworkNavigation,
 } from './artwork-hero-context.ts'
 import { useArtworkMorph } from './use-artwork-morph.ts'
@@ -190,6 +189,7 @@ export function ArtworkPreview({
   const id = useId()
   const root = useRef<HTMLElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
+  const moreButton = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const videoTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -199,7 +199,7 @@ export function ArtworkPreview({
     if (!canPlayHoverVideo) clearTimeout(videoTimer.current)
   }, [canPlayHoverVideo])
   const touch = useRef(false)
-  const restoringFocus = useRef(false)
+  const focusContentOnOpen = useRef(false)
   const [frame, setFrame] = useState<
     ReturnType<typeof placement> & { fromHover: boolean }
   >()
@@ -267,9 +267,7 @@ export function ArtworkPreview({
   }
   const onEscapeRetract = useEffectEvent(retractPreview)
   function restoreFocus() {
-    restoringFocus.current = true
     trigger.current?.focus({ preventScroll: true })
-    restoringFocus.current = false
   }
   function restoreThenHide() {
     restoreFocus()
@@ -462,10 +460,14 @@ export function ArtworkPreview({
     }
     const escapeOutside = (event: KeyboardEvent) => {
       if (
+        !event.defaultPrevented &&
         event.key === 'Escape' &&
         event.target instanceof Element &&
         event.target.closest('dialog[open]') === dialog &&
-        !anchor.contains(event.target)
+        !anchor.contains(event.target) &&
+        !event.target.closest(
+          '.holly-select-popup, .account-menu, .cinema-search[data-expanded="true"], details[open], [role="dialog"]',
+        )
       ) {
         event.preventDefault()
         event.stopPropagation()
@@ -518,6 +520,15 @@ export function ArtworkPreview({
       window.removeEventListener('blur', hide)
     }
   }, [frame, wide, cinematic, presentation])
+
+  useLayoutEffect(() => {
+    if (!open || !focusContentOnOpen.current) return
+    focusContentOnOpen.current = false
+    const target = panel.current?.querySelector<HTMLElement>(
+      '.artwork-preview-content button, .artwork-preview-content a[href], .artwork-preview-close',
+    )
+    target?.focus({ preventScroll: true })
+  }, [open])
 
   useArtworkMorph({
     slot: root,
@@ -637,33 +648,12 @@ export function ArtworkPreview({
                 onPointerDown={(event) => {
                   touch.current = event.pointerType !== 'mouse'
                 }}
-                onFocus={(event) => {
-                  // Restoring focus from a dialog must leave the returning
-                  // card at the same size as its destination snapshot.
-                  if (
-                    !restoringFocus.current &&
-                    !touch.current &&
-                    !restoringArtworkFocus.has(event.currentTarget) &&
-                    event.target.matches(':focus-visible')
-                  )
-                    show()
-                }}
                 onKeyDown={() => {
                   touch.current = false
                 }}
                 onClick={(event) => {
-                  // When a shelf mounts under an active finger, the browser
-                  // can deliver the click here after pointerdown hit its slot.
-                  const pointerType =
-                    'pointerType' in event.nativeEvent &&
-                    event.nativeEvent.pointerType
-                  const tapped =
-                    event.detail !== 0 &&
-                    (touch.current ||
-                      pointerType === 'touch' ||
-                      pointerType === 'pen')
                   touch.current = false
-                  if (!open && (tapped || !onSelect)) show()
+                  if (!open && !onSelect) show()
                   else if (onSelect) select(event.currentTarget)
                   else if (open) restoreThenHide()
                 }}
@@ -672,6 +662,21 @@ export function ArtworkPreview({
               </button>
               {triggerOverlay && (
                 <div aria-hidden={open || undefined}>{triggerOverlay}</div>
+              )}
+              {!open && onSelect && children && (
+                <button
+                  ref={moreButton}
+                  type="button"
+                  className="artwork-preview-more"
+                  aria-label={t('Plus d’actions pour {title}', { title })}
+                  aria-expanded={open}
+                  onClick={() => {
+                    focusContentOnOpen.current = true
+                    show()
+                  }}
+                >
+                  <MoreHorizontal size={16} aria-hidden="true" />
+                </button>
               )}
             </div>
             {frame && (
@@ -702,6 +707,7 @@ export function ArtworkPreview({
                   <button
                     type="button"
                     tabIndex={-1}
+                    aria-hidden="true"
                     className="artwork-preview-open"
                     aria-label={t('Ouvrir {title}', { title })}
                     data-artwork-open={destination}

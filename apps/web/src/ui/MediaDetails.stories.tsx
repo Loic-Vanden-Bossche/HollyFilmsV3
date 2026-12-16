@@ -164,9 +164,15 @@ export const RelatedCards: Story = {
     })[0]
     const menuLabel =
       'Plus d’actions pour ' + detailedRelations.similar[0].title
-    await expect(canvas.queryByLabelText(menuLabel)).not.toBeInTheDocument()
+    await expect(rail.querySelector('.detail-card-menu')).toBeNull()
     await userEvent.hover(trigger)
-    const menu = await canvas.findByLabelText(menuLabel)
+    const menu = await waitFor(() => {
+      const summary = rail.querySelector<HTMLElement>(
+        '.detail-card-menu summary',
+      )
+      expect(summary).toHaveAttribute('aria-label', menuLabel)
+      return summary!
+    })
     await userEvent.click(menu)
     await expect(menu.parentElement).toHaveAttribute('open')
     await userEvent.click(
@@ -179,7 +185,13 @@ export const RelatedCards: Story = {
       false,
     )
     await userEvent.hover(trigger)
-    const reopenedMenu = await canvas.findByLabelText(menuLabel)
+    const reopenedMenu = await waitFor(() => {
+      const summary = rail.querySelector<HTMLElement>(
+        '.detail-card-menu summary',
+      )
+      expect(summary).toHaveAttribute('aria-label', menuLabel)
+      return summary!
+    })
     await userEvent.click(reopenedMenu)
     await userEvent.click(
       within(reopenedMenu.parentElement!).getByRole('button', {
@@ -270,7 +282,7 @@ export const DelayedDetails: Story = {
   play: async ({ canvas, userEvent }) => {
     await canvas.findByRole(
       'button',
-      { name: /Maya Laurent/ },
+      { name: 'Maya Laurent' },
       { timeout: 2500 },
     )
     await userEvent.click(canvas.getByRole('button', { name: 'Distribution' }))

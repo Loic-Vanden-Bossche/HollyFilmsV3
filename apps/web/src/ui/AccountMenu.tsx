@@ -36,13 +36,25 @@ export function AccountMenu({
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const id = useId()
+  const unreadHintId = useId()
   useEffect(() => {
     if (!open) return
     function dismiss(event: PointerEvent) {
       if (!root.current?.contains(event.target as Node)) setOpen(false)
     }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      setOpen(false)
+      trigger.current?.focus({ preventScroll: true })
+    }
     document.addEventListener('pointerdown', dismiss)
-    return () => document.removeEventListener('pointerdown', dismiss)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('keydown', onKeyDown)
+    }
   }, [open])
   return (
     <div
@@ -66,11 +78,7 @@ export function AccountMenu({
           type="button"
           className="account-menu-trigger"
           aria-label={t('Menu du compte : {name}', { name: username })}
-          aria-description={
-            unreadNotifications
-              ? t('Non lues · {count}', { count: unreadNotifications })
-              : undefined
-          }
+          aria-describedby={unreadNotifications > 0 ? unreadHintId : undefined}
           aria-expanded={open}
           aria-controls={open ? id : undefined}
           onClick={() => setOpen((value) => !value)}
@@ -88,6 +96,11 @@ export function AccountMenu({
           />
         </button>
       </Tooltip>
+      {unreadNotifications > 0 && (
+        <span id={unreadHintId} className="sr-only">
+          {t('Non lues · {count}', { count: unreadNotifications })}
+        </span>
+      )}
       <AnimatePresence>
         {open && (
           <AccountLinks
@@ -169,12 +182,14 @@ function AccountLinks({
         <Bell size={18} aria-hidden="true" />
         <span>{t('Notifications')}</span>
         {unread > 0 && (
-          <span
-            className="account-unread-count"
-            aria-label={t('Non lues · {count}', { count: unread })}
-          >
-            {unread > 99 ? '99+' : unread}
-          </span>
+          <>
+            <span className="sr-only">
+              {t('Non lues · {count}', { count: unread })}
+            </span>
+            <span className="account-unread-count" aria-hidden="true">
+              {unread > 99 ? '99+' : unread}
+            </span>
+          </>
         )}
       </AppLink>
       {onSignOut && (

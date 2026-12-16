@@ -163,7 +163,7 @@
   gap: 16px;
   margin-bottom: 24px;
 }
-.admin-inbox-heading h3 {
+.admin-inbox-heading :is(h2, h3) {
   font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.025em;

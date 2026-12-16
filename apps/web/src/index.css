@@ -214,7 +214,15 @@
     font-feature-settings: 'ss01' on;
   }
 
-  :where(a, button, input, select, textarea):focus-visible {
+  :where(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]:not([tabindex='-1'])
+  ):focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
   }
 }

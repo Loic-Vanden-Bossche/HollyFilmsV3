@@ -268,7 +268,7 @@ export function PlayerControls({
               data-subtitles-trigger
               data-player-menu-trigger="subtitles"
               aria-label={t('Sous-titres')}
-              aria-pressed={subtitles}
+              data-subtitles-active={subtitles || undefined}
               aria-expanded={openPanel === 'subtitles'}
               onClick={(event) => onSubtitles(event.currentTarget)}
             >

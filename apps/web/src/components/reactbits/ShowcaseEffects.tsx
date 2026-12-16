@@ -328,7 +328,8 @@ export function CountUp({ value }: { value: number }) {
     return () => controls.stop()
   }, [number, value, running])
   return (
-    <span aria-label={String(value)}>
+    <span>
+      <span className="sr-only">{value.toLocaleString(locale)}</span>
       <motion.span aria-hidden="true">{formatted}</motion.span>
     </span>
   )

@@ -398,7 +398,8 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(100deg, #173e3d, #173052);
+  background-color: #173e3d;
+  background-image: linear-gradient(100deg, #173e3d, #173052);
   opacity: 0;
   transform: translateY(102%);
   transition:

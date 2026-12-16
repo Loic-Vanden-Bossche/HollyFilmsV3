@@ -135,18 +135,27 @@ export const Keyboard: Story = {
     })
     await userEvent.tab()
     await expect(trigger).toHaveFocus()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await expect(
+      canvas.queryByRole('group', { name: 'ORBITAL' }),
+    ).not.toBeInTheDocument()
+    await userEvent.keyboard('{Enter}')
+    await expect(args.onSelect).toHaveBeenCalledTimes(1)
+    const more = canvas.getByRole('button', {
+      name: 'Plus d’actions pour ORBITAL',
+    })
+    await userEvent.tab()
+    await expect(more).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
     const action = await canvas.findByRole('button', {
       name: 'Voir la fiche',
     })
-    await userEvent.tab()
     await expect(action).toHaveFocus()
     await userEvent.keyboard('{Escape}')
     await waitFor(() =>
       expect(trigger).toHaveAttribute('aria-expanded', 'false'),
     )
     await expect(trigger).toHaveFocus()
-    await userEvent.keyboard('{Enter}')
-    await expect(args.onSelect).toHaveBeenCalledTimes(1)
   },
 }
 
@@ -160,15 +169,10 @@ export const Touch: Story = {
   play: async ({ args, canvas, userEvent }) => {
     const trigger = canvas.getByRole('button', { name: 'ORBITAL' })
     await userEvent.pointer([{ keys: '[TouchA]', target: trigger }])
-    const panel = await canvas.findByRole('group', { name: 'ORBITAL' })
-    await expect(args.onSelect).not.toHaveBeenCalled()
-    await userEvent.pointer([
-      {
-        keys: '[TouchA]',
-        target: within(panel).getByRole('button', { name: 'Ouvrir ORBITAL' }),
-      },
-    ])
     await expect(args.onSelect).toHaveBeenCalledTimes(1)
+    await expect(
+      canvas.queryByRole('group', { name: 'ORBITAL' }),
+    ).not.toBeInTheDocument()
   },
 }
 

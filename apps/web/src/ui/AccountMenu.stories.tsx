@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, waitFor } from 'storybook/test'
+import { expect, fn, waitFor, within } from 'storybook/test'
 import { AccountMenu } from './AccountMenu.tsx'
 import { avatarFixture } from '../profile-fixtures.ts'
 
@@ -40,10 +40,14 @@ export const Member: Story = {
     await expect(
       canvas.getByRole('link', { name: 'Mes demandes' }),
     ).toHaveAttribute('href', '/requests')
+    const notificationsLink = canvas.getByRole('link', {
+      name: /Notifications/,
+    })
+    await expect(notificationsLink).toHaveAttribute('href', '/notifications')
     await expect(
-      canvas.getByRole('link', { name: /Notifications/ }),
-    ).toHaveAttribute('href', '/notifications')
-    await expect(canvas.getByLabelText('Non lues · 3')).toBeVisible()
+      within(notificationsLink).getByText('Non lues · 3'),
+    ).toBeInTheDocument()
+    await expect(within(notificationsLink).getByText('3')).toBeVisible()
     await expect(
       canvas.queryByRole('link', { name: 'Demandes de médias' }),
     ).not.toBeInTheDocument()

@@ -75,6 +75,9 @@ export const Loading: Story = {
     await expect(back).toHaveFocus()
     const muted = video.muted
     await userEvent.keyboard('m')
+    await expect(video.muted).toBe(muted)
+    video.focus()
+    await userEvent.keyboard('m')
     await expect(video.muted).toBe(!muted)
     await userEvent.keyboard('m')
     await expect(video.muted).toBe(muted)
@@ -85,6 +88,7 @@ export const Loading: Story = {
       canvasElement.querySelector('.player-artwork-hero img'),
     ).toBeInTheDocument()
     await expect(canvasElement.querySelector('iframe')).not.toBeInTheDocument()
+    back.focus()
     await userEvent.keyboard(' ')
     await expect(args.onClose).toHaveBeenCalledOnce()
   },

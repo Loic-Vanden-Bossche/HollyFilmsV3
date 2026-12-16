@@ -94,7 +94,7 @@ export function AdminPage({ session }: { session: JellyfinSession }) {
       aria-labelledby="admin-registrations-heading"
     >
       <div className="admin-inbox-heading">
-        <h3 id="admin-registrations-heading">{t('Demandes d’inscription')}</h3>
+        <h2 id="admin-registrations-heading">{t('Demandes d’inscription')}</h2>
       </div>
       <div
         className="admin-filters"

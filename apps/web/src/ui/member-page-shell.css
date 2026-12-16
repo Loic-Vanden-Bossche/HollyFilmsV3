@@ -63,6 +63,12 @@
     gap: 6px;
   }
 }
+@media (max-width: 740px), (pointer: coarse) {
+  .member-back {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
 
 @media (prefers-reduced-transparency: reduce) {
   .member-topbar-page {
