@@ -2191,7 +2191,9 @@ test(
     // fresh catalogue so a previously cached empty collection list can expire.
     await page.reload()
     await page.getByRole('button', { name: 'Collections', exact: true }).click()
-    await page.getByRole('button', { name: /Collection Test/ }).click()
+    await page
+      .getByRole('button', { name: 'Collection Test', exact: true })
+      .click()
     await page.getByRole('heading', { name: 'Collection Test.' }).waitFor()
     assert.equal(new URL(page.url()).searchParams.get('collection'), created.Id)
     await page.reload()
