@@ -8,16 +8,16 @@
 </p>
 
 <p align="center">
-  <a href="https://jellyfin.org/"><img src="https://img.shields.io/badge/Jellyfin-12-132335?style=flat-square&amp;logo=jellyfin&amp;logoColor=BA8DF1" alt="Jellyfin 12"></a>
-  <a href="https://docs.docker.com/compose/"><img src="https://img.shields.io/badge/Docker-Compose-132335?style=flat-square&amp;logo=docker&amp;logoColor=52B7FA" alt="Docker Compose"></a>
-  <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-18-132335?style=flat-square&amp;logo=postgresql&amp;logoColor=88C7EE" alt="PostgreSQL 18"></a>
+  <a href="https://jellyfin.org/"><img height="18" src="https://img.shields.io/badge/Jellyfin-12-132335?style=flat-square&amp;logo=jellyfin&amp;logoColor=BA8DF1" alt="Jellyfin 12"></a>
+  <a href="https://docs.docker.com/compose/"><img height="18" src="https://img.shields.io/badge/Docker-Compose-132335?style=flat-square&amp;logo=docker&amp;logoColor=52B7FA" alt="Docker Compose"></a>
+  <a href="https://www.postgresql.org/"><img height="18" src="https://img.shields.io/badge/PostgreSQL-18-132335?style=flat-square&amp;logo=postgresql&amp;logoColor=88C7EE" alt="PostgreSQL 18"></a>
 </p>
 
 <p align="center">
-  <a href="#quick-start"><strong>Install HollyFilms</strong></a> &nbsp;·&nbsp;
-  <a href="#product-tour">Product tour</a> &nbsp;·&nbsp;
-  <a href="docs/self-hosting.md">Server guide</a> &nbsp;·&nbsp;
-  <a href="#updates-and-backups">Updates and backups</a>
+  <a href="#quick-start"><strong>Quick start</strong></a> ·
+  <a href="#product-tour">Tour</a> ·
+  <a href="docs/self-hosting.md">Server guide</a> ·
+  <a href="#updates-and-backups">Updates</a>
 </p>
 
 ![HollyFilms welcome screen with a preview of recent additions to the library](docs/screenshots/landing.jpg)
@@ -36,7 +36,7 @@ HollyFilms runs on your server and plays in a browser. Connect an existing Jelly
     <td width="50%" valign="top">
       <a href="docs/screenshots/chapters.jpg"><img src="docs/screenshots/chapters.jpg" width="100%" alt="Chapter thumbnails and timestamps from Howl’s Moving Castle"></a>
       <h3>Jump back into a scene</h3>
-      Recognize a moment from a chapter preview and jump straight to it. Jellyfin saves your position so you can resume on another device.
+      Pick a chapter by its thumbnail, or resume on another device from the position Jellyfin saved.
     </td>
   </tr>
   <tr>
@@ -48,7 +48,7 @@ HollyFilms runs on your server and plays in a browser. Connect an existing Jelly
     <td width="50%" valign="top">
       <a href="docs/screenshots/discover.jpg"><img src="docs/screenshots/discover.jpg" width="100%" alt="More like this recommendations showing related Star Wars movies"></a>
       <h3>Plan the next movie night</h3>
-      Explore collections and related titles, save favorites, or read reviews from other members. Connect Seerr to request a missing movie or show.
+      Browse related movies and member reviews. If a title is missing, request it through Seerr.
     </td>
   </tr>
 </table>
@@ -87,10 +87,8 @@ sh install.sh
 
 The first build can take several minutes. Docker builds the web app and API from source, creates PostgreSQL, and runs migrations. You don’t need Node.js or a GitHub account.
 
-| Setup             | First sign-in                           | Where to add videos                                                                                                                                                        |
-| ----------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| New Jellyfin      | `HollyAdmin` and the password you chose | `HollyFilmsV3/media/films` for movies and `HollyFilmsV3/media/series` for shows. You can also [mount existing folders](docs/self-hosting.md#mount-existing-media-folders). |
-| Existing Jellyfin | Your usual Jellyfin account             | Keep managing media on your existing server.                                                                                                                               |
+- **New Jellyfin.** Sign in as `HollyAdmin` with the password you chose. Put movies in `HollyFilmsV3/media/films` and shows in `HollyFilmsV3/media/series`, or [mount existing folders](docs/self-hosting.md#mount-existing-media-folders).
+- **Existing Jellyfin.** Sign in with your usual account and keep adding media on your existing server.
 
 To invite someone, ask them to select **Create an account**. As an administrator, open `/admin` → **Users → Sign-up requests**. Newly approved accounts have access to all libraries by default. Review permissions before sharing access.
 
