@@ -31,8 +31,16 @@ const registrationSummary = {
   createdAt: true,
   decidedAt: true,
   decidedBy: true,
+  jellyfinId: true,
   lastError: true,
 } as const
+
+// Deleted Google accounts also use REJECTED but retain their Jellyfin ID.
+const canReapprove = ({
+  status,
+  jellyfinId,
+}: Pick<Registration, 'status' | 'jellyfinId'>) =>
+  status === 'REJECTED' && jellyfinId === null
 
 const normalizeName = (name: string) => name.toUpperCase()
 const technicalName = () => `hf-setup-${randomBytes(18).toString('hex')}`
@@ -340,33 +348,61 @@ export function accountService(
       })
     },
 
-    list: () =>
-      db.registration.findMany({
+    async list() {
+      const registrations = await db.registration.findMany({
         select: registrationSummary,
         orderBy: { createdAt: 'desc' },
-      }),
+      })
+      return registrations.map(({ jellyfinId, ...summary }) => ({
+        ...summary,
+        canReapprove: canReapprove({ status: summary.status, jellyfinId }),
+      }))
+    },
 
-    async approve(id: string, adminId: string) {
+    async approve(
+      id: string,
+      adminId: string,
+      reversal?: { password?: string },
+    ) {
       return locked(id, async () => {
         let registration = await getRegistration(id)
+        if (reversal && !canReapprove(registration))
+          throw new ApiError(
+            409,
+            'REQUEST_CHANGED',
+            'Cette demande a déjà été traitée. Actualise la page.',
+          )
         if (
           registration.status === 'ACTIVE' ||
           registration.status === 'AWAITING_PASSWORD'
         )
           return
-        if (registration.status === 'REJECTED')
+        if (registration.status === 'REJECTED' && !reversal)
           throw new ApiError(
             409,
             'ALREADY_REJECTED',
             'Cette demande a déjà été refusée.',
           )
+        let passwordHash: string | undefined
+        if (reversal && registration.method === 'PASSWORD') {
+          if (!reversal.password?.trim())
+            throw new ApiError(
+              400,
+              'INVALID_INPUT',
+              'Vérifie les informations saisies.',
+            )
+          passwordHash = await hash(reversal.password)
+        }
         registration = await db.registration.update({
           where: { id },
           data: {
             status: 'PROVISIONING',
             lastError: null,
-            decidedAt: registration.decidedAt ?? new Date(),
-            decidedBy: registration.decidedBy ?? adminId,
+            passwordHash,
+            decidedAt: reversal
+              ? new Date()
+              : (registration.decidedAt ?? new Date()),
+            decidedBy: reversal ? adminId : (registration.decidedBy ?? adminId),
           },
         })
         try {

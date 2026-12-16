@@ -42,6 +42,7 @@ export const Requests: Story = {
         username: 'Camille',
         method: 'PASSWORD',
         status: 'PENDING',
+        canReapprove: false,
         createdAt: '2026-01-12T10:00:00Z',
         decidedAt: null,
         decidedBy: null,
@@ -53,6 +54,7 @@ export const Requests: Story = {
         username: 'Google-example',
         method: 'GOOGLE',
         status: 'PROVISIONING',
+        canReapprove: false,
         createdAt: '2026-01-12T09:00:00Z',
         decidedAt: '2026-01-12T11:00:00Z',
         decidedBy: 'Alex',
@@ -68,6 +70,7 @@ export const Requests: Story = {
           request.id === id
             ? {
                 ...request,
+                canReapprove: action === 'reject',
                 status:
                   action === 'reject'
                     ? 'REJECTED'
@@ -116,7 +119,7 @@ export const ApproveAndFilter: Story = {
 }
 
 export const RejectAndRetry: Story = {
-  name: 'Refuser et reprendre une création',
+  name: 'Revenir sur un refus et reprendre une création',
   beforeEach: Requests.beforeEach,
   play: async ({ canvas, userEvent }) => {
     await canvas.findByText('Camille')
@@ -143,6 +146,28 @@ export const RejectAndRetry: Story = {
     await waitFor(() =>
       expect(canvas.queryByText('jo@example.com')).not.toBeInTheDocument(),
     )
+    await userEvent.click(canvas.getByRole('button', { name: 'Approuver' }))
+    const field = canvas.getByLabelText('Nouveau mot de passe')
+    await userEvent.type(field, 'court{Enter}')
+    await expect(field).toBeInvalid()
+    await userEvent.click(canvas.getByRole('button', { name: 'Annuler' }))
+    await expect(decideRegistration).toHaveBeenCalledTimes(2)
+    await userEvent.click(canvas.getByRole('button', { name: 'Approuver' }))
+    const password = canvas.getByLabelText('Nouveau mot de passe')
+    await expect(password).toHaveValue('')
+    await userEvent.type(password, 'exemple-test{Enter}')
+    await waitFor(() => expect(canvas.queryByText('Camille')).toBeNull())
+    await expect(decideRegistration).toHaveBeenLastCalledWith(
+      meta.args.session,
+      'password-example',
+      'reapprove',
+      'exemple-test',
+    )
+    await userEvent.click(canvas.getByRole('button', { name: /^Approuvées/ }))
+    await expect(await canvas.findByText('Camille')).toBeVisible()
+    await expect(
+      canvas.getByText('Approuvée · Première connexion requise'),
+    ).toBeVisible()
   },
 }
 

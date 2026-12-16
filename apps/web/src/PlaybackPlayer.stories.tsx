@@ -6,6 +6,11 @@ import { expect, fn, mocked, waitFor } from 'storybook/test'
 import { PlaybackPlayer } from './PlaybackPlayer.tsx'
 import { createPlaybackApi } from './playback/playback-api.ts'
 import type { PlaybackApi } from './playback/playback-api.ts'
+import {
+  savePlaybackPreferences,
+  subtitleYellow,
+} from './playback/preferences.ts'
+import { subtitlePreference } from './playback/subtitle-tracks.ts'
 import previewVideo from './assets/hero-preview.webm?url'
 import { homeItems } from './home-fixtures.ts'
 
@@ -21,6 +26,15 @@ function mockPlayback(
     ),
     resolve,
     stream,
+    mediaUrl: (path: string) => {
+      const cue = path.includes('/Subtitles/4/')
+        ? 'Le signal est clair.'
+        : 'The signal is clear.'
+      return (
+        'data:text/vtt;charset=utf-8,' +
+        encodeURIComponent(`WEBVTT\n\n00:00:00.000 --> 00:01:00.000\n${cue}\n`)
+      )
+    },
     details: async () => ({}),
     segments: async () => [],
     queue: async () => [],
@@ -138,6 +152,61 @@ export const KeyboardPlayback: Story = {
     await userEvent.keyboard('?')
     await waitFor(() => expect(shortcuts).not.toBeInTheDocument())
     await expect(video).toHaveFocus()
+  },
+}
+
+export const SavedSubtitles: Story = {
+  name: 'Sous-titres bilingues et styles mémorisés',
+  args: {
+    userId: 'storybook-saved-captions',
+    initialPaused: true,
+    resume: false,
+  },
+  beforeEach: ({ args }) => {
+    const key = 'hollyfilms.playback.' + args.userId
+    const previous = localStorage.getItem(key)
+    savePlaybackPreferences(args.userId, {
+      subtitleTracks: subtitlePreference(
+        'previous-episode',
+        { Index: 2, Language: 'fra' },
+        { Index: 3, Language: 'eng' },
+      ),
+      subtitleStyles: {
+        primary: { color: '#72f1ad', scale: 1, customized: true },
+        secondary: { color: subtitleYellow, scale: 1.2, customized: true },
+      },
+    })
+    mockPlayback(
+      async (target) => target,
+      async () => ({
+        url: previewVideo,
+        hls: false,
+        method: 'DirectPlay',
+        source: {
+          Id: 'next-episode',
+          MediaStreams: [
+            { Type: 'Video', Index: 0 },
+            { Type: 'Subtitle', Index: 2, Language: 'en', Codec: 'srt' },
+            { Type: 'Subtitle', Index: 4, Language: 'fr', Codec: 'srt' },
+          ],
+        },
+        sources: [],
+        sessionId: 'story-session',
+        offset: 0,
+      }),
+    )
+    return () => {
+      if (previous == null) localStorage.removeItem(key)
+      else localStorage.setItem(key, previous)
+    }
+  },
+  play: async ({ canvas }) => {
+    const primary = await canvas.findByText('Le signal est clair.')
+    const secondary = await canvas.findByText('The signal is clear.')
+    await expect(primary).toHaveAttribute('data-subtitle-slot', 'primary')
+    await expect(primary).toHaveStyle({ color: '#72f1ad' })
+    await expect(secondary).toHaveAttribute('data-subtitle-slot', 'secondary')
+    await expect(secondary).toHaveStyle({ color: subtitleYellow })
   },
 }
 

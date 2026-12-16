@@ -3,8 +3,61 @@ import test from 'node:test'
 import {
   refreshSubtitleSource,
   remapSubtitleIndex,
+  restoreSubtitles,
+  subtitlePreference,
 } from '../src/playback/subtitle-tracks.ts'
 import type { MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client/index.js'
+
+const french = {
+  Type: 'Subtitle',
+  Index: 2,
+  Language: 'fra',
+  Codec: 'srt',
+} as const
+const chinese = { Type: 'Subtitle', Index: 3, Language: 'zho' } as const
+
+test('a bilingual choice follows language and track variants across titles, not stream numbers', () => {
+  const saved = subtitlePreference('movie', french, chinese)
+  const episode = {
+    Id: 'episode',
+    MediaStreams: [
+      { ...french, Language: 'eng' },
+      { ...french, Index: 3, IsForced: true },
+      { ...french, Index: 4, IsHearingImpaired: true },
+      { ...french, Language: 'fre', Index: 5, Codec: 'ass' },
+      { ...chinese, Language: 'zh', Index: 7 },
+    ],
+  }
+  assert.deepEqual(restoreSubtitles(episode, saved), {
+    primary: 5,
+    secondary: 7,
+  })
+  assert.deepEqual(
+    restoreSubtitles({ Id: 'other', MediaStreams: [french] }, saved),
+    { primary: 2, secondary: -1 },
+  )
+  assert.equal(
+    restoreSubtitles({ Id: 'other', MediaStreams: [chinese] }, saved),
+    undefined,
+  )
+  assert.deepEqual(restoreSubtitles(episode, 'off'), {
+    primary: -1,
+    secondary: -1,
+  })
+  assert.equal(restoreSubtitles(episode, undefined), undefined)
+})
+
+test('unlabelled subtitles stay on their original source and the second slot never duplicates the first', () => {
+  const unknown = { ...french, Language: 'und' }
+  const saved = subtitlePreference('movie', unknown, unknown)
+  const source = { Id: 'movie', MediaStreams: [unknown] }
+  assert.deepEqual(restoreSubtitles(source, saved), {
+    primary: 2,
+    secondary: -1,
+  })
+  assert.equal(restoreSubtitles({ ...source, Id: 'episode' }, saved), undefined)
+})
+
 test('refreshing subtitle metadata preserves the active media source and remaps both selected languages', () => {
   const previous: MediaSourceInfo = {
     Id: 'source',

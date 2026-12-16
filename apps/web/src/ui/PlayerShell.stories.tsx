@@ -63,8 +63,13 @@ export const Playing: Story = {
       />
     ),
   },
-  play: async ({ canvas, args }) => {
-    await expect(canvas.getByText(args.title, { exact: true })).toBeVisible()
+  play: async ({ canvas, canvasElement, args }) => {
+    await waitFor(() =>
+      expect(canvas.getByText(args.title, { exact: true })).toBeVisible(),
+    )
+    await expect(
+      canvasElement.querySelector('.player-viewport'),
+    ).not.toHaveStyle({ cursor: 'none' })
     await expect(canvas.getByText('HollyFilms')).toBeVisible()
     await expect(
       canvas.getByRole('button', { name: 'Retour au catalogue' }),
@@ -74,8 +79,11 @@ export const Playing: Story = {
 
 export const HiddenControls: Story = {
   args: { ...Playing.args, showHeading: false },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByText('HollyFilms')).not.toBeVisible()
+    await expect(canvasElement.querySelector('.player-viewport')).toHaveStyle({
+      cursor: 'none',
+    })
     await expect(
       canvas.queryByRole('button', { name: 'Retour au catalogue' }),
     ).not.toBeInTheDocument()

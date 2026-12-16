@@ -704,11 +704,15 @@ test(
       undefined,
       { timeout: 8000 },
     )
+    const videoCursor = () =>
+      video.evaluate((element) => getComputedStyle(element).cursor)
+    assert.equal(await videoCursor(), 'none', 'idle playback hides the cursor')
     await page.keyboard.press('Space')
     assert(
       await video.evaluate((element) => element.paused),
       'Space still pauses after the clicked volume control becomes inert',
     )
+    assert.notEqual(await videoCursor(), 'none', 'pausing restores the cursor')
     await page.keyboard.press('m')
     await page.keyboard.press('Space')
     await expectContinuousPlayback('Space resumes after controls auto-hide')
@@ -742,6 +746,21 @@ test(
     })
     // Clicking dismisses a tooltip until the pointer leaves its trigger.
     await page.mouse.move(700, 400)
+    await playerView
+      .locator('.player-heading[data-visible="false"]')
+      .waitFor({ timeout: 8000 })
+    assert.equal(
+      await videoCursor(),
+      'none',
+      'fullscreen also hides the cursor',
+    )
+    await page.mouse.move(710, 400)
+    await playerView.locator('.player-heading[data-visible="true"]').waitFor()
+    assert.notEqual(
+      await videoCursor(),
+      'none',
+      'mouse movement restores the cursor',
+    )
     await leaveFullscreen.hover()
     await playerView
       .getByRole('tooltip', { name: 'Quitter le plein écran' })
@@ -801,8 +820,27 @@ test(
       name: 'Volume',
       exact: true,
     })
+    const previewVolume = playerView.locator('.player-volume-preview')
+    const initialVolume = await video.evaluate((element) => element.volume)
+    await volume.hover({ position: { x: 25, y: 18 } })
+    await previewVolume.waitFor()
+    const targetVolume = parseFloat(await previewVolume.innerText()) / 100
+    assert.equal(
+      await video.evaluate((element) => element.volume),
+      initialVolume,
+    )
+    await volume.click({ position: { x: 25, y: 18 } })
+    await until(
+      () =>
+        video.evaluate(
+          (element, value) => element.volume === value,
+          targetVolume,
+        ),
+      'click applies the volume shown on hover',
+    )
     await volume.focus()
     await page.keyboard.press('Home')
+    await previewVolume.waitFor({ state: 'detached' })
     await until(
       () => playerView.locator('video').evaluate((video) => video.volume === 0),
       'keyboard volume minimum',
@@ -828,6 +866,20 @@ test(
     await until(
       () => playerView.locator('video').evaluate((video) => video.volume === 1),
       'keyboard volume maximum',
+    )
+    await playerView.getByRole('button', { name: /^Couper le son$/ }).hover()
+    await volume.hover({ position: { x: 25, y: 18 } })
+    await page.mouse.wheel(0, 100)
+    await until(
+      async () =>
+        (await video.evaluate((element) => element.volume)) === 0.95 &&
+        (await previewVolume.innerText()) === '95 %',
+      'wheel uses the actual volume rather than the position under the pointer',
+    )
+    await page.mouse.wheel(0, -100)
+    await until(
+      () => video.evaluate((element) => element.volume === 1),
+      'wheel restores full volume',
     )
     assert.equal(
       await page.locator('.catalogue-backdrop canvas').count(),
@@ -1335,6 +1387,49 @@ test(
       'secondary appearance survives a reload',
     )
     assert.deepEqual(await mainCue.evaluate(readCaptionStyle), mainStyle)
+    stage = 'subtitle preferences on a fresh opening without track parameters'
+    await appearance.click()
+    const colorPicker = options().getByLabel('Couleur personnalisée')
+    await colorPicker.evaluate((input) => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      ).set.call(input, '#72f1ad')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await until(
+      async () =>
+        (await mainCue.evaluate(readCaptionStyle)).color ===
+        'rgb(114, 241, 173)',
+      'custom primary color',
+    )
+    const freshLink = new URL(page.url())
+    freshLink.searchParams.delete('sub')
+    freshLink.searchParams.delete('sub2')
+    await page.keyboard.press('Escape')
+    await options().waitFor({ state: 'detached' })
+    await playerView
+      .getByRole('button', { name: 'Retour au catalogue' })
+      .click()
+    await playerView.waitFor({ state: 'detached' })
+    await page.evaluate((url) => location.replace(url), freshLink.href)
+    await mainCue.waitFor()
+    await secondCue.waitFor()
+    assert.match(await mainCue.innerText(), /sous-titres de test/)
+    assert.match(await secondCue.innerText(), /中文字幕测试/)
+    assert.equal(
+      (await mainCue.evaluate(readCaptionStyle)).color,
+      'rgb(114, 241, 173)',
+    )
+    assert.deepEqual(await secondCue.evaluate(readCaptionStyle), chosenStyle)
+    await playerView
+      .getByRole('button', { name: 'Sous-titres', exact: true })
+      .click()
+    await appearance.click()
+    await options()
+      .getByRole('button', { name: 'Rétablir le style d’origine' })
+      .click()
+    await appearance.click()
     const chineseIndex = new URL(page.url()).searchParams.get('sub2')
     assert.match(chineseIndex ?? '', /^\d+$/)
     await secondarySync.click()

@@ -1,9 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
+import { motion } from 'motion/react'
+import { duration, ease } from '../motion/tokens.ts'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { Tooltip } from './Tooltip.tsx'
 import { usePerformanceReducedMotion } from '../performance/PerformanceProvider.tsx'
 import { Volume1, Volume2, VolumeX } from 'lucide-react'
 import '../player.css'
+
+const barCount = 20
 
 export function PlayerVolume({
   value,
@@ -19,6 +29,7 @@ export function PlayerVolume({
   const { t } = useI18n()
   const reduced = usePerformanceReducedMotion()
   const [sliderOpen, setSliderOpen] = useState(false)
+  const [hover, setHover] = useState<number | 'wheel'>()
   const controlRef = useRef<HTMLDivElement>(null)
   const adjustRef = useRef<HTMLDivElement>(null)
   const lastPointerType = useRef('')
@@ -43,6 +54,49 @@ export function PlayerVolume({
     }
   }, [sliderOpen])
   const level = muted ? 0 : Math.max(0, Math.min(1, value))
+  const preview = hover === 'wheel' ? Math.round(level * 100) : hover
+  const changeVolume = useEffectEvent(onChange)
+  useEffect(() => {
+    const adjust = adjustRef.current!
+    // Accumulate successive notches even before the next media volumechange.
+    let percent = Math.round(level * 100)
+    function onWheel(event: WheelEvent) {
+      if (
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey ||
+        Math.abs(event.deltaY) <= Math.abs(event.deltaX)
+      )
+        return
+      event.preventDefault()
+      setHover('wheel')
+      const next = Math.max(
+        0,
+        Math.min(100, percent - Math.sign(event.deltaY) * 5),
+      )
+      if (next === percent) return
+      percent = next
+      changeVolume(next / 100)
+    }
+    adjust.addEventListener('wheel', onWheel, { passive: false })
+    return () => adjust.removeEventListener('wheel', onWheel)
+  }, [level])
+
+  const litBars = Math.ceil(
+    (preview === undefined ? level : preview / 100) * barCount,
+  )
+  const previewBar = preview === undefined ? -1 : Math.max(0, litBars - 1)
+
+  function previewVolume(event: ReactPointerEvent<HTMLInputElement>) {
+    if (event.pointerType !== 'mouse') return setHover(undefined)
+    const { left, width } = event.currentTarget.getBoundingClientRect()
+    if (!width) return
+    const fraction = Math.max(0, Math.min(1, (event.clientX - left) / width))
+    setHover(Math.round(fraction * 100))
+  }
+  const clearPreview = () => setHover(undefined)
   const Icon = level === 0 ? VolumeX : level < 0.5 ? Volume1 : Volume2
   return (
     <div
@@ -95,13 +149,28 @@ export function PlayerVolume({
       </Tooltip>
       <div ref={adjustRef} className="player-volume-adjust">
         <div className="player-volume-meter" aria-hidden="true">
-          {Array.from({ length: 20 }, (_, index) => (
+          {Array.from({ length: barCount }, (_, index) => (
             <span
               key={index}
-              style={{ height: 4 + index * 0.7 }}
-              data-lit={level * 20 > index}
+              style={{ height: index === previewBar ? 22 : 4 + index * 0.7 }}
+              data-lit={index < litBars}
+              data-target={index === previewBar || undefined}
             />
           ))}
+          {preview !== undefined && (
+            <motion.div
+              className="player-volume-preview"
+              style={{ left: `${preview}%` }}
+              initial={reduced ? false : { opacity: 0, y: 3 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: reduced ? 0 : duration.press,
+                ease: ease.out,
+              }}
+            >
+              {preview} %
+            </motion.div>
+          )}
         </div>
         <input
           type="range"
@@ -111,6 +180,13 @@ export function PlayerVolume({
           value={level}
           aria-label={t('Volume')}
           aria-valuetext={`${Math.round(level * 100)} %`}
+          onPointerEnter={previewVolume}
+          onPointerDown={previewVolume}
+          onPointerMove={previewVolume}
+          onPointerLeave={clearPreview}
+          onPointerCancel={clearPreview}
+          onKeyDown={clearPreview}
+          onBlur={clearPreview}
           onChange={(event) => onChange(Number(event.currentTarget.value))}
         />
       </div>

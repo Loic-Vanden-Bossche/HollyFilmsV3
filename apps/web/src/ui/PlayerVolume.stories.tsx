@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, fireEvent } from 'storybook/test'
+import { expect, fn, fireEvent, waitFor } from 'storybook/test'
 import { PlayerVolume } from './PlayerVolume.tsx'
 
 const meta = {
   title: 'UI/Volume du lecteur',
   component: PlayerVolume,
+  parameters: { layout: 'centered' },
   args: { value: 0.65, muted: false, onChange: fn(), onMute: fn() },
   render: function Render(args) {
     const [value, setValue] = useState(args.value)
@@ -51,3 +52,60 @@ export const Interactive: Story = {
   },
 }
 export const Muted: Story = { args: { muted: true } }
+
+export const Wheel: Story = {
+  name: 'Régler le volume à la molette',
+  args: { value: 0.97 },
+  play: async ({ canvas, args }) => {
+    const speaker = canvas.getByRole('button', { name: 'Couper le son' })
+    if (!canvas.queryByRole('slider')) speaker.focus()
+    const slider = canvas.getByRole('slider', { name: 'Volume' })
+    const { left, width } = slider.getBoundingClientRect()
+    fireEvent.pointerMove(slider, {
+      pointerType: 'mouse',
+      clientX: left + width / 2,
+    })
+    await expect(await canvas.findByText('50 %')).toBeInTheDocument()
+    fireEvent.wheel(speaker, { deltaY: 100 })
+    fireEvent.wheel(slider, { deltaX: 100 })
+    fireEvent.wheel(slider, { deltaY: 100, ctrlKey: true })
+    await expect(args.onChange).not.toHaveBeenCalled()
+    fireEvent.wheel(slider, { deltaY: -100 })
+    await expect(args.onChange).toHaveBeenLastCalledWith(1)
+    await expect(slider).toHaveValue('1')
+    fireEvent.wheel(slider, { deltaY: 100 })
+    await expect(args.onChange).toHaveBeenLastCalledWith(0.95)
+    await expect(slider).toHaveAttribute('aria-valuetext', '95 %')
+    await expect(canvas.getByText('95 %')).toBeInTheDocument()
+    fireEvent.pointerOut(slider, { pointerType: 'mouse' })
+    await expect(canvas.queryByText('95 %')).toBeNull()
+  },
+}
+
+export const HoverPreview: Story = {
+  name: 'Prévisualiser le volume au survol',
+  args: { value: 1 },
+  play: async ({ canvas, canvasElement, args }) => {
+    if (!canvas.queryByRole('slider'))
+      canvas.getByRole('button', { name: 'Couper le son' }).focus()
+    const slider = canvas.getByRole('slider', { name: 'Volume' })
+    const { left, width } = slider.getBoundingClientRect()
+    const move = (pointerType: string) =>
+      fireEvent.pointerMove(slider, { pointerType, clientX: left + width / 2 })
+    move('touch')
+    await expect(canvas.queryByText('50 %')).toBeNull()
+    move('mouse')
+    await waitFor(() => expect(canvas.getByText('50 %')).toBeVisible())
+    await expect(slider).toHaveAttribute('aria-valuetext', '100 %')
+    await expect(
+      canvasElement.querySelectorAll('[data-lit="true"]'),
+    ).toHaveLength(10)
+    await expect(args.onChange).not.toHaveBeenCalled()
+    await expect(args.onMute).not.toHaveBeenCalled()
+    fireEvent.pointerOut(slider, { pointerType: 'mouse' })
+    await expect(canvas.queryByText('50 %')).toBeNull()
+    await expect(
+      canvasElement.querySelectorAll('[data-lit="true"]'),
+    ).toHaveLength(20)
+  },
+}

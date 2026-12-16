@@ -370,6 +370,8 @@ export default {
   'Approuvée · Première connexion requise': '已批准 · 需要首次登录',
   Approuvées: '已批准',
   Approuver: '批准',
+  'Le refus a effacé le mot de passe initial. Définis un nouveau mot de passe et transmets-le à {name}.':
+    '拒绝申请时已清除原密码。请设置新密码并告知 {name}。',
   'Appuyez sur Lire pour reprendre la lecture synchronisée.':
     '点击播放以恢复同步观看。',
   'Au catalogue': '目录内容',

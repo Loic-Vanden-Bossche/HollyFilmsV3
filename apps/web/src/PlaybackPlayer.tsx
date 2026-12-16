@@ -20,7 +20,10 @@ import { SubtitleSyncActions } from './ui/SubtitleSyncActions.tsx'
 import { SubtitleAppearance } from './ui/SubtitleAppearance.tsx'
 import {
   remapSubtitleIndex,
+  restoreSubtitles,
+  subtitlePreference,
   subtitleRevision,
+  type SubtitlePreference,
 } from './playback/subtitle-tracks.ts'
 import { Button } from './ui/Button.tsx'
 import { EmptyState } from './ui/EmptyState.tsx'
@@ -276,8 +279,11 @@ export function PlaybackPlayer({
   const [selectedSubtitle, setSelectedSubtitle] = useState<number | undefined>(
     initialOptions?.subtitle,
   )
+  const [preferredSubtitles, setPreferredSubtitles] = useState(
+    saved.subtitleTracks,
+  )
   const [secondarySubtitle, setSecondarySubtitle] = useState(
-    initialOptions?.subtitle === -1 ? -1 : (initialSecondarySubtitle ?? -1),
+    initialOptions?.subtitle === -1 ? -1 : initialSecondarySubtitle,
   )
   const pendingCaptionToggle = useRef(false)
   const pendingChapterSteps = useRef<(-1 | 1)[]>([])
@@ -286,8 +292,25 @@ export function PlaybackPlayer({
     (track) =>
       track.Type === 'Subtitle' && track.Index != null && track.Index >= 0,
   )
+  const tracksReady = player.requestIsActive && source?.MediaStreams != null
+  // An explicit link owns both slots. Match saved languages only once the
+  // requested source is active, never against the previous episode's indices.
+  const restored = useMemo(
+    () =>
+      tracksReady && selectedSubtitle == null && secondarySubtitle == null
+        ? restoreSubtitles(source, preferredSubtitles)
+        : undefined,
+    [
+      tracksReady,
+      selectedSubtitle,
+      secondarySubtitle,
+      source,
+      preferredSubtitles,
+    ],
+  )
   const requestedPrimary =
-    selectedSubtitle ?? source?.DefaultSubtitleStreamIndex
+    selectedSubtitle ?? restored?.primary ?? source?.DefaultSubtitleStreamIndex
+  const requestedSecondary = secondarySubtitle ?? restored?.secondary
   const primaryTrack = subtitles.find(
     (track) => track.Index === requestedPrimary,
   )
@@ -295,12 +318,11 @@ export function PlaybackPlayer({
   const secondaryTrack =
     primaryTrack &&
     subtitles.find(
-      (track) => track.Index === secondarySubtitle && track.Index !== primary,
+      (track) => track.Index === requestedSecondary && track.Index !== primary,
     )
   const secondary = secondaryTrack?.Index ?? -1
-  const tracksReady = player.requestIsActive && source?.MediaStreams != null
   const locationSubtitle =
-    selectedSubtitle != null && tracksReady
+    (selectedSubtitle != null || restored) && tracksReady
       ? primary
       : (selectedSubtitle ?? player.options.subtitle)
   const locationSecondary = tracksReady ? secondary : secondarySubtitle
@@ -308,10 +330,17 @@ export function PlaybackPlayer({
   // expired indices so selecting a primary later cannot revive an orphaned track.
   useEffect(() => {
     if (!tracksReady) return
-    if (selectedSubtitle != null && selectedSubtitle !== primary)
+    if (restored || (selectedSubtitle != null && selectedSubtitle !== primary))
       setSelectedSubtitle(primary)
     if (secondarySubtitle !== secondary) setSecondarySubtitle(secondary)
-  }, [tracksReady, selectedSubtitle, primary, secondarySubtitle, secondary])
+  }, [
+    tracksReady,
+    restored,
+    selectedSubtitle,
+    primary,
+    secondarySubtitle,
+    secondary,
+  ])
   const locationSource = player.requestIsActive
     ? source?.Id
     : player.options.sourceId
@@ -820,7 +849,6 @@ export function PlaybackPlayer({
       muted: localMedia.muted,
       rate: localMedia.rate,
       fit,
-      subtitleStyles,
       autoNext,
       askAfterEpisodes,
       bitrate: player.preferredBitrate ?? 0,
@@ -832,7 +860,6 @@ export function PlaybackPlayer({
     localMedia.muted,
     localMedia.rate,
     fit,
-    subtitleStyles,
     autoNext,
     askAfterEpisodes,
     player.preferredBitrate,
@@ -889,7 +916,7 @@ export function PlaybackPlayer({
     pendingCaptionToggle.current = false
     pendingChapterSteps.current = []
     setSelectedSubtitle(undefined)
-    setSecondarySubtitle(-1)
+    setSecondarySubtitle(undefined)
     setSubtitleProblem('')
     setContinueNext(undefined)
     upNextCancelledRef.current = undefined
@@ -1004,7 +1031,23 @@ export function PlaybackPlayer({
     }
     if (videoRef.current) videoRef.current.muted = !videoRef.current.muted
   }
-  function subtitle(value: number) {
+  function rememberSubtitles(choice: SubtitlePreference) {
+    setPreferredSubtitles(choice)
+    savePlaybackPreferences(userId, { subtitleTracks: choice })
+  }
+  function subtitle(value: number, remember = true) {
+    if (remember && tracksReady) {
+      const track = subtitles.find((entry) => entry.Index === value)
+      if (value === -1) rememberSubtitles('off')
+      else if (track)
+        rememberSubtitles(
+          subtitlePreference(
+            source.Id,
+            track,
+            value === secondary ? undefined : secondaryTrack,
+          ),
+        )
+    }
     setSelectedSubtitle(value)
     if (value < 0 || value === secondarySubtitle) setSecondarySubtitle(-1)
     setSubtitleProblem('')
@@ -1131,7 +1174,7 @@ export function PlaybackPlayer({
           break
         case 'SetSubtitleStreamIndex':
           if (Number.isInteger(Number(args?.Index)))
-            subtitle(Number(args?.Index))
+            subtitle(Number(args?.Index), false)
           break
         case 'ToggleFullscreen':
           fullscreenToggle()
@@ -1829,7 +1872,7 @@ export function PlaybackPlayer({
                           value={source?.Id}
                           onValueChange={(value) => {
                             setSelectedSubtitle(undefined)
-                            setSecondarySubtitle(-1)
+                            setSecondarySubtitle(undefined)
                             player.replaceStream({
                               sourceId: value,
                               audio: undefined,
@@ -2091,7 +2134,18 @@ export function PlaybackPlayer({
                           value={secondaryTrack?.Index ?? -1}
                           onValueChange={(value) => {
                             setSubtitleProblem('')
-                            setSecondarySubtitle(Number(value))
+                            const index = Number(value)
+                            setSecondarySubtitle(index)
+                            if (tracksReady)
+                              rememberSubtitles(
+                                subtitlePreference(
+                                  source.Id,
+                                  primaryTrack,
+                                  subtitles.find(
+                                    (track) => track.Index === index,
+                                  ),
+                                ),
+                              )
                           }}
                         >
                           <option value={-1}>{t('Désactivée')}</option>
@@ -2128,12 +2182,23 @@ export function PlaybackPlayer({
                           player.options.burnSubtitle ||
                           primaryTrack?.DeliveryMethod === 'Encode',
                         )}
-                        onChange={(slot, style) =>
+                        onChange={(slot, style) => {
+                          savePlaybackPreferences(userId, {
+                            subtitleStyles: { [slot]: style },
+                          })
+                          if (tracksReady && preferredSubtitles === undefined)
+                            rememberSubtitles(
+                              subtitlePreference(
+                                source.Id,
+                                primaryTrack,
+                                secondaryTrack,
+                              ),
+                            )
                           setSubtitleStyles((current) => ({
                             ...current,
                             [slot]: style,
                           }))
-                        }
+                        }}
                       />
                     )}
                     {subtitleProblem && (

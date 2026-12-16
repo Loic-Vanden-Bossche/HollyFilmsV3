@@ -390,6 +390,8 @@ export default {
   'Approuvée · Première connexion requise': 'Approved · First sign-in required',
   Approuvées: 'Approved',
   Approuver: 'Approve',
+  'Le refus a effacé le mot de passe initial. Définis un nouveau mot de passe et transmets-le à {name}.':
+    'Declining this request cleared the original password. Set a new password and share it with {name}.',
   'Appuyez sur Lire pour reprendre la lecture synchronisée.':
     'Press Play to resume synchronized playback.',
   'Au catalogue': 'In the catalogue',

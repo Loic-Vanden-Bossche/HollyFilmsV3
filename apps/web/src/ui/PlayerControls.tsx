@@ -24,8 +24,6 @@ import {
   Pause,
   PictureInPicture2,
   Play,
-  RotateCcw,
-  RotateCw,
   Settings2,
   SkipBack,
   SkipForward,
@@ -43,6 +41,25 @@ import {
   useTimelineImage,
   type PreviewImageLoader,
 } from '../playback/use-timeline-image.ts'
+
+function SeekStepIcon({ seconds }: { seconds: -10 | 30 }) {
+  return (
+    <svg viewBox="0 0 28 28" aria-hidden="true">
+      <path
+        d="M15 1.5 11.5 5 15 8.5 M11.5 5H14a10.5 10.5 0 1 1-9.09 5.25"
+        transform={seconds > 0 ? 'translate(28 0) scale(-1 1)' : undefined}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <text x="14" y="19.5" textAnchor="middle" fill="currentColor">
+        {Math.abs(seconds)}
+      </text>
+    </svg>
+  )
+}
 
 export function PlayerControls({
   media,
@@ -149,10 +166,7 @@ export function PlayerControls({
             aria-label={t('Reculer de 10 secondes')}
             onClick={() => onSeek(Math.max(0, media.position - 10))}
           >
-            <RotateCcw aria-hidden="true" />
-            <span className="player-seek-step-label" aria-hidden="true">
-              10
-            </span>
+            <SeekStepIcon seconds={-10} />
           </button>
         </Tooltip>
         <Tooltip
@@ -195,10 +209,7 @@ export function PlayerControls({
               onSeek(Math.min(media.duration, media.position + 30))
             }
           >
-            <RotateCw aria-hidden="true" />
-            <span className="player-seek-step-label" aria-hidden="true">
-              30
-            </span>
+            <SeekStepIcon seconds={30} />
           </button>
         </Tooltip>
         {hasNext && (

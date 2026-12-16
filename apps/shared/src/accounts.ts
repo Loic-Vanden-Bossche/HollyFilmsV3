@@ -22,6 +22,7 @@ export type RegistrationSummary = {
   createdAt: string
   decidedAt: string | null
   decidedBy: string | null
+  canReapprove: boolean
   lastError: string | null
 }
 

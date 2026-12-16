@@ -214,6 +214,28 @@ export async function createApp(
     },
   )
 
+  app.post<{ Params: RegistrationParams; Body: { password?: string } }>(
+    '/api/admin/registrations/:id/reapprove',
+    {
+      schema: {
+        params: idSchema,
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          properties: { password: credentialsSchema(8).properties.password },
+        },
+      },
+    },
+    async (request, reply) => {
+      await accounts.approve(
+        request.params.id,
+        await requireAdmin(request),
+        request.body,
+      )
+      return reply.code(204).send()
+    },
+  )
+
   app.post<{ Params: RegistrationParams }>(
     '/api/admin/registrations/:id/reject',
     { schema: { params: idSchema } },

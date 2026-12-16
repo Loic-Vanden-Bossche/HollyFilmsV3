@@ -201,6 +201,13 @@ test(
         url: `/api/admin/registrations/${id}/${action}`,
         headers: adminHeaders,
       })
+    const reapprove = (id: string, payload = {}, headers = adminHeaders) =>
+      app.inject({
+        method: 'POST',
+        url: `/api/admin/registrations/${id}/reapprove`,
+        headers,
+        payload,
+      })
     const directory = async () => {
       const response = await app.inject({
         url: '/api/admin/users',
@@ -438,21 +445,82 @@ test(
       403,
     )
 
-    const rejected = await post('/api/auth/register', {
-      username: 'Demande Refusee',
-      password,
-    })
-    assert.equal(rejected.statusCode, 201, rejected.body)
-    const rejectedId = (await list()).find(
-      (entry) => entry.username === 'Demande Refusee',
-    )!.id
-    assert.equal((await decide(rejectedId, 'reject')).statusCode, 204)
-    const refused = await db.registration.findUniqueOrThrow({
-      where: { id: rejectedId },
-    })
-    assert.equal(refused.status, 'REJECTED')
-    assert.equal(refused.jellyfinId, null)
-    assert.equal(refused.passwordHash, null)
+    await context.test(
+      'Approuver une inscription refusée avec un nouveau mot de passe',
+      async () => {
+        const rejected = await post('/api/auth/register', {
+          username: 'Demande Refusee',
+          password,
+        })
+        assert.equal(rejected.statusCode, 201, rejected.body)
+        const rejectedId = (await list()).find(
+          (entry) => entry.username === 'Demande Refusee',
+        )!.id
+        assert.equal((await decide(rejectedId, 'reject')).statusCode, 204)
+        const refused = await db.registration.findUniqueOrThrow({
+          where: { id: rejectedId },
+        })
+        assert.equal(refused.status, 'REJECTED')
+        assert.equal(refused.jellyfinId, null)
+        assert.equal(refused.passwordHash, null)
+        assert.equal(
+          (await list()).find((row) => row.id === rejectedId)?.canReapprove,
+          true,
+        )
+        // An approval from a stale pending list must not reverse a refusal.
+        assert.equal((await decide(rejectedId, 'approve')).statusCode, 409)
+        const replacement = { password: randomBytes(16).toString('hex') }
+        assert.equal(
+          (await reapprove(rejectedId, replacement, standardHeaders))
+            .statusCode,
+          403,
+        )
+        for (const payload of [
+          {},
+          { password: 'short' },
+          { password: '        ' },
+        ])
+          assert.equal((await reapprove(rejectedId, payload)).statusCode, 400)
+        const restored = await reapprove(rejectedId, replacement)
+        assert.equal(restored.statusCode, 204, restored.body)
+        const awaiting = await db.registration.findUniqueOrThrow({
+          where: { id: rejectedId },
+        })
+        assert.equal(awaiting.status, 'AWAITING_PASSWORD')
+        assert.ok(
+          awaiting.decidedAt &&
+            refused.decidedAt &&
+            awaiting.decidedAt > refused.decidedAt,
+        )
+        assert.match(awaiting.passwordHash ?? '', /^\$argon2id\$/)
+        assert.equal(
+          (await reapprove(rejectedId, { password })).statusCode,
+          409,
+        )
+        assert.equal(
+          (
+            await post('/api/auth/password', {
+              username: refused.username,
+              password,
+            })
+          ).statusCode,
+          401,
+        )
+        const activated = await post('/api/auth/password', {
+          username: refused.username,
+          ...replacement,
+        })
+        assert.equal(activated.json<AuthResult>().status, 'authenticated')
+        assert.equal(
+          (
+            await db.registration.findUniqueOrThrow({
+              where: { id: rejectedId },
+            })
+          ).passwordHash,
+          null,
+        )
+      },
+    )
 
     async function googleFlow(code = 'fixture-code') {
       const start = await app.inject('/api/auth/google/start')
@@ -492,7 +560,13 @@ test(
     )!
     assert.equal(google.googleName, null)
     assert.match(google.username, /^Google-[0-9a-f]{24}$/)
-    const approvedGoogle = await decide(google.id, 'approve')
+    assert.equal((await decide(google.id, 'reject')).statusCode, 204)
+    assert.equal((await googleFlow()).status, 'rejected')
+    assert.equal(
+      (await list()).find((row) => row.id === google.id)?.canReapprove,
+      true,
+    )
+    const approvedGoogle = await reapprove(google.id)
     assert.equal(approvedGoogle.statusCode, 204, approvedGoogle.body)
     const legacy = await db.registration.findUniqueOrThrow({
       where: { id: google.id },
@@ -1068,6 +1142,11 @@ test(
         })
         assert.equal(tombstone.status, 'REJECTED')
         assert.equal(tombstone.technicalPassword, null)
+        assert.equal(
+          (await list()).find((row) => row.id === google.id)?.canReapprove,
+          false,
+        )
+        assert.equal((await reapprove(google.id)).statusCode, 409)
         await assert.rejects(getJellyfinUser(jellyfinUrl, googleLogin.session))
         assert.equal((await googleFlow()).status, 'rejected')
         assert.equal(

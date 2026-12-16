@@ -2,6 +2,75 @@ import type {
   MediaStream,
   MediaSourceInfo,
 } from '@jellyfin/sdk/lib/generated-client/index.js'
+import { normalizeAudioLanguage } from '@hollyfilms/shared/library'
+
+// Keep only selection hints, never Jellyfin paths or delivery URLs.
+function trackHint(track: MediaStream) {
+  return {
+    index: track.Index!,
+    language: normalizeAudioLanguage(track.Language),
+    forced: !!track.IsForced,
+    hearingImpaired: !!track.IsHearingImpaired,
+    external: !!track.IsExternal,
+    codec: track.Codec ?? undefined,
+  }
+}
+
+type TrackHint = ReturnType<typeof trackHint>
+export type SubtitlePreference =
+  'off' | { sourceId: string; primary: TrackHint; secondary?: TrackHint }
+
+export function subtitlePreference(
+  sourceId: string,
+  primary: MediaStream,
+  secondary?: MediaStream,
+): SubtitlePreference {
+  return {
+    sourceId,
+    primary: trackHint(primary),
+    secondary: secondary && trackHint(secondary),
+  }
+}
+
+export function restoreSubtitles(
+  source: MediaSourceInfo,
+  preference?: SubtitlePreference,
+) {
+  if (!preference) return
+  if (preference === 'off') return { primary: -1, secondary: -1 }
+  const sameSource = source.Id === preference.sourceId
+  const tracks = (source.MediaStreams ?? []).filter(
+    (track) =>
+      track.Type === 'Subtitle' && track.Index != null && track.Index >= 0,
+  )
+  function find(hint?: TrackHint, exclude?: number) {
+    if (!hint || !Number.isInteger(hint.index)) return
+    const matches = tracks.filter((track) => {
+      if (track.Index === exclude || !!track.IsForced !== hint.forced)
+        return false
+      const language = normalizeAudioLanguage(track.Language)
+      return hint.language
+        ? language === hint.language
+        : !language && sameSource && track.Index === hint.index
+    })
+    const variants = matches.filter(
+      (track) => !!track.IsHearingImpaired === hint.hearingImpaired,
+    )
+    return (
+      (sameSource && variants.find((track) => track.Index === hint.index)) ||
+      variants.find(
+        (track) =>
+          track.Codec === hint.codec && !!track.IsExternal === hint.external,
+      ) ||
+      variants[0] ||
+      matches[0]
+    )?.Index
+  }
+  const primary = find(preference.primary)
+  if (primary == null) return
+  return { primary, secondary: find(preference.secondary, primary) ?? -1 }
+}
+
 export function matchingSubtitle(
   previous: MediaStream,
   candidates: MediaStream[],

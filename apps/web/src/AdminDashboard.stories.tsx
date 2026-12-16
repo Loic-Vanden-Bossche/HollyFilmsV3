@@ -127,6 +127,7 @@ const meta = {
       username: 'Google-pending',
       method: 'GOOGLE',
       status: 'PENDING',
+      canReapprove: false,
       createdAt: '2026-01-12T10:00:00Z',
       decidedAt: null,
       decidedBy: null,
@@ -137,15 +138,21 @@ const meta = {
     mocked(listRegistrations).mockImplementation(async () => [registration])
     mocked(decideRegistration).mockImplementation(
       async (_session, id, action) => {
-        if (id !== registration.id || registration.status !== 'PENDING')
-          throw new Error('Unknown pending Storybook registration')
+        if (
+          id !== registration.id ||
+          (action === 'reapprove'
+            ? !registration.canReapprove
+            : registration.status !== 'PENDING')
+        )
+          throw new Error('Unexpected Storybook registration decision')
         registration = {
           ...registration,
-          status: action === 'approve' ? 'ACTIVE' : 'REJECTED',
+          status: action === 'reject' ? 'REJECTED' : 'ACTIVE',
+          canReapprove: action === 'reject',
           decidedAt: '2026-01-12T11:00:00Z',
           decidedBy: 'Alex',
         }
-        if (action === 'approve')
+        if (action !== 'reject')
           users = [
             ...users,
             {
@@ -181,6 +188,29 @@ type Story = StoryObj<typeof meta>
 
 export const Users: Story = {
   name: 'Inscriptions et utilisateurs',
+}
+
+export const ReapproveGoogle: Story = {
+  name: 'Approuver une inscription Google refusée',
+  play: async ({ canvas, userEvent }) => {
+    const inbox = within(
+      canvas.getByRole('region', { name: 'Demandes d’inscription' }),
+    )
+    await userEvent.click(await inbox.findByRole('button', { name: 'Refuser' }))
+    await userEvent.click(
+      inbox.getByRole('button', { name: 'Confirmer le refus' }),
+    )
+    await waitFor(() => expect(inbox.queryByText('Charlie Morel')).toBeNull())
+    await userEvent.click(inbox.getByRole('button', { name: /^Refusées/ }))
+    await expect(await inbox.findByText('Refusée')).toBeVisible()
+    await userEvent.click(inbox.getByRole('button', { name: 'Approuver' }))
+    await expect(
+      await canvas.findByRole('button', { name: 'Gérer Charlie Morel' }),
+    ).toBeVisible()
+    await waitFor(() => expect(inbox.queryByText('Charlie Morel')).toBeNull())
+    await userEvent.click(inbox.getByRole('button', { name: /^Approuvées/ }))
+    await expect(await inbox.findByText('Active')).toBeVisible()
+  },
 }
 
 export const ManageAccess: Story = {

@@ -15,6 +15,7 @@ import { AlertBanner } from './ui/AlertBanner.tsx'
 import { Button } from './ui/Button.tsx'
 import { EmptyState } from './ui/EmptyState.tsx'
 import { Skeleton } from './ui/Skeleton.tsx'
+import { TextInput } from './ui/TextInput.tsx'
 import { ClickSpark } from './components/reactbits/Effects.tsx'
 import './admin.css'
 
@@ -44,7 +45,12 @@ export function AdminPage({ session }: { session: JellyfinSession }) {
   const reduced = usePerformanceReducedMotion()
   const indicator = useId()
   const [success, setSuccess] = useState({ id: '', burst: 0 })
-  const [confirmReject, setConfirmReject] = useState<string>()
+  const [confirmation, setConfirmation] = useState<{
+    id: string
+    action: 'reject' | 'reapprove'
+  }>()
+  const resetPasswordFor =
+    confirmation?.action === 'reapprove' ? confirmation.id : undefined
   const cache = useQueryClient()
   const queryKey = ['registrations', session.deviceId]
   const registrations = useQuery({
@@ -54,25 +60,30 @@ export function AdminPage({ session }: { session: JellyfinSession }) {
     gcTime: 0,
   })
   const decision = useMutation({
+    gcTime: 0,
     mutationFn: ({
       id,
       action,
+      password,
     }: {
       id: string
-      action: 'approve' | 'reject'
-    }) => decideRegistration(session, id, action),
+      action: 'approve' | 'reject' | 'reapprove'
+      password?: string
+    }) => decideRegistration(session, id, action, password),
     onSuccess: (_data, variables) => {
-      if (variables.action === 'approve')
+      if (variables.action !== 'reject')
         setSuccess((value) => ({ id: variables.id, burst: value.burst + 1 }))
-      else setConfirmReject(undefined)
+      setConfirmation(undefined)
     },
-    onSettled: () =>
-      Promise.all([
+    onSettled: async (_data, error, variables) => {
+      await Promise.all([
         cache.invalidateQueries({ queryKey }),
         cache.invalidateQueries({
           queryKey: ['admin-users', session.deviceId],
         }),
-      ]),
+      ])
+      if (!error && variables.password) decision.reset()
+    },
   })
 
   const requests = registrations.data ?? []
@@ -112,7 +123,10 @@ export function AdminPage({ session }: { session: JellyfinSession }) {
           <button
             key={value}
             aria-pressed={filter === value}
-            onClick={() => setFilter(value)}
+            onClick={() => {
+              setFilter(value)
+              setConfirmation(undefined)
+            }}
           >
             {filter === value && (
               <motion.span
@@ -223,11 +237,73 @@ export function AdminPage({ session }: { session: JellyfinSession }) {
                 >
                   {t(statuses[registration.status])}
                 </span>
-                {(registration.status === 'PENDING' ||
+                {registration.canReapprove &&
+                  resetPasswordFor === registration.id && (
+                    <form
+                      className="grid max-w-sm min-w-0 gap-3"
+                      onSubmit={(event) => {
+                        event.preventDefault()
+                        const password = new FormData(event.currentTarget).get(
+                          'password',
+                        )
+                        if (typeof password === 'string')
+                          decision.mutate({
+                            id: registration.id,
+                            action: 'reapprove',
+                            password,
+                          })
+                      }}
+                    >
+                      <p className="text-sm break-words text-muted-foreground">
+                        {t(
+                          'Le refus a effacé le mot de passe initial. Définis un nouveau mot de passe et transmets-le à {name}.',
+                          { name: registrationName(registration) },
+                        )}
+                      </p>
+                      <label className="grid gap-1 text-sm">
+                        {t('Nouveau mot de passe')}
+                        <TextInput
+                          autoFocus
+                          type="password"
+                          name="password"
+                          autoComplete="new-password"
+                          placeholder={t('8 caractères minimum')}
+                          title={t('8 caractères minimum')}
+                          pattern="(?=.*\S).{8,}"
+                          minLength={8}
+                          maxLength={1024}
+                          required
+                          disabled={decision.isPending}
+                        />
+                      </label>
+                      <div className="admin-request-actions">
+                        <Button
+                          type="submit"
+                          variant="primary"
+                          disabled={decision.isPending}
+                        >
+                          {t('Approuver')}
+                        </Button>
+                        <Button
+                          disabled={decision.isPending}
+                          onClick={() => {
+                            decision.reset()
+                            setConfirmation(undefined)
+                          }}
+                        >
+                          {t('Annuler')}
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+                {((registration.canReapprove &&
+                  resetPasswordFor !== registration.id) ||
+                  registration.status === 'PENDING' ||
                   registration.status === 'PROVISIONING') && (
                   <div className="admin-request-actions">
                     {registration.status === 'PENDING' &&
-                    confirmReject === registration.id ? (
+                    confirmation?.id === registration.id &&
+                    confirmation.action === 'reject' ? (
                       <div
                         role="alertdialog"
                         aria-label={t('Refuser cette inscription ?')}
@@ -255,7 +331,7 @@ export function AdminPage({ session }: { session: JellyfinSession }) {
                         <Button
                           variant="secondary"
                           disabled={decision.isPending}
-                          onClick={() => setConfirmReject(undefined)}
+                          onClick={() => setConfirmation(undefined)}
                         >
                           {t('Annuler')}
                         </Button>
@@ -265,16 +341,29 @@ export function AdminPage({ session }: { session: JellyfinSession }) {
                         <Button
                           variant="primary"
                           disabled={decision.isPending}
-                          onClick={() =>
+                          onClick={() => {
+                            if (
+                              registration.canReapprove &&
+                              registration.method === 'PASSWORD'
+                            ) {
+                              decision.reset()
+                              setConfirmation({
+                                id: registration.id,
+                                action: 'reapprove',
+                              })
+                              return
+                            }
                             decision.mutate({
                               id: registration.id,
-                              action: 'approve',
+                              action: registration.canReapprove
+                                ? 'reapprove'
+                                : 'approve',
                             })
-                          }
+                          }}
                         >
-                          {registration.status === 'PENDING'
-                            ? t('Approuver')
-                            : t('Réessayer')}
+                          {registration.status === 'PROVISIONING'
+                            ? t('Réessayer')
+                            : t('Approuver')}
                         </Button>
                         {registration.status === 'PENDING' && (
                           <Button
@@ -282,7 +371,10 @@ export function AdminPage({ session }: { session: JellyfinSession }) {
                             disabled={decision.isPending}
                             onClick={() => {
                               decision.reset()
-                              setConfirmReject(registration.id)
+                              setConfirmation({
+                                id: registration.id,
+                                action: 'reject',
+                              })
                             }}
                           >
                             {t('Refuser')}

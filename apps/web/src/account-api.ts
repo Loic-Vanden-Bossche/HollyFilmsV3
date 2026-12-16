@@ -110,12 +110,15 @@ export const listRegistrations = (
 export const decideRegistration = (
   session: JellyfinSession,
   id: string,
-  action: 'approve' | 'reject',
+  action: 'approve' | 'reject' | 'reapprove',
+  password?: string,
 ) =>
-  request<void>(`/admin/registrations/${encodeURIComponent(id)}/${action}`, {
-    method: 'POST',
-    headers: adminHeaders(session),
-  })
+  request<void>(
+    `/admin/registrations/${encodeURIComponent(id)}/${action}`,
+    action === 'reapprove'
+      ? adminUserJson(session, 'POST', { password })
+      : { method: 'POST', headers: adminHeaders(session) },
+  )
 
 export const listAdminUsers = (
   session: JellyfinSession,

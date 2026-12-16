@@ -80,6 +80,12 @@ export const Paused: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('button', { name: 'Lire' })).toBeEnabled()
     await expect(
+      canvas.getByRole('button', { name: 'Reculer de 10 secondes' }),
+    ).toHaveTextContent('10')
+    await expect(
+      canvas.getByRole('button', { name: 'Avancer de 30 secondes' }),
+    ).toHaveTextContent('30')
+    await expect(
       canvas.queryByRole('button', { name: 'Suivant' }),
     ).not.toBeInTheDocument()
     await expect(

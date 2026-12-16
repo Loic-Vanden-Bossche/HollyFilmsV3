@@ -1,3 +1,5 @@
+import type { SubtitlePreference } from './subtitle-tracks.ts'
+
 export type SubtitleSlot = 'primary' | 'secondary'
 export type SubtitleStyle = {
   color: string
@@ -16,21 +18,23 @@ function readStyle(
   value: Partial<SubtitleStyle> | undefined,
   fallback: SubtitleStyle,
 ): SubtitleStyle {
+  const color =
+    typeof value?.color === 'string' && /^#[0-9a-f]{6}$/i.test(value.color)
+      ? value.color.toLowerCase()
+      : fallback.color
+  const scale =
+    typeof value?.scale === 'number' && value.scale >= 0.7 && value.scale <= 1.8
+      ? value.scale
+      : fallback.scale
   return {
-    color:
-      typeof value?.color === 'string' && /^#[0-9a-f]{6}$/i.test(value.color)
-        ? value.color.toLowerCase()
-        : fallback.color,
-    scale:
-      typeof value?.scale === 'number' &&
-      value.scale >= 0.7 &&
-      value.scale <= 1.8
-        ? value.scale
-        : fallback.scale,
+    color,
+    scale,
     customized:
       typeof value?.customized === 'boolean'
         ? value.customized
-        : fallback.customized,
+        : fallback.customized ||
+          color !== classicSubtitle.color ||
+          scale !== classicSubtitle.scale,
   }
 }
 
@@ -40,6 +44,7 @@ const defaults = {
   rate: 1,
   fit: 'contain' as 'contain' | 'cover' | 'fill',
   subtitleStyles: { primary: classicSubtitle, secondary: classicSubtitle },
+  subtitleTracks: undefined as SubtitlePreference | undefined,
   autoNext: true,
   askAfterEpisodes: false,
   bitrate: 0,
@@ -61,9 +66,6 @@ export function readPlaybackPreferences(userId: string): PlaybackPreferences {
       { color: data.subtitleColor, scale: data.subtitleScale },
       classicSubtitle,
     )
-    legacy.customized =
-      legacy.color !== classicSubtitle.color ||
-      legacy.scale !== classicSubtitle.scale
     return {
       volume:
         typeof data.volume === 'number' && data.volume >= 0 && data.volume <= 1
@@ -79,6 +81,12 @@ export function readPlaybackPreferences(userId: string): PlaybackPreferences {
         primary: readStyle(data.subtitleStyles?.primary, legacy),
         secondary: readStyle(data.subtitleStyles?.secondary, legacy),
       },
+      subtitleTracks:
+        data.subtitleTracks === 'off' ||
+        (typeof data.subtitleTracks?.sourceId === 'string' &&
+          Number.isInteger(data.subtitleTracks.primary?.index))
+          ? data.subtitleTracks
+          : undefined,
       autoNext: data.autoNext !== false,
       askAfterEpisodes: data.askAfterEpisodes === true,
       bitrate:
@@ -96,12 +104,22 @@ export function readPlaybackPreferences(userId: string): PlaybackPreferences {
 
 export function savePlaybackPreferences(
   userId: string,
-  values: PlaybackPreferences,
+  values: Partial<Omit<PlaybackPreferences, 'subtitleStyles'>> & {
+    subtitleStyles?: Partial<SubtitleStyles>
+  },
 ) {
   try {
+    const previous = readPlaybackPreferences(userId)
     localStorage.setItem(
       'hollyfilms.playback.' + userId,
-      JSON.stringify(values),
+      JSON.stringify({
+        ...previous,
+        ...values,
+        subtitleStyles: {
+          ...previous.subtitleStyles,
+          ...values.subtitleStyles,
+        },
+      }),
     )
   } catch {
     /* Private mode can block persistent preferences. */
