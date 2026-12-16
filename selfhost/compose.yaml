@@ -7,7 +7,7 @@ services:
     environment:
       POSTGRES_USER: hollyfilms
       POSTGRES_DB: hollyfilms
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Lance sh install.sh ou configure selfhost/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run sh install.sh or configure selfhost/.env}
     volumes:
       - database:/var/lib/postgresql
     healthcheck:
@@ -41,8 +41,8 @@ services:
       TRUST_PROXY: loopback
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:${WEB_PORT:-8080}}
       DATABASE_URL: postgresql://hollyfilms:${POSTGRES_PASSWORD}@db:5432/hollyfilms
-      JELLYFIN_URL: ${JELLYFIN_URL:?Indique une origine Jellyfin}
-      JELLYFIN_API_KEY: ${JELLYFIN_API_KEY:?Indique une clé API Jellyfin}
+      JELLYFIN_URL: ${JELLYFIN_URL:?Set the Jellyfin server URL}
+      JELLYFIN_API_KEY: ${JELLYFIN_API_KEY:?Set a Jellyfin API key}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_PASSWORD_KEY: ${GOOGLE_PASSWORD_KEY:-}

@@ -1,12 +1,68 @@
-# HollyFilms
+<h1 align="center">
+  <img src="apps/web/src/assets/logos/logo-full.png" width="360" alt="HollyFilms">
+</h1>
 
-**Ta vidéothèque sur ton serveur.** HollyFilms utilise Jellyfin pour lire tes films et séries dans un navigateur. Tu peux reprendre une lecture sur un autre appareil, afficher deux langues de sous-titres, regarder à plusieurs et gérer les accès de tes proches.
+<p align="center">
+  <strong>A self-hosted streaming app for your Jellyfin library</strong><br>
+  Browse your movies and TV shows, watch together, and pick up where you left off on another device.
+</p>
 
-Tu as déjà Jellyfin 12 ? Garde ton serveur, tes comptes et tes bibliothèques. Sinon, l’installation prépare aussi Jellyfin, avec deux bibliothèques vides pour tes films et tes séries.
+<p align="center">
+  <a href="https://jellyfin.org/"><img src="https://img.shields.io/badge/Jellyfin-12-132335?style=flat-square&amp;logo=jellyfin&amp;logoColor=BA8DF1" alt="Jellyfin 12"></a>
+  <a href="https://docs.docker.com/compose/"><img src="https://img.shields.io/badge/Docker-Compose-132335?style=flat-square&amp;logo=docker&amp;logoColor=52B7FA" alt="Docker Compose"></a>
+  <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-18-132335?style=flat-square&amp;logo=postgresql&amp;logoColor=88C7EE" alt="PostgreSQL 18"></a>
+</p>
 
-## Installer HollyFilms
+<p align="center">
+  <a href="#quick-start"><strong>Install HollyFilms</strong></a> &nbsp;·&nbsp;
+  <a href="#product-tour">Product tour</a> &nbsp;·&nbsp;
+  <a href="docs/self-hosting.md">Server guide</a> &nbsp;·&nbsp;
+  <a href="#updates-and-backups">Updates and backups</a>
+</p>
 
-Sur un serveur Linux avec **Git** et **[Docker avec Compose v2.20 ou plus récent](https://docs.docker.com/engine/install/)**, exécute ces trois commandes. Utilise un compte qui peut lancer `docker info`.
+![HollyFilms welcome screen with a preview of recent additions to the library](docs/screenshots/landing.jpg)
+
+## Product tour
+
+HollyFilms runs on your server and plays in a browser. Connect an existing Jellyfin 12 server to keep your libraries, users, and watch history, or let the installer set up a new one.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/movie.jpg"><img src="docs/screenshots/movie.jpg" width="100%" alt="Avatar with 4K quality, audio tracks, subtitles, and a trailer"></a>
+      <h3>Choose what to watch</h3>
+      Check the runtime, ratings, available editions, audio languages, and subtitles before you press play.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/chapters.jpg"><img src="docs/screenshots/chapters.jpg" width="100%" alt="Chapter thumbnails and timestamps from Howl’s Moving Castle"></a>
+      <h3>Jump back into a scene</h3>
+      Recognize a moment from a chapter preview and jump straight to it. Jellyfin saves your position so you can resume on another device.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/cast.jpg"><img src="docs/screenshots/cast.jpg" width="100%" alt="Cast portraits and production credits for Return of the Jedi"></a>
+      <h3>Follow the cast</h3>
+      Recognize a familiar face? Open a cast member’s profile to find more of their work in your library.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/discover.jpg"><img src="docs/screenshots/discover.jpg" width="100%" alt="More like this recommendations showing related Star Wars movies"></a>
+      <h3>Plan the next movie night</h3>
+      Explore collections and related titles, save favorites, or read reviews from other members. Connect Seerr to request a missing movie or show.
+    </td>
+  </tr>
+</table>
+
+- **Watch in two languages.** Display two subtitle tracks at once. Set the color, size, and timing for each. The player remembers your languages and styles for each account in that browser.
+- **Watch together.** Start a SyncPlay session with other members, cast to a compatible receiver, or switch to picture-in-picture.
+- **Manage access.** Review sign-up requests, choose which libraries each person can open, and manage playback and download permissions.
+- **Take it with you.** Install HollyFilms on your home screen, choose English, French, or Simplified Chinese, and opt into notifications.
+
+_Screenshots from a running HollyFilms instance. Posters, titles, and chapter images come from its library. Bring your own media._
+
+## Quick start
+
+On a Linux server with **Git** and **[Docker with Compose v2.20 or newer](https://docs.docker.com/engine/install/)**, run these commands as a user who can run `docker info`.
 
 ```sh
 git clone https://github.com/Loic-Vanden-Bossche/HollyFilmsV3.git
@@ -14,65 +70,68 @@ cd HollyFilmsV3/selfhost
 sh install.sh
 ```
 
-L’assistant te demande comment accéder à Jellyfin, puis où ouvrir HollyFilms.
+**1. Choose your Jellyfin server.**
 
-| Ta situation             | Que saisir ?                                                                                                                                                                                                                             |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tu pars de zéro          | Appuie sur **Entrée** à la première question. Choisis et confirme un mot de passe de 12 caractères minimum pour **HollyAdmin**.                                                                                                          |
-| Tu as déjà Jellyfin 12   | Entre son adresse accessible depuis Docker, par exemple `http://192.168.1.20:8096`. Dans **Jellyfin → Tableau de bord → Clés API**, crée une clé nommée HollyFilms et colle-la dans le terminal.                                         |
-| Tu veux essayer en privé | À la question du domaine, appuie sur **Entrée**. Ouvre [localhost:8080](http://localhost:8080) sur la machine qui héberge Docker.                                                                                                        |
-| Tu veux un site HTTPS    | Fais pointer ton domaine vers le serveur, avec les ports TCP **80 et 443** libres et accessibles. Entre simplement `films.example.org` en remplaçant cet exemple par ton domaine. Caddy s’occupe du certificat et de son renouvellement. |
+- **Starting fresh?** Press **Enter** at the Jellyfin URL prompt. Choose and confirm a password of at least 12 characters for `HollyAdmin`.
+- **Already using Jellyfin 12?** Enter a URL that Docker can reach, such as `http://192.168.1.20:8096`. In Jellyfin, open **Dashboard → API Keys**, create a key named `HollyFilms`, and paste it into the terminal. The installer checks the key and leaves your accounts and libraries in place.
 
-Le premier lancement peut prendre plusieurs minutes. Docker construit le site et l’API à partir du dépôt, crée la base PostgreSQL et applique les migrations. Tu n’as besoin ni de Node.js, ni d’un compte GitHub, ni des accès à l’infrastructure de l’auteur.
+**2. Choose where to open HollyFilms.**
 
-**Serveur distant sans domaine ?** Depuis ton ordinateur, ouvre un tunnel et garde ce terminal ouvert. Remplace `utilisateur@serveur` par ta connexion SSH. Tu peux ensuite ouvrir [HollyFilms](http://localhost:8080) et, si tu l’as installé avec le script, [Jellyfin](http://localhost:8096).
-
-```sh
-ssh -N -L 8080:127.0.0.1:8080 -L 8096:127.0.0.1:8096 utilisateur@serveur
-```
+- **Local access.** Press **Enter** at the domain prompt. Open [localhost:8080](http://localhost:8080) on the Docker host. For a remote server, use the [SSH tunnel below](#remote-access-without-a-domain).
+- **Public HTTPS.** Point your domain at the server and make TCP ports 80 and 443 available. Enter the domain name alone, for example `films.example.org`. Caddy handles certificates and renewals. [Already running a reverse proxy?](docs/self-hosting.md#use-an-existing-reverse-proxy)
 
 > [!IMPORTANT]
-> Avec un domaine public, la page d’accueil affiche les titres et affiches de 18 ajouts récents au maximum avant connexion. Le site relaie aussi l’API Jellyfin sous `/jellyfin`. Si tu veux garder ces informations privées, conserve l’accès local par tunnel ou limite l’accès au site à ton réseau privé.
+> On a public site, visitors can see the titles and posters of up to 18 recent additions before signing in. The site also proxies the Jellyfin API at `/jellyfin`. Keep the site local or restrict access to your private network if your catalogue is private.
 
-## Première connexion
+**3. Sign in and add your media.**
 
-- **Nouveau Jellyfin** — Connecte-toi avec `HollyAdmin` et le mot de passe choisi. Place tes vidéos dans `HollyFilmsV3/media/films` et `HollyFilmsV3/media/series`. Jellyfin lit ces dossiers en lecture seule. Tu peux aussi [utiliser des dossiers existants sur ton NAS](docs/auto-hebergement.md#utiliser-des-dossiers-existants).
-- **Jellyfin existant** — Utilise ton identifiant et ton mot de passe Jellyfin. L’assistant vérifie la clé sans modifier les bibliothèques ni créer de compte. Les droits de ton compte déterminent l’accès à l’administration.
-- **Inviter un proche** — La personne demande un compte sur la page de connexion. Ouvre `/admin` puis **Utilisateurs → Demandes d’inscription** pour accepter ou refuser. Un compte approuvé a accès à toutes les bibliothèques par défaut. Tu peux ensuite ajuster ses droits.
+The first build can take several minutes. Docker builds the web app and API from source, creates PostgreSQL, and runs migrations. You don’t need Node.js or a GitHub account.
 
-## Gérer ton installation
+| Setup             | First sign-in                           | Where to add videos                                                                                                                                                        |
+| ----------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New Jellyfin      | `HollyAdmin` and the password you chose | `HollyFilmsV3/media/films` for movies and `HollyFilmsV3/media/series` for shows. You can also [mount existing folders](docs/self-hosting.md#mount-existing-media-folders). |
+| Existing Jellyfin | Your usual Jellyfin account             | Keep managing media on your existing server.                                                                                                                               |
 
-Ces commandes se lancent dans **`HollyFilmsV3/selfhost`**. Le fichier Compose à la racine du dépôt sert au développement.
+To invite someone, ask them to select **Create an account**. As an administrator, open `/admin` → **Users → Sign-up requests**. Newly approved accounts have access to all libraries by default. Review permissions before sharing access.
 
-| Besoin                               | Commande                                                 |
-| ------------------------------------ | -------------------------------------------------------- |
-| Vérifier les services                | `docker compose ps`                                      |
-| Lire les derniers journaux           | `docker compose logs --tail=80 api web db`               |
-| Arrêter, puis redémarrer             | `docker compose stop` puis `docker compose up -d --wait` |
-| Sauvegarder                          | `sh backup.sh`                                           |
-| Appliquer une modification de `.env` | `docker compose up -d --wait`                            |
+### Remote access without a domain
 
-### Mettre à jour
+Run this on **your computer**, replacing `user@server` with your SSH destination. Keep the terminal open while you browse.
+
+```sh
+ssh -N -L 8080:127.0.0.1:8080 -L 8096:127.0.0.1:8096 user@server
+```
+
+Open [HollyFilms](http://localhost:8080) or the [bundled Jellyfin dashboard](http://localhost:8096). If you already run Jellyfin elsewhere, omit the second `-L` option and its address.
+
+## Updates and backups
+
+Run these commands from **`HollyFilmsV3/selfhost`**. The Compose file in the repository root is for development.
 
 ```sh
 sh backup.sh && git pull --ff-only && sh install.sh
 ```
 
-L’assistant conserve `selfhost/.env` et les volumes existants. La sauvegarde inclut les secrets, la base HollyFilms et la configuration du Jellyfin intégré. Elle interrompt brièvement ce dernier. Conserve une copie privée hors du serveur et sauvegarde tes vidéos séparément. **Évite `docker compose down -v`**, qui supprime les volumes de données.
+The installer reuses `selfhost/.env` and your existing volumes. Backups include secrets, PostgreSQL, and the bundled Jellyfin configuration. The backup briefly stops the bundled Jellyfin server. Keep a private copy off the server and **back up your videos separately**. Avoid `docker compose down -v` because it deletes data volumes.
 
-### Résoudre un problème
+| Task                             | Command                                    |
+| -------------------------------- | ------------------------------------------ |
+| Check services                   | `docker compose ps`                        |
+| Read recent logs                 | `docker compose logs --tail=80 api web db` |
+| Stop the instance                | `docker compose stop`                      |
+| Start or apply changes to `.env` | `docker compose up -d --wait`              |
+| Back up without updating         | `sh backup.sh`                             |
 
-| Symptôme                                         | Premier contrôle                                                                                                                                                                                             |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Jellyfin inaccessible                            | Utilise son IP réseau ou son nom DNS, sans chemin `/web`. Depuis un conteneur, `localhost` désigne le conteneur lui-même.                                                                                    |
-| Page inaccessible depuis ton ordinateur          | Sans domaine, le port 8080 écoute uniquement sur le serveur. Utilise le tunnel SSH ci-dessus.                                                                                                                |
-| Port déjà occupé                                 | Pour une installation neuve, lance par exemple `WEB_PORT=8081 JELLYFIN_PORT=8097 sh install.sh`. Si un proxy utilise déjà 80 et 443, [garde ton proxy](docs/auto-hebergement.md#utiliser-un-proxy-existant). |
-| Connexion refusée après un changement de domaine | Vérifie que `PUBLIC_ORIGIN` dans `selfhost/.env` correspond exactement à l’adresse du navigateur, puis applique la configuration.                                                                            |
-| Catalogue vide                                   | Vérifie les chemins, les permissions et lance une analyse des bibliothèques dans le tableau de bord Jellyfin.                                                                                                |
+## Troubleshooting
 
-## Aller plus loin
+| Symptom                             | First thing to check                                                                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker cannot reach Jellyfin        | Use the server’s LAN address or DNS name without `/web`. Inside a container, `localhost` points to that container.                          |
+| The site only opens on the server   | Local mode listens on loopback. Use the [SSH tunnel](#remote-access-without-a-domain) or [enable HTTPS](docs/self-hosting.md#enable-https). |
+| A port is busy                      | On a fresh install, try `WEB_PORT=8081 JELLYFIN_PORT=8097 sh install.sh`.                                                                   |
+| Sign-in fails after a domain change | Match `PUBLIC_ORIGIN` in `selfhost/.env` to the browser’s exact origin and apply the configuration.                                         |
+| The library is empty                | Check the media paths and permissions, then scan your libraries in Jellyfin.                                                                |
 
-- [Configuration manuelle, HTTPS, sauvegarde et restauration](docs/auto-hebergement.md)
-- [Google, notifications, TMDB et demandes de médias avec Seerr](docs/auto-hebergement.md#services-facultatifs)
-- [Fonctionnalités du lecteur](docs/developpement.md#lecteur-intégré) · [Gestion des utilisateurs](docs/developpement.md#gérer-les-inscriptions) · [Sous-titres](docs/subtitles.md)
-- [Développer et tester HollyFilms](docs/developpement.md) · [Architecture](docs/architecture.md) · [Infrastructure de l’instance CHBRX](apps/infrastructure/README.md)
+## Documentation
+
+[Self-hosting guide](docs/self-hosting.md) · [Restore a backup](docs/self-hosting.md#restore-a-backup) · [Google, Web Push, TMDB and Seerr](docs/self-hosting.md#optional-integrations) · [Development and testing](docs/development.md) · [Architecture](docs/architecture.md)

@@ -67,5 +67,10 @@ assert.equal(auth.status, 200)
 const { session } = await auth.json()
 const headers = { Authorization: 'Bearer ' + session.accessToken, 'x-hollyfilms-device': session.deviceId }
 assert.equal((await request('/api/admin/registrations', { headers })).status, 200)
+const folders = await request('/jellyfin/Library/VirtualFolders', {
+  headers: { Authorization: 'MediaBrowser Token="' + session.accessToken + '"' },
+})
+assert.equal(folders.status, 200)
+assert.deepEqual((await folders.json()).map(folder => folder.Name).sort(), ['Movies', 'TV Shows'])
 console.log('HollyFilms self-hosted installation verified.')
 JS

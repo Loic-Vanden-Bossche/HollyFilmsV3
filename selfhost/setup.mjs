@@ -18,7 +18,7 @@ async function request(path, method = 'GET', body, token) {
   })
   if (!response.ok)
     throw new Error(
-      `Jellyfin ${path.split('?')[0]} a répondu HTTP ${response.status}.`,
+      `Jellyfin ${path.split('?')[0]} returned HTTP ${response.status}.`,
     )
   return response
 }
@@ -26,16 +26,16 @@ async function request(path, method = 'GET', body, token) {
 async function setup() {
   const info = await (await request('/System/Info/Public')).json()
   if (!info.Version?.startsWith('12.'))
-    throw new Error('Cette installation nécessite Jellyfin 12.')
+    throw new Error('This installer requires Jellyfin 12.')
 
   if (process.argv[2] === 'init') {
     if (url !== 'http://jellyfin:8096' || info.StartupWizardCompleted !== false)
       throw new Error(
-        'Initialisation refusée. Pour un serveur déjà configuré, utilise sa clé API.',
+        'Cannot initialize an existing Jellyfin server. Connect with its API key instead.',
       )
     const password = process.env.HF_INITIAL_PASSWORD
     if (!password || password.length < 12)
-      throw new Error('Choisis un mot de passe de 12 caractères minimum.')
+      throw new Error('Choose a password with at least 12 characters.')
     const username = 'HollyAdmin'
     await request('/Startup/User')
     await request('/Startup/User', 'POST', {
@@ -51,8 +51,8 @@ async function setup() {
     ).json()
     try {
       for (const [name, type, path] of [
-        ['Films', 'movies', '/media/films'],
-        ['Séries', 'tvshows', '/media/series'],
+        ['Movies', 'movies', '/media/films'],
+        ['TV Shows', 'tvshows', '/media/series'],
       ]) {
         const query = new URLSearchParams({
           name,
@@ -75,10 +75,10 @@ async function setup() {
       await request('/Sessions/Logout', 'POST', undefined, AccessToken)
     }
   } else if (!info.StartupWizardCompleted) {
-    throw new Error('Termine d’abord l’assistant Jellyfin.')
+    throw new Error('Complete the Jellyfin setup wizard first.')
   }
   if (!key || !/^[a-zA-Z0-9_-]+$/.test(key))
-    throw new Error('Clé API Jellyfin manquante ou invalide.')
+    throw new Error('Missing or invalid Jellyfin API key.')
   await request('/System/Info', 'GET', undefined, key)
   if (process.argv[2] === 'init') process.stdout.write(key)
 }
@@ -88,7 +88,7 @@ try {
 } catch (error) {
   console.error(
     error instanceof TypeError
-      ? 'Jellyfin inaccessible depuis Docker. Vérifie l’adresse, le port et le certificat.'
+      ? 'Docker cannot reach Jellyfin. Check the URL, port and TLS certificate.'
       : error.message,
   )
   process.exitCode = 1

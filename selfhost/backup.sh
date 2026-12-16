@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 umask 077
 
-test -s .env || { echo "Configuration selfhost/.env absente." >&2; exit 1; }
+test -s .env || { echo "Missing selfhost/.env. Run the installer first." >&2; exit 1; }
 dest="backups/$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p backups
 mkdir "$dest"
@@ -22,4 +22,4 @@ if printf '%s\n' "$services" | grep -qx jellyfin; then
   fi
   docker compose run --rm --no-deps -T --entrypoint tar jellyfin -C /config -cf - . > "$dest/jellyfin.tar"
 fi
-echo "Sauvegarde dans selfhost/$dest. Copie ce dossier privé hors du serveur, ainsi que tes médias."
+echo "Backup saved to selfhost/$dest. Store a private copy off the server and back up your media separately."
