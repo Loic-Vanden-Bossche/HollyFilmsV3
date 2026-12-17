@@ -198,7 +198,8 @@ function useTrack(
       element.label =
         selected.DisplayTitle ?? selected.Language ?? 'Sous-titres'
       element.srclang = selected.Language ?? 'und'
-      element.src = api.mediaUrl(subPath + 'vtt', revision)
+      const controller = new AbortController()
+      let trackUrl: string | undefined
       const cueText = new WeakMap<TextTrackCue, string>()
       const textOf = (cue: TextTrackCue) => {
         let text = cueText.get(cue)
@@ -288,14 +289,33 @@ function useTrack(
       element.track.addEventListener('cuechange', read)
       video.addEventListener('durationchange', adjust)
       video.addEventListener('seeked', readAtPosition)
-      video.appendChild(element)
-      element.track.mode = 'hidden'
+      // An enabled <track> waiting for Jellyfin's extraction can freeze
+      // currentTime and delay playing even while Chrome presents new frames.
+      // Only attach the track once the complete WebVTT is available locally.
+      void (async () => {
+        const response = await fetch(api.mediaUrl(subPath + 'vtt', revision), {
+          signal: controller.signal,
+        })
+        if (cancelled) return
+        if (!response.ok) return fail()
+        const data = await response.blob()
+        if (cancelled) return
+        trackUrl = URL.createObjectURL(data.slice(0, data.size, 'text/vtt'))
+        element.src = trackUrl
+        video.appendChild(element)
+        element.track.mode = 'hidden'
+      })().catch(() => {
+        if (!cancelled) fail()
+      })
       dispose = () => {
+        controller.abort()
+        element.removeEventListener('error', fail)
         element.track.removeEventListener('cuechange', read)
         video.removeEventListener('durationchange', adjust)
         video.removeEventListener('seeked', readAtPosition)
         element.track.mode = 'disabled'
         element.remove()
+        if (trackUrl) URL.revokeObjectURL(trackUrl)
         setTranscript(undefined)
       }
     }

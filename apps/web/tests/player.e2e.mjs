@@ -2498,6 +2498,14 @@ test(
       (key) => localStorage.setItem(key, JSON.stringify({ bitrate: 100_000 })),
       playbackKey,
     )
+    // Simulate cold subtitle extraction while real HLS segments keep arriving.
+    const releaseVtt = Promise.withResolvers()
+    let vttRequested = false
+    await page.route(/\/Subtitles\/\d+\/0\/Stream\.vtt\?/i, async (route) => {
+      vttRequested = true
+      await releaseVtt.promise
+      await route.continue()
+    })
     const [playlist] = await Promise.all([
       page.waitForRequest((request) =>
         new URL(request.url()).pathname.endsWith('/master.m3u8'),
@@ -2518,6 +2526,36 @@ test(
       stream.searchParams.get('AudioStreamIndex'),
       String(englishAudio),
     )
+    try {
+      await until(async () => vttRequested, 'pending WebVTT download', 10_000)
+      await until(
+        () => video.evaluate((v) => v.currentTime >= 42 && v.readyState >= 3),
+        'HLS ready while subtitles are pending',
+        15_000,
+      )
+      await expectContinuousPlayback('playback during WebVTT extraction')
+      assert.equal(await playerView.locator('.player-loading').count(), 0)
+      const beforeSeek = await video.evaluate((v) => v.currentTime)
+      await page.keyboard.press('j')
+      await until(
+        () =>
+          video.evaluate(
+            (v, before) => !v.seeking && v.currentTime < before - 5,
+            beforeSeek,
+          ),
+        'backward seek during WebVTT extraction',
+        8000,
+      )
+      await expectContinuousPlayback('playback after seeking without WebVTT')
+      assert.equal(
+        await playerView
+          .locator('.player-loading, .player-seek-status')
+          .count(),
+        0,
+      )
+    } finally {
+      releaseVtt.resolve()
+    }
     await until(
       async () =>
         (await playerView.locator('.player-captions').textContent()).includes(
