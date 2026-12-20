@@ -1,3 +1,7 @@
+locals {
+  gpu_resources = var.nvidia_enabled ? { "nvidia.com/gpu" = "1" } : {}
+}
+
 resource "kubernetes_deployment_v1" "jellyfin" {
   timeouts {
     create = "35m"
@@ -39,6 +43,8 @@ resource "kubernetes_deployment_v1" "jellyfin" {
       }
 
       spec {
+        runtime_class_name = var.nvidia_enabled ? "nvidia" : null
+
         security_context {
           fs_group = 1000
         }
@@ -108,14 +114,22 @@ resource "kubernetes_deployment_v1" "jellyfin" {
             value = "002"
           }
 
+          dynamic "env" {
+            for_each = var.nvidia_enabled ? [1] : []
+            content {
+              name  = "NVIDIA_DRIVER_CAPABILITIES"
+              value = "compute,video,utility"
+            }
+          }
+
           resources {
-            requests = {
+            requests = merge({
               cpu    = "250m"
               memory = "512Mi"
-            }
-            limits = {
+            }, local.gpu_resources)
+            limits = merge({
               memory = "4Gi"
-            }
+            }, local.gpu_resources)
           }
 
           volume_mount {
@@ -185,6 +199,15 @@ resource "kubernetes_deployment_v1" "jellyfin" {
                   name = kubernetes_secret_v1.home_defaults[0].metadata[0].name
                   key  = "api-key"
                 }
+              }
+            }
+
+            # The sidecar shares the image and pod runtime, but never needs CUDA.
+            dynamic "env" {
+              for_each = var.nvidia_enabled ? [1] : []
+              content {
+                name  = "NVIDIA_VISIBLE_DEVICES"
+                value = "void"
               }
             }
 

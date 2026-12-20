@@ -19,7 +19,6 @@ export function subtitleCapabilities(
   return {
     adjust: local,
     replay: local && !group,
-    analyze: local && !/^(ass|ssa)$|pgs|dvd|vobsub/i.test(track?.Codec ?? ''),
   }
 }
 
@@ -62,7 +61,7 @@ export function useSubtitleTiming(
   return {
     snapshot: query.data,
     loading: query.isLoading,
-    retry: query.refetch,
+    retry: async () => (await query.refetch({ throwOnError: true })).data,
     save: async (snapshot: SyncSnapshot, correction: Correction) => {
       const result = await request<{ revision: number }>('', 'PUT', {
         fingerprint: snapshot.fingerprint,

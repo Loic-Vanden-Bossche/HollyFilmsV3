@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  correctedTime,
+  rendererOffset,
   cueInterval,
   type Correction,
   type SourceCue,
@@ -88,7 +88,11 @@ function useTrack(
       encodeURIComponent(stream.source.Id)
     const subPath = path + '/Subtitles/' + selected.Index + '/0/Stream.'
     const offset = () =>
-      stream.offset - correctedTime(0, timingRef.current) / 1000
+      rendererOffset(video.currentTime, stream.offset, timingRef.current)
+    const followDrift = () => {
+      if ((timingRef.current.automatic?.scale ?? 1) !== 1)
+        updateOffset.current?.()
+    }
     const fail = () =>
       onError('Cette piste de sous-titres ne peut pas être affichée.')
     let cancelled = false
@@ -319,7 +323,16 @@ function useTrack(
         setTranscript(undefined)
       }
     }
+    if (
+      /pgs|dvd|vobsub/.test(codec) ||
+      (/^(ass|ssa)$/.test(codec) && !plainText)
+    ) {
+      video.addEventListener('timeupdate', followDrift)
+      video.addEventListener('seeking', followDrift)
+    }
     return () => {
+      video.removeEventListener('timeupdate', followDrift)
+      video.removeEventListener('seeking', followDrift)
       cancelled = true
       updateOffset.current = undefined
       dispose?.()

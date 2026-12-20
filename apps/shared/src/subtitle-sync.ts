@@ -21,6 +21,17 @@ export function automaticTime(ms: number, alignment: Alignment | null) {
 export function correctedTime(ms: number, correction: Correction) {
   return automaticTime(ms, correction.automatic) + correction.manualMs
 }
+// Canvas renderers ask for source time at the current video frame.
+// Invert the full affine correction before subtracting the video clock.
+export function rendererOffset(
+  seconds: number,
+  origin: number,
+  correction: Correction,
+) {
+  const scale = correction.automatic?.scale ?? 1
+  const shift = correctedTime(0, correction) / 1000
+  return (origin - shift + seconds * (1 - scale)) / scale
+}
 export function cueInterval(
   startMs: number,
   endMs: number,

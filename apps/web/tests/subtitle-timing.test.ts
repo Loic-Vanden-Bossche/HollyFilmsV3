@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   cueInterval,
+  rendererOffset,
   correctedTime,
   nudge,
   matchCue,
@@ -87,4 +88,20 @@ test('replay holds a canonical anchor, reads live time once, disarms on seek and
   assert.equal(v.currentTime, 32)
   replay.dispose()
   assert.equal(v.paused, false)
+})
+
+test('PGS and styled renderers invert independent corrections after HLS seeks', () => {
+  const primary = {
+    automatic: { scale: 25 / 24, shiftMs: 1800 },
+    manualMs: -300,
+  }
+  const secondary = { automatic: { scale: 1, shiftMs: -1000 }, manualMs: 0 }
+  for (const origin of [0, 800, 2300]) {
+    const seconds = correctedTime(2400000, primary) / 1000 - origin
+    assert.equal(
+      Math.round((seconds + rendererOffset(seconds, origin, primary)) * 1000),
+      2400000,
+    )
+    assert.equal(seconds + rendererOffset(seconds, origin, secondary), 2502.5)
+  }
 })

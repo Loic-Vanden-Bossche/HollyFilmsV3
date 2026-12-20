@@ -382,7 +382,8 @@ export function SubtitleOffset({
       if (!signal.aborted) setStarting(false)
     }
   }
-  async function save() {
+  async function submit(action: 'retry' | 'save') {
+    const retryOnly = action === 'retry'
     if (writing.current) return
     writing.current = true
     setSaving(true)
@@ -391,10 +392,13 @@ export function SubtitleOffset({
       const snapshot = baseline
       if (!snapshot) {
         const refreshed = await serviceRef.current.retry()
-        if (!refreshed.data) throw Error('unavailable')
+        if (!refreshed) throw Error('unavailable')
         if (mounted.current) {
-          setBaseline(refreshed.data)
-          setMessage('Vérifiez le réglage puis validez à nouveau.')
+          setBaseline(refreshed)
+          setJob(refreshed.job)
+          if (retryOnly && !isDirty) onChange(refreshed.correction)
+          if (!retryOnly)
+            setMessage('Vérifiez le réglage puis validez à nouveau.')
         }
         return
       }
@@ -409,9 +413,11 @@ export function SubtitleOffset({
     } catch (error) {
       if (mounted.current)
         setMessage(
-          error instanceof Error && error.message === '409'
-            ? 'Le réglage a changé. Rouvrez le panneau pour charger la dernière version.'
-            : 'Enregistrement impossible. Votre essai est conservé.',
+          retryOnly
+            ? 'Analyse indisponible. Le réglage manuel reste accessible.'
+            : error instanceof Error && error.message === '409'
+              ? 'Le réglage a changé. Rouvrez le panneau pour charger la dernière version.'
+              : 'Enregistrement impossible. Votre essai est conservé.',
         )
     } finally {
       writing.current = false
@@ -564,6 +570,28 @@ export function SubtitleOffset({
         >
           {(step === 'quick' || step === 'help') && (
             <>
+              {!baseline && !service.loading && (
+                <div className="sync-analysis">
+                  <p role="status">
+                    {t(
+                      'Aperçu disponible. La sauvegarde nécessite une piste audio identifiée et une connexion au serveur.',
+                    )}
+                  </p>
+                  <button
+                    disabled={starting}
+                    onClick={() => void submit('retry')}
+                  >
+                    {t('Réessayer')}
+                  </button>
+                </div>
+              )}
+              {baseline && !baseline.canAnalyze && !job && (
+                <p>
+                  {t(
+                    'Analyse indisponible. Le réglage manuel reste accessible.',
+                  )}
+                </p>
+              )}
               {(baseline?.canAnalyze || job) && (
                 <div className="sync-analysis">
                   {!pending && baseline?.canAnalyze && (
@@ -856,13 +884,6 @@ export function SubtitleOffset({
               {t('Ce passage ne peut pas encore être rejoué.')}
             </p>
           )}
-          {!baseline && !service.loading && (
-            <p role="status">
-              {t(
-                'Aperçu disponible. La sauvegarde nécessite une piste audio identifiée et une connexion au serveur.',
-              )}
-            </p>
-          )}
           {message && <p role="alert">{t(message)}</p>}
           {draftGuard && (
             <div
@@ -905,7 +926,7 @@ export function SubtitleOffset({
                   disabled={service.loading}
                   onClick={() => {
                     setDraftGuard(false)
-                    void save()
+                    void submit('save')
                   }}
                 >
                   {t('Enregistrer')}
@@ -919,7 +940,7 @@ export function SubtitleOffset({
               <button
                 className="sync-accent"
                 disabled={service.loading}
-                onClick={() => void save()}
+                onClick={() => void submit('save')}
               >
                 {t(saving ? 'Enregistrement…' : 'C’est bon')}
               </button>

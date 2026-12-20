@@ -21,6 +21,7 @@ import type {
   PrismaClient,
   SubtitleAnalysis,
 } from './generated/prisma/client.ts'
+import { timingSubtitle } from './subtitle-intervals.ts'
 import { ApiError } from './errors.ts'
 import {
   analyze,
@@ -70,11 +71,14 @@ export function addSubtitleSyncRoutes(
   access: Access,
 ) {
   const path = '/api/subtitle-sync/:item/:source/:audio/:subtitle'
-  const running = new Map<string, AbortController>()
+  const running = new Map<
+    string,
+    { controller: AbortController; identity: string; fingerprint: string }
+  >()
   app.addHook('onClose', async () => {
-    for (const task of running.values()) task.abort()
+    for (const task of running.values()) task.controller.abort()
   })
-  async function resolve(request: FastifyRequest) {
+  async function resolve(request: FastifyRequest, pollingId?: string) {
     const p = request.params as Params
     if (
       ![p.item, p.source].every((v) => /^[a-f0-9-]{32,36}$/i.test(v)) ||
@@ -118,6 +122,12 @@ export function addSubtitleSyncRoutes(
         sub.Codec,
       ]),
     )
+    // Keep checking permissions and track metadata on each poll without
+    // downloading a potentially large SUP file every 1.5 seconds.
+    const identity = digest.copy().update(userId).digest('hex')
+    const pending = pollingId ? running.get(pollingId) : undefined
+    const cached =
+      pending?.identity === identity ? pending.fingerprint : undefined
     let subtitle: Buffer = Buffer.alloc(0)
     const extension = bitmap
       ? /pgs/i.test(sub.Codec || '')
@@ -126,42 +136,47 @@ export function addSubtitleSyncRoutes(
       : styled
         ? 'ass'
         : 'srt'
-    try {
-      const url = api.getUri(
-        '/Videos/' +
-          p.item +
-          '/' +
-          p.source +
-          '/Subtitles/' +
-          p.subtitle +
-          '/0/Stream.' +
-          extension,
-      )
-      const response = await fetch(url, {
-        headers: { 'X-Emby-Token': api.accessToken },
-        redirect: 'error',
-        signal: AbortSignal.timeout(20000),
-      })
-      if (!response.ok || !response.body) {
-        await response.body?.cancel()
+    if (!cached) {
+      try {
+        const url = api.getUri(
+          '/Videos/' +
+            p.item +
+            '/' +
+            p.source +
+            '/Subtitles/' +
+            p.subtitle +
+            '/0/Stream.' +
+            extension,
+        )
+        const response = await fetch(url, {
+          headers: { 'X-Emby-Token': api.accessToken },
+          redirect: 'error',
+          signal: AbortSignal.timeout(20000),
+        })
+        if (!response.ok || !response.body) {
+          await response.body?.cancel()
+          throw unavailable()
+        }
+        const chunks: Buffer[] = []
+        let size = 0
+        for await (const bytes of response.body) {
+          size += bytes.byteLength
+          if (size > (bitmap ? 64 : 4) * 1024 * 1024) throw unavailable()
+          digest.update(bytes)
+          if (request.method === 'POST' && extension !== 'mks')
+            chunks.push(Buffer.from(bytes))
+        }
+        if (chunks.length)
+          subtitle = timingSubtitle(Buffer.concat(chunks), extension)
+      } catch {
         throw unavailable()
       }
-      const chunks: Buffer[] = []
-      let size = 0
-      for await (const bytes of response.body) {
-        size += bytes.byteLength
-        if (size > (bitmap ? 64 : 4) * 1024 * 1024) throw unavailable()
-        digest.update(bytes)
-        if (text) chunks.push(Buffer.from(bytes))
-      }
-      subtitle = Buffer.concat(chunks)
-    } catch {
-      throw unavailable()
     }
-    const fingerprint = digest.digest('hex')
+    const fingerprint = cached ?? digest.digest('hex')
     const where = { userId, fingerprint, engine: engineId }
     return {
       where,
+      identity,
       fingerprint,
       userId,
       subtitle,
@@ -180,7 +195,7 @@ export function addSubtitleSyncRoutes(
         mediaSourceId: p.source,
       }),
       eligible:
-        text &&
+        (text || styled || extension === 'sup') &&
         /^(mkv|mka|matroska|webm|mov|mp4|m4v|m4a|3gp|3g2|avi|mpeg|mpg|vob|ts|m2ts|mts|mpegts|asf|wmv|flv|ogg|ogv)(,|$)/i.test(
           source.Container ?? '',
         ) &&
@@ -375,7 +390,11 @@ export function addSubtitleSyncRoutes(
       })
       if (start) {
         const controller = new AbortController()
-        running.set(row.id, controller)
+        running.set(row.id, {
+          controller,
+          identity: ctx.identity,
+          fingerprint: ctx.fingerprint,
+        })
         const signal = AbortSignal.any([
           controller.signal,
           AbortSignal.timeout(timeoutMs()),
@@ -461,8 +480,8 @@ export function addSubtitleSyncRoutes(
       method,
       url: path + '/jobs/:job',
       handler: async (request) => {
-        const ctx = await resolve(request)
         const id = (request.params as { job: string }).job
+        const ctx = await resolve(request, id)
         await recover()
         const row = await db.subtitleAnalysis.findFirst({
           where: { id, ...ctx.where },
@@ -474,7 +493,7 @@ export function addSubtitleSyncRoutes(
             data: { stage: 'cancelled' },
           })
           if (changed.count) {
-            running.get(id)?.abort()
+            running.get(id)?.controller.abort()
             return { id, stage: 'cancelled' }
           }
           return view(
