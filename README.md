@@ -122,7 +122,7 @@ Expand any section for details. The standard installation includes HollyFilms, P
 - **Bilingual viewing.** Select primary and secondary tracks independently, turn either off, and adjust each track’s color and size or restore its defaults where client rendering is available.
 - **Language matching.** Reuse preferred languages across titles even when track numbers change. If a language is missing, the player falls back to Jellyfin’s primary default or leaves the secondary slot empty. Explicit links override the selection for that session.
 - **Manual sync.** Move captions earlier or later in 200 ms steps or fine-tune by 100 ms. Search dialogue, align a line with speech, replay the passage, preview the result and save, reset or cancel.
-- **Automatic sync.** For eligible tracks, compare subtitle cues with speech, preview a suggested offset and timing drift, and check warnings about weak matches or different cuts. Cancel analysis if needed.
+- **Automatic sync.** Compare speech with text cues (including external SRT), ASS/SSA dialogue times or PGS display intervals without OCR. Preview and save a separate offset and drift correction for each language. Retry a failed track lookup, cancel an analysis or review warnings about weak matches and different cuts.
 - **Across devices.** Saved timing corrections follow the member, media version, audio and subtitle track revision. Colors and sizes stay in the browser. Burned-in captions and remote playback limit local adjustments, and personal replay is unavailable during SyncPlay.
 
 </details>

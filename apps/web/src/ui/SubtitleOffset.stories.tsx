@@ -249,3 +249,27 @@ export const UnsavedDraftGuard: Story = {
     )
   },
 }
+
+export const RetryExternalSubrip: Story = {
+  args: {
+    initial: undefined,
+    trackLabel: 'French - SUBRIP - Externe',
+    service: {
+      ...meta.args.service,
+      snapshot: undefined,
+      retry: fn(async () => ({ ...snapshot, canAnalyze: true })),
+      job: fn(async () => proposal),
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Réessayer' }))
+    await userEvent.click(
+      await canvas.findByRole('button', {
+        name: 'Synchroniser automatiquement',
+      }),
+    )
+    await expect(
+      await canvas.findByRole('button', { name: 'Essayer cette proposition' }),
+    ).toBeEnabled()
+  },
+}

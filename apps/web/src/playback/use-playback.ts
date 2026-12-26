@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { refreshSubtitleSource } from './subtitle-tracks.ts'
+import {
+  refreshedAudioIndex,
+  refreshSubtitleSource,
+} from './subtitle-tracks.ts'
 import type { MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client/index.js'
 import { ticksPerSecond } from './playback-api.ts'
 import {
@@ -96,6 +99,7 @@ export function usePlayback(
     target: PlaybackTarget
     stream: PlaybackStream
     request: Request
+    audio?: number
   }>()
   const recovery = useRef<() => Request>(() => request)
   const [state, setState] = useState<PlayerState>('loading')
@@ -171,6 +175,9 @@ export function usePlayback(
         options: {
           ...request.options,
           sourceId: stream?.source.Id ?? request.options.sourceId,
+          audio: stream
+            ? (preferences.current.audio ?? request.options.audio)
+            : request.options.audio,
           subtitle: stream
             ? (preferences.current.subtitle ?? request.options.subtitle)
             : request.options.subtitle,
@@ -256,7 +263,10 @@ export function usePlayback(
         MediaSourceId: stream?.source.Id,
         PlaySessionId: stream?.sessionId,
         LiveStreamId: stream?.source.LiveStreamId,
-        AudioStreamIndex: prefs.audio ?? stream?.source.DefaultAudioStreamIndex,
+        AudioStreamIndex:
+          prefs.audio ??
+          active.current?.stream.source.DefaultAudioStreamIndex ??
+          stream?.source.DefaultAudioStreamIndex,
         SubtitleStreamIndex:
           prefs.subtitle ?? stream?.source.DefaultSubtitleStreamIndex,
         PositionTicks: Math.round(time * ticksPerSecond),
@@ -665,7 +675,11 @@ export function usePlayback(
         stream = { ...negotiated, sources }
         inactivity = new PlaybackInactivity(Date.now())
         active.current = { target, stream }
-        setPlayback({ ...active.current, request })
+        setPlayback({
+          ...active.current,
+          request,
+          audio: request.options.audio,
+        })
         if (stream.hls) {
           const { attachHls } = await import('./hls-engine.ts')
           if (!finished && !failure) {
@@ -714,11 +728,18 @@ export function usePlayback(
             : source
         }),
       }
+      const audio =
+        refreshedAudioIndex(
+          previous.source,
+          latest,
+          preferences.current.audio,
+        ) ?? undefined
+      preferences.current.audio = audio
       active.current = { ...current, stream }
       if (versions.current?.id === itemId)
         versions.current = { id: itemId, sources: stream.sources }
       setPlayback((value) =>
-        value?.stream === previous ? { ...value, stream } : value,
+        value?.stream === previous ? { ...value, stream, audio } : value,
       )
       // The active video element, stream URL, playback request and session stay intact.
     },
@@ -794,7 +815,10 @@ export function usePlayback(
     wait,
     preferences,
     report,
-    options: request.options,
+    options:
+      playback?.request === request && playback.audio !== request.options.audio
+        ? { ...request.options, audio: playback.audio }
+        : request.options,
     preferredBitrate: request.preferredBitrate,
     requestedTarget:
       playback?.request === request ? playback.target : request.target,

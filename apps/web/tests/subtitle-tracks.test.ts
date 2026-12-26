@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  refreshedAudioIndex,
   refreshSubtitleSource,
   remapSubtitleIndex,
   restoreSubtitles,
@@ -142,4 +143,47 @@ test('refreshing subtitle metadata preserves the active media source and remaps 
     4,
     'The negotiated snapshot is never mutated',
   )
+})
+
+test('a new external SRT at index zero shifts video, default audio and selected audio together', () => {
+  const previous: MediaSourceInfo = {
+    DefaultAudioStreamIndex: 1,
+    MediaStreams: [
+      { Type: 'Video', Index: 0 },
+      { Type: 'Audio', Index: 1, Language: 'eng' },
+      { Type: 'Audio', Index: 2, Language: 'fra' },
+      { Type: 'Subtitle', Index: 3, Codec: 'PGSSUB', Language: 'chi' },
+    ],
+  }
+  const fresh: MediaSourceInfo = {
+    MediaStreams: [
+      {
+        Type: 'Subtitle',
+        Index: 0,
+        Codec: 'subrip',
+        Language: 'fra',
+        IsExternal: true,
+      },
+      ...previous.MediaStreams!.map((track) => ({
+        ...track,
+        Index: track.Index! + 1,
+      })),
+    ],
+  }
+  const updated = refreshSubtitleSource(previous, fresh)
+  assert.equal(updated.DefaultAudioStreamIndex, 2)
+  assert.equal(refreshedAudioIndex(previous, fresh, 2), 3)
+  assert.deepEqual(
+    updated.MediaStreams?.filter((t) => t.Type === 'Audio').map((t) => t.Index),
+    [2, 3],
+  )
+  assert.equal(
+    remapSubtitleIndex(previous.MediaStreams!, updated.MediaStreams!, 3),
+    4,
+  )
+  assert.equal(
+    updated.MediaStreams?.find((t) => t.Index === 0)?.Codec,
+    'subrip',
+  )
+  assert.equal(refreshedAudioIndex(updated, previous, 3), 2)
 })

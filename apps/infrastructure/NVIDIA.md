@@ -27,13 +27,13 @@ Le nœud Ubuntu héberge aussi le plan de contrôle et Codex. Prévoir un accès
        SystemdCgroup = true
    ```
 
-   Vérifier la copie avec `containerd -c /chemin/absolu/copie.toml config dump`. Seul le gestionnaire NVIDIA doit apparaître dans la différence. Installer la copie par renommage atomique en préservant les droits, puis vérifier à nouveau le dump. En cas d’écart, restaurer le fichier original et vérifier le retour à l’état initial. Ne pas modifier Docker. Attendre la fenêtre autorisée pour redémarrer le nœud. Vérifier d’abord les lectures, les travaux en cours et la possibilité de reprendre la main si SSH ne revient pas.
+   Vérifier la copie avec `containerd -c /chemin/absolu/copie.toml config dump`. Seul le gestionnaire NVIDIA doit apparaître dans la différence. Installer la copie par renommage atomique en préservant les droits, puis vérifier à nouveau le dump. En cas d’écart, restaurer le fichier original et vérifier le retour à l’état initial. Conserver le runtime par défaut et Docker inchangés. Attendre la fenêtre autorisée pour redémarrer le nœud depuis la console. Vérifier d’abord les lectures, les travaux en cours et la possibilité de reprendre la main si SSH ne revient pas.
 
-3. Après redémarrage, contrôler `nvidia-smi`, `findmnt -M /mnt/HDD3`, `kubectl get nodes`, Cilium, le DNS, Codex et les autres pods. Vérifier que les montages réels de Jellyfin correspondent à HDD3 avec `kubectl -n jellyfin exec deployment/jellyfin -c jellyfin -- df -h /config /media`. En cas de panne du pilote, conserver Jellyfin en mode CPU. Si nécessaire, démarrer sur le noyau précédent depuis GRUB.
+3. Après redémarrage, contrôler `nvidia-smi` (Quadro P600), `findmnt -M /mnt/HDD3`, `kubectl get nodes`, Cilium, le DNS, Codex et les autres pods. Vérifier que les montages réels de Jellyfin correspondent à HDD3 avec `kubectl -n jellyfin exec deployment/jellyfin -c jellyfin -- df -h /config /media`. Si le pilote ou le runtime échoue, restaurer la configuration containerd sauvegardée depuis la console et garder Jellyfin en mode CPU. Si nécessaire, démarrer sur le noyau précédent depuis GRUB.
 
 ## Exposer une carte au cluster
 
-Sur le contexte contrôlé avec `kubectl config current-context`, vérifier les RuntimeClass et les DaemonSets existants. Pour ce cluster sans plugin préexistant, avec Helm et le [plugin officiel NVIDIA](https://github.com/NVIDIA/k8s-device-plugin), créer la classe du gestionnaire containerd et installer le plugin uniquement sur le nœud GPU.
+Sur le contexte contrôlé avec `kubectl config current-context`, vérifier les RuntimeClass et les DaemonSets existants. Définir `GPU_NODE` avec le nom du nœud GPU affiché par `kubectl get nodes`. Pour ce cluster sans plugin préexistant, avec Helm et le [plugin officiel NVIDIA](https://github.com/NVIDIA/k8s-device-plugin), créer la classe du gestionnaire containerd et installer le plugin uniquement sur le nœud GPU.
 
 ```bash
 kubectl create -f - <<'YAML'
@@ -43,7 +43,7 @@ metadata:
   name: nvidia
 handler: nvidia
 YAML
-kubectl label node serveur-loic nvidia.com/gpu.present=true
+kubectl label node "${GPU_NODE:?Indiquer le nom du nœud GPU}" nvidia.com/gpu.present=true
 helm install nvdp nvidia-device-plugin --repo https://nvidia.github.io/k8s-device-plugin \
   --version 0.20.2 --namespace nvidia-device-plugin --create-namespace \
   --set runtimeClassName=nvidia --set deviceListStrategy=envvar --wait

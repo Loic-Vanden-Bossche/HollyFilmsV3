@@ -689,11 +689,7 @@ export function PlaybackPlayer({
   }, [offsetOpen, videoRef])
   function openSync(slot: Slot, trigger: HTMLButtonElement) {
     syncTrigger.current = trigger
-    const snapshot = services[slot].snapshot
-    const initial = snapshot && {
-      ...snapshot,
-      canAnalyze: caps[slot].analyze && snapshot.canAnalyze,
-    }
+    const initial = services[slot].snapshot
     setEditor({
       opening: ++syncOpening.current,
       slot,

@@ -114,15 +114,49 @@ export function subtitleRevision(tracks: MediaStream[] = []) {
     hash = Math.imul(hash ^ value.charCodeAt(index), 16777619)
   return (hash >>> 0).toString(16)
 }
+// External subtitles may be inserted before the embedded streams. Match by
+// audio ordinal, even when the old index now points at another audio stream.
+export function refreshedAudioIndex(
+  previous: MediaSourceInfo,
+  fresh: MediaSourceInfo,
+  index: number | null | undefined,
+) {
+  if (index == null) return index
+  const audio = (source: MediaSourceInfo) =>
+    (source.MediaStreams ?? []).filter((t) => t.Type === 'Audio')
+  const old = audio(previous)
+  const current = audio(fresh)
+  if (!current.length) return index
+  const selected = old.find((t) => t.Index === index)
+  if (!selected) return undefined
+  if (selected.IsExternal)
+    return current.find(
+      (t) => t.IsExternal && t.Path && t.Path === selected.Path,
+    )?.Index
+  const ordinal = old.filter((t) => !t.IsExternal).indexOf(selected)
+  return current.filter((t) => !t.IsExternal)[ordinal]?.Index
+}
+
 export function refreshSubtitleSource<T extends MediaSourceInfo>(
   previous: T,
   fresh: MediaSourceInfo,
 ): T {
   return {
     ...previous,
+    DefaultAudioStreamIndex:
+      refreshedAudioIndex(previous, fresh, previous.DefaultAudioStreamIndex) ??
+      fresh.DefaultAudioStreamIndex,
     MediaStreams: [
+      ...(['Video', 'Audio'] as const).flatMap((type) => {
+        const updated = (fresh.MediaStreams ?? []).filter(
+          (t) => t.Type === type,
+        )
+        return updated.length
+          ? updated
+          : (previous.MediaStreams ?? []).filter((t) => t.Type === type)
+      }),
       ...(previous.MediaStreams ?? []).filter(
-        (track) => track.Type !== 'Subtitle',
+        (t) => !['Subtitle', 'Audio', 'Video'].includes(t.Type ?? ''),
       ),
       ...(fresh.MediaStreams ?? [])
         .filter((track) => track.Type === 'Subtitle')

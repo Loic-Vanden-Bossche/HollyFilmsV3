@@ -689,6 +689,8 @@ test(
       .locator('.player-loading')
       .waitFor({ state: 'detached', timeout: 1000 })
     await page.locator('[data-artwork-flight]').waitFor({ state: 'detached' })
+    // The controls can go idle while slower machines finish buffering.
+    await page.mouse.move(680, 450)
     const heading = playerView.locator('.player-heading')
     assert(await heading.getByText('HollyFilms', { exact: true }).isVisible())
     await playerView
@@ -1338,6 +1340,22 @@ test(
       )
       throw error
     })
+    const checkSync =
+      process.env.SUBTITLE_SYNC_PYTHON &&
+      process.env.SUBTITLE_SYNC_ENABLED !== 'false'
+    const autoSync = offsetPanel.getByRole('button', {
+      name: 'Synchroniser automatiquement',
+    })
+    async function checkPrimarySync() {
+      await primarySync.click()
+      await autoSync.waitFor()
+      await page.keyboard.press('Escape')
+      await offsetPanel.waitFor({ state: 'detached' })
+      await playerView
+        .getByRole('button', { name: 'Sous-titres', exact: true })
+        .click()
+    }
+    if (checkSync) await checkPrimarySync()
     const afterInstall = await playerView
       .locator('video')
       .evaluate((video) => ({
@@ -1434,6 +1452,7 @@ test(
     assert.match(chineseIndex ?? '', /^\d+$/)
     await secondarySync.click()
     await offsetPanel.getByText(chineseTrack).waitFor()
+    if (checkSync) await autoSync.waitFor()
     await page.keyboard.press('Escape')
     await offsetPanel.waitFor({ state: 'detached' })
     await playerView
@@ -1631,6 +1650,7 @@ test(
         }),
       'ASS subtitle plane clears controls without clipping top captions',
     )
+    if (checkSync) await checkPrimarySync()
     await selectSecondLanguage(/French|Français/i)
     await until(
       async () =>
@@ -1654,11 +1674,27 @@ test(
     stage = 'subtitle rendering fallback'
     // Simulate a local renderer failure, then exercise both real negotiations
     // through the buttons offered to the viewer.
-    await movie.locator('track').first().dispatchEvent('error')
+    await until(
+      () =>
+        movie
+          .locator('track')
+          .first()
+          .evaluate((track) => track.readyState === 2),
+      'local subtitle loaded before simulating a renderer failure',
+    )
+    // A native track error does not bubble to the video. A bubbling event
+    // also fires the player's video recovery and tears down the options menu.
+    await movie
+      .locator('track')
+      .first()
+      .dispatchEvent('error', { bubbles: false })
     for (const [label, method] of [
       ['Incruster dans la vidéo', 'Encode'],
       ['Afficher dans le navigateur', 'External'],
     ]) {
+      await options()
+        .getByRole('button', { name: label })
+        .waitFor({ timeout: 5000 })
       const [negotiation, master] = await Promise.all([
         page.waitForResponse(
           (response) =>

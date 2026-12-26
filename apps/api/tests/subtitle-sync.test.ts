@@ -10,6 +10,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '../src/generated/prisma/client.ts'
 import { addSubtitleRoutes } from '../src/subtitles.ts'
 import { engineAvailable, analyze } from '../src/subtitle-analysis.ts'
+import { timingSubtitle } from '../src/subtitle-intervals.ts'
 import type { ServerConfig } from '../src/config.ts'
 import { setTimeout as wait } from 'node:timers/promises'
 
@@ -41,6 +42,8 @@ test(
     const id = 'a'.repeat(32)
     const version = 'b'.repeat(32)
     let mediaStatus = 200
+    let ass = ''
+    let sup: Buffer = Buffer.alloc(0)
     let subs = '',
       media: Buffer = Buffer.alloc(0)
     let deny = false
@@ -79,7 +82,26 @@ test(
                 Container: 'mka',
                 RunTimeTicks: 210e7,
                 MediaStreams: [
-                  { Type: 'Subtitle', Index: 0, IsExternal: true },
+                  {
+                    Type: 'Subtitle',
+                    Index: 0,
+                    IsExternal: true,
+                    Codec: 'subrip',
+                  },
+                  {
+                    Type: 'Subtitle',
+                    Index: 4,
+                    Codec: 'PGSSUB',
+                    IsTextSubtitleStream: false,
+                  },
+                  { Type: 'Subtitle', Index: 5, Codec: 'ass' },
+                  { Type: 'Subtitle', Index: 6, Codec: 'ssa' },
+                  {
+                    Type: 'Subtitle',
+                    Index: 7,
+                    Codec: 'dvdsub',
+                    IsTextSubtitleStream: false,
+                  },
                   { Type: 'Audio', Index: 1 },
                   { Type: 'Audio', Index: 2 },
                   {
@@ -96,7 +118,10 @@ test(
         )
         return
       }
-      if (url.pathname.endsWith('/3/0/Stream.srt')) {
+      if (url.pathname.endsWith('/4/0/Stream.sup')) return void res.end(sup)
+      if (url.pathname.endsWith('/7/0/Stream.mks')) return void res.end('dvd')
+      if (url.pathname.endsWith('/Stream.ass')) return void res.end(ass)
+      if (url.pathname.endsWith('/Stream.srt')) {
         res.end(subs)
         return
       }
@@ -236,6 +261,12 @@ test(
         jellyfinUrl,
         jellyfinApiKey: 'unused',
       } as ServerConfig)
+      const track = (index: number) => endpoint.slice(0, -1) + index
+      const headers = { authorization: 'Bearer alice' }
+      const snapshotFor = async (index: number) =>
+        (await app.inject({ method: 'GET', url: track(index), headers })).json()
+      assert.equal((await snapshotFor(0)).canAnalyze, true)
+      assert.equal((await snapshotFor(7)).canAnalyze, false)
       const response = await request('GET')
       assert.equal(response.statusCode, 200, response.body)
       const snapshot = response.json()
@@ -304,6 +335,75 @@ test(
           })
         ).statusCode,
         200,
+      )
+      assert.deepEqual((await request('GET')).json().correction, approved)
+      // Independent proposals, despite both subtitle tracks using the same audio.
+      const clock = (seconds: number) =>
+        stamp(seconds).replace(',', '.').slice(0, -1)
+      ass =
+        '[Events]\nFormat: Layer, Start, End, Style, Text\n' +
+        cues
+          .map(
+            ({ a, b }) =>
+              `Dialogue: 0,${clock(a - 3)},${clock(b - 3)},Default,Chinese, text`,
+          )
+          .join('\n')
+      sup = Buffer.concat(
+        cues.flatMap(({ a, b }) => [
+          composition(a - 1, true),
+          composition(b - 1, false),
+        ]),
+      )
+      assert.equal((await snapshotFor(6)).canAnalyze, true)
+      for (const [index, shift] of [
+        [4, 1000],
+        [5, 3000],
+      ]) {
+        const { canAnalyze, fingerprint } = await snapshotFor(index)
+        assert.equal(canAnalyze, true)
+        const started = await app.inject({
+          method: 'POST',
+          url: track(index) + '/jobs',
+          headers,
+          payload: { ...ticket, requestId: crypto.randomUUID(), fingerprint },
+        })
+        assert.equal(started.statusCode, 200, started.body)
+        let current = started.json()
+        for (
+          let i = 0;
+          i < 300 &&
+          !['ready', 'failed', 'uncertain', 'possible-cut'].includes(
+            current.stage,
+          );
+          i++
+        ) {
+          await wait(100)
+          current = (
+            await app.inject({
+              method: 'GET',
+              url: track(index) + '/jobs/' + current.id,
+              headers,
+            })
+          ).json()
+        }
+        assert.equal(current.stage, 'ready', JSON.stringify(current))
+        assert.ok(Math.abs(current.alignment.shiftMs - shift) < 300)
+        const saved = await app.inject({
+          method: 'PUT',
+          url: track(index),
+          headers,
+          payload: {
+            fingerprint,
+            revision: 0,
+            correction: { automatic: current.alignment, manualMs: 0 },
+          },
+        })
+        assert.equal(saved.statusCode, 200, saved.body)
+      }
+      assert.equal((await snapshotFor(4)).revision, 1)
+      assert.notDeepEqual(
+        (await snapshotFor(4)).correction,
+        (await snapshotFor(5)).correction,
       )
       assert.deepEqual((await request('GET')).json().correction, approved)
       const direct = (audioOrdinal: number, subtitle: string) =>
@@ -391,3 +491,30 @@ test(
     }
   },
 )
+
+function composition(seconds: number, visible: boolean) {
+  const block = Buffer.alloc(visible ? 32 : 24)
+  block.write('PG')
+  block.writeUInt32BE(Math.round(seconds * 90000), 2)
+  block[10] = 0x16
+  block.writeUInt16BE(block.length - 13, 11)
+  block[23] = Number(visible)
+  return block
+}
+
+test('SUP clears, replacements, truncation and SSA comments', () => {
+  const data = Buffer.concat([
+    composition(1, true),
+    composition(2, true),
+    composition(3, false),
+  ])
+  assert.equal(timingSubtitle(data, 'sup').toString().match(/-->/g)?.length, 2)
+  assert.equal(timingSubtitle(data.subarray(0, -1), 'sup').length, 0)
+  const ssa = Buffer.from(
+    '[Events]\nFormat: Marked, Start, End, Text\nComment: 0,0:00:00.00,0:00:02.00,test\nDialogue: Marked=0,0:02:00.01,0:02:01.20,test',
+  )
+  assert.equal(
+    timingSubtitle(ssa, 'ass').toString(),
+    '1\n00:02:00,010 --> 00:02:01,200\nSpeech\n\n',
+  )
+})
