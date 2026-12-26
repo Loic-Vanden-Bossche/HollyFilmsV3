@@ -71,6 +71,7 @@ export type HomePageProps = {
   recentSeries?: MediaItem[]
   loadingSeries?: boolean
   resumeItems: MediaItem[]
+  loadingResume?: boolean
   state: 'loading' | 'ready' | 'error'
   resumeError?: boolean
   total: number
@@ -130,6 +131,7 @@ export function HomePage({
   recentSeries,
   loadingSeries,
   resumeItems,
+  loadingResume = false,
   state,
   resumeError,
   total,
@@ -409,11 +411,21 @@ export function HomePage({
   }, [filter, collectionId])
 
   const selections = useMemo(() => {
-    if (browsing || searchActive || state !== 'ready') return []
+    if (browsing || searchActive || state !== 'ready' || loadingResume)
+      return []
     // An incomplete recent page cannot establish a library-wide ranking.
     const ratings = ratedMovies ?? (items.length >= total ? items : [])
     return buildHomeShelves(items, ratings, recentSeries)
-  }, [browsing, searchActive, state, items, ratedMovies, recentSeries, total])
+  }, [
+    browsing,
+    searchActive,
+    state,
+    loadingResume,
+    items,
+    ratedMovies,
+    recentSeries,
+    total,
+  ])
   const entryShelf = useRef(window.location.hash)
   const shelves = useRef<HTMLDivElement>(null)
   useHomeShelfLocation(
@@ -482,6 +494,7 @@ export function HomePage({
   }, [
     selections,
     resumeItems,
+    loadingResume,
     loadingRatings,
     loadingSeries,
     browsing,
@@ -972,7 +985,8 @@ export function HomePage({
                       }
                     />
                   )}
-                  {state === 'loading' ? (
+                  {state === 'loading' ||
+                  (state === 'ready' && loadingResume) ? (
                     <div
                       className="home-loading"
                       role="status"

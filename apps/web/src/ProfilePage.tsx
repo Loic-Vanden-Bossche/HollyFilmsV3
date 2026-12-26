@@ -72,6 +72,11 @@ export function ProfilePage({
   }>()
   const [removePassword, setRemovePassword] = useState(false)
   const [confirmPhoto, setConfirmPhoto] = useState(false)
+  const [invalidPasswordFields, setInvalidPasswordFields] = useState<{
+    current?: boolean
+    next?: boolean
+    confirm?: boolean
+  }>({})
   useLayoutEffect(() => {
     if (confirmPhoto) cancelPhoto.current?.focus({ preventScroll: true })
     else if (wasConfirming.current)
@@ -88,10 +93,18 @@ export function ProfilePage({
     if (busy) return
     setBusy(true)
     setNotice(undefined)
+    if (place === 'password') setInvalidPasswordFields({})
     try {
       await action()
       setNotice({ place, error: false, text: success })
     } catch (error) {
+      if (place === 'password') {
+        setInvalidPasswordFields({
+          current: Boolean(profile?.hasPassword),
+          next: !removePassword,
+          confirm: !removePassword,
+        })
+      }
       setNotice({
         place,
         error: true,
@@ -410,6 +423,7 @@ export function ProfilePage({
                       !removePassword &&
                       next !== String(form.get('confirm') ?? '')
                     ) {
+                      setInvalidPasswordFields({ next: true, confirm: true })
                       setNotice({
                         place: 'password',
                         error: true,
@@ -444,6 +458,10 @@ export function ProfilePage({
                           type="password"
                           autoComplete="current-password"
                           maxLength={1024}
+                          aria-invalid={
+                            invalidPasswordFields.current || undefined
+                          }
+                          onChange={() => setInvalidPasswordFields({})}
                         />
                       </label>
                     )}
@@ -457,6 +475,10 @@ export function ProfilePage({
                             autoComplete="new-password"
                             maxLength={1024}
                             required
+                            aria-invalid={
+                              invalidPasswordFields.next || undefined
+                            }
+                            onChange={() => setInvalidPasswordFields({})}
                           />
                         </label>
                         <label>
@@ -467,6 +489,10 @@ export function ProfilePage({
                             autoComplete="new-password"
                             maxLength={1024}
                             required
+                            aria-invalid={
+                              invalidPasswordFields.confirm || undefined
+                            }
+                            onChange={() => setInvalidPasswordFields({})}
                           />
                         </label>
                       </div>
@@ -490,7 +516,10 @@ export function ProfilePage({
                         <Button
                           variant="link"
                           size="sm"
-                          onClick={() => setRemovePassword(!removePassword)}
+                          onClick={() => {
+                            setRemovePassword(!removePassword)
+                            setInvalidPasswordFields({})
+                          }}
                         >
                           {removePassword
                             ? t('Annuler')

@@ -930,6 +930,7 @@ export function HomeScreen({
             />
           }
           resumeItems={resume.data ?? []}
+          loadingResume={home && resume.isPending}
           resumeError={resume.isError}
           state={pageState}
           total={

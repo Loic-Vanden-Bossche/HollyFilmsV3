@@ -110,7 +110,9 @@ export function createLocators(page, locale = 'fr') {
         .locator(
           `.home-topbar a[href="${href}"], .rb-gooey-nav a[href="${href}"]`,
         )
-        .or(page.locator('.rb-gooey-nav button').filter({ hasText: labelRegex }))
+        .or(
+          page.locator('.rb-gooey-nav button').filter({ hasText: labelRegex }),
+        )
         .first()
     },
     accountMenuTrigger: page.locator('.account-menu-trigger'),

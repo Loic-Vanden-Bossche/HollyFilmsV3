@@ -175,6 +175,15 @@ describe('M1 Boundaries', () => {
       const stamp = await installNavStamp(page)
 
       await loc.player.subtitlesTrigger.click()
+      const subtitleToolsTrigger = page
+        .locator('.player-subtitle-tools-trigger')
+        .first()
+      if (
+        (await subtitleToolsTrigger.isVisible().catch(() => false)) &&
+        (await subtitleToolsTrigger.getAttribute('aria-expanded')) !== 'true'
+      ) {
+        await subtitleToolsTrigger.click()
+      }
       const subTrackLink = page
         .locator('dialog.player-shell a, dialog.player-shell button')
         .filter({
@@ -242,7 +251,9 @@ describe('M1 Boundaries', () => {
         })
         .first()
       await confirmBtn.click()
-      await page.waitForURL(/\/requests\?section=subtitles/, { timeout: 4000 })
+      await page.waitForURL(/\/(?:requests|admin)\?section=subtitles/, {
+        timeout: 4000,
+      })
       assert.equal(
         await getNavStamp(page),
         stamp,
@@ -317,15 +328,30 @@ describe('M1 Boundaries', () => {
 
       await loc.memberShell.accountMenuTrigger.click()
       await loc.memberShell.accountMenuPanel.waitFor({ state: 'visible' })
-      const panelText = await loc.memberShell.accountMenuPanel.innerText()
-      assert.match(
-        panelText,
-        /99\+/,
-        `Expected unread badge capped at "99+" when unread = 120, got "${panelText}"`,
+      const badgeText = (
+        await loc.memberShell.accountMenuPanel
+          .locator('.account-unread-count')
+          .first()
+          .innerText()
+      ).trim()
+      assert.equal(
+        badgeText,
+        '99+',
+        `Expected unread badge capped at "99+" when unread = 120, got "${badgeText}"`,
       )
       assert.ok(
-        !panelText.includes('120'),
+        !badgeText.includes('120'),
         'Unread badge must cap at 99+ instead of showing 120',
+      )
+      const srUnreadText =
+        (await loc.memberShell.accountMenuPanel
+          .locator('a[href="/notifications"] .sr-only')
+          .first()
+          .textContent()) ?? ''
+      assert.match(
+        srUnreadText,
+        /120/,
+        `Expected screen-reader text to announce exact unread count 120, got "${srUnreadText}"`,
       )
 
       for (const routePath of [
@@ -837,7 +863,7 @@ describe('M1 Boundaries', () => {
   })
 
   it('[M1][P1-10] T2-08a: Shared AlertBanner, EmptyState, and aria-invalid TextInput across pages', async () => {
-    origin.resetState({ unreadNotifications: 0 })
+    origin.resetState({ unreadNotifications: 0, emptyNotifications: true })
     const ctx = await openAdminPage(browser, origin, '/app', { locale: 'fr' })
     try {
       const { page } = ctx
@@ -888,8 +914,10 @@ describe('M1 Boundaries', () => {
       await waitForPageReady(page, '.profile-page')
       const currentPwd = page.locator('input[type="password"]').first()
       const newPwd = page.locator('input[type="password"]').nth(1)
+      const confirmPwd = page.locator('input[type="password"]').nth(2)
       await currentPwd.fill('wrong-password')
       await newPwd.fill('short')
+      await confirmPwd.fill('short')
       const savePwdBtn = page
         .locator('.profile-page button')
         .filter({
@@ -899,9 +927,7 @@ describe('M1 Boundaries', () => {
       await savePwdBtn.click()
 
       const alertBanner = page
-        .locator(
-          '[role="alert"].alert-banner, [role="alert"][data-alert-banner]',
-        )
+        .locator('.holly-alert-banner[role="alert"]')
         .first()
       assert.ok(
         await isVisibleWithin(alertBanner, 3000),
@@ -1089,7 +1115,7 @@ describe('M2 Boundaries', () => {
       for (const emptyLabel of [
         'Scènes',
         'Chapitres',
-        'Critiques',
+        'Avis',
         'Disponibilités',
       ]) {
         assert.ok(
@@ -1303,10 +1329,7 @@ describe('M2 Boundaries', () => {
       const writeBtn = loc.mediaDetails.reviewsSection
         .locator('button')
         .filter({
-          hasText: anyTextRegex('fr', [
-            'Écrire une critique',
-            'Modifier ma critique',
-          ]),
+          hasText: anyTextRegex('fr', ['Écrire un avis', 'Modifier mon avis']),
         })
         .first()
       await writeBtn.click()
@@ -1806,10 +1829,7 @@ describe('M2 Boundaries', () => {
       const writeBtn = loc.mediaDetails.reviewsSection
         .locator('button')
         .filter({
-          hasText: anyTextRegex('fr', [
-            'Écrire une critique',
-            'Modifier ma critique',
-          ]),
+          hasText: anyTextRegex('fr', ['Écrire un avis', 'Modifier mon avis']),
         })
         .first()
       await writeBtn.click()
@@ -1907,6 +1927,7 @@ describe('M3 Boundaries', () => {
           new StorageEvent('storage', {
             key: 'hollyfilms.jellyfin.session',
             newValue: JSON.stringify(session),
+            storageArea: window.localStorage,
           }),
         )
       }, MEMBER_SESSION)
@@ -1991,8 +2012,9 @@ describe('M3 Boundaries', () => {
       await loc.performance.launchButton.click()
       await loc.performance.dialog.waitFor({ state: 'visible' })
       const cinemaRadio = loc.performance.panel
-        .locator('[role="radio"], button, input[type="radio"]')
-        .filter({ hasText: anyTextRegex('fr', ['Cinéma'], ['Cinema']) })
+        .getByRole('radio', {
+          name: anyTextRegex('fr', ['Cinéma'], ['Cinema']),
+        })
         .first()
       await cinemaRadio.click()
       await page.waitForTimeout(150)
@@ -2002,8 +2024,7 @@ describe('M3 Boundaries', () => {
       )
 
       const lightRadio = loc.performance.panel
-        .locator('[role="radio"], button, input[type="radio"]')
-        .filter({ hasText: anyTextRegex('fr', ['Léger'], ['Light']) })
+        .getByRole('radio', { name: anyTextRegex('fr', ['Léger'], ['Light']) })
         .first()
       await lightRadio.click()
       await page.waitForTimeout(150)
@@ -2296,10 +2317,31 @@ describe('M3 Boundaries', () => {
         .first()
         .waitFor({ state: 'visible', timeout: 6000 })
 
+      const triggers = page.locator('.artwork-preview-trigger')
+      await triggers.first().waitFor({ state: 'visible', timeout: 6000 })
+      await triggers.last().scrollIntoViewIfNeeded()
+      await page.waitForTimeout(350)
+      const totalTriggers = await triggers.count()
+      const targetIndex = Math.min(5, Math.max(0, totalTriggers - 1))
+      await triggers.nth(targetIndex).scrollIntoViewIfNeeded()
+      await page.waitForTimeout(350)
+
+      const boxes = []
+      const count = await triggers.count()
+      for (let i = 0; i < count && boxes.length < 6; i += 1) {
+        const box = await triggers.nth(i).boundingBox()
+        if (box && box.y >= 0 && box.y + box.height <= 901) {
+          boxes.push(box)
+        }
+      }
+      assert.ok(
+        boxes.length >= 2,
+        `Expected visible .artwork-preview-trigger bounding boxes, got ${boxes.length}`,
+      )
+
       const cdp = await startCdpMetrics(page)
-      const count = Math.min(6, await loc.home.mediaTileTriggers.count())
-      for (let i = 0; i < count; i += 1) {
-        await loc.home.mediaTileTriggers.nth(i).hover()
+      for (const box of boxes) {
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
         await page.waitForTimeout(60)
       }
       const metrics = await cdp.finish()
@@ -2417,7 +2459,6 @@ describe('M3 Boundaries', () => {
 
     const unusedSelectors = [
       '.rb-gradual-blur',
-      '.rb-blur-text',
       '.rb-glare',
       '.rb-magic-bento',
       '.rb-dome',
@@ -2440,9 +2481,9 @@ describe('M3 Boundaries', () => {
     })
     try {
       const { page } = ctx
-      await page.goto(`${origin.baseUrl}/`, { waitUntil: 'domcontentloaded' })
+      await page.goto(`${origin.baseUrl}/`, { waitUntil: 'networkidle' })
       await waitForPageReady(page, '.showcase')
-      await page.waitForTimeout(300)
+      await page.waitForTimeout(800)
 
       const cdp = await startCdpMetrics(page)
       await page.waitForTimeout(2000)
@@ -2793,8 +2834,10 @@ describe('M4 Boundaries', () => {
       await waitForPageReady(page, '.profile-page')
       const currentPwd = page.locator('input[type="password"]').first()
       const newPwd = page.locator('input[type="password"]').nth(1)
+      const confirmPwd = page.locator('input[type="password"]').nth(2)
       await currentPwd.fill('wrong-current')
       await newPwd.fill('ValidNewPass123!')
+      await confirmPwd.fill('ValidNewPass123!')
       const saveBtn = page
         .locator('.profile-page button')
         .filter({

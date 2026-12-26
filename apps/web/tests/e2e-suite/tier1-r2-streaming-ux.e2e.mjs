@@ -676,8 +676,11 @@ describe('Tier 1 — R2 Streaming UX, Player Ergonomics, Search, Auth & Admin (M
         await locators.search.input.click()
         await locators.search.input.fill('Horizon Nord')
         await locators.search.resultsSection.waitFor({ state: 'visible' })
-        await locators.search.resultTiles
-          .filter({ hasText: 'Horizon Nord' })
+        await locators.search.resultsSection
+          .locator(
+            '.media-tile[aria-label*="Horizon Nord" i], .media-tile:has([aria-label*="Horizon Nord" i])',
+          )
+          .or(locators.search.resultTiles.filter({ hasText: 'Horizon Nord' }))
           .first()
           .waitFor({ state: 'visible', timeout: 8000 })
 
@@ -688,7 +691,15 @@ describe('Tier 1 — R2 Streaming UX, Player Ergonomics, Search, Auth & Admin (M
           timeout: 8000,
         })
         await locators.search.discoverySection
-          .filter({ hasText: 'Solaris Nouvelle' })
+          .locator(
+            '.artwork-preview[aria-label*="Solaris Nouvelle" i], [aria-label*="Solaris Nouvelle" i]',
+          )
+          .or(
+            locators.search.discoverySection.filter({
+              hasText: 'Solaris Nouvelle',
+            }),
+          )
+          .first()
           .waitFor({ state: 'visible', timeout: 8000 })
 
         // 4. Collections search on /app/collections

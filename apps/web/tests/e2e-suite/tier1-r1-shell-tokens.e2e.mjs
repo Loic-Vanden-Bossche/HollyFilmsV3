@@ -1003,6 +1003,30 @@ describe('Tier 1 — R1 / M1: Unified App Shell, Design Tokens, Primitives & Hig
           `Landing primary CTA must use pill radius (9999px), got ${landingCtaRadius}px`,
         )
 
+        const landingGlassControl = await page.evaluate(() => {
+          const gc = document.querySelector('.glass-control')
+          const s = gc ? getComputedStyle(gc) : null
+          return {
+            found: Boolean(gc),
+            shadow: s?.boxShadow ?? 'none',
+            backdrop: s?.backdropFilter || s?.webkitBackdropFilter || 'none',
+          }
+        })
+        assert.ok(
+          landingGlassControl.found,
+          'Landing must render .glass-control',
+        )
+        assert.notEqual(
+          landingGlassControl.shadow,
+          'none',
+          'Landing .glass-control must apply box-shadow recipe',
+        )
+        assert.notEqual(
+          landingGlassControl.backdrop,
+          'none',
+          'Landing .glass-control must apply backdrop-filter recipe',
+        )
+
         await loc.landing.signInButton.click()
         await loc.landing.authDialog.waitFor({
           state: 'visible',
@@ -1073,13 +1097,16 @@ describe('Tier 1 — R1 / M1: Unified App Shell, Design Tokens, Primitives & Hig
           const tile = document.querySelector(
             '.media-tile .artwork-preview-trigger, .media-tile .media-card-cover, .media-tile .artwork-preview-panel > .artwork-preview-surface',
           )
-          const glassControl = document.querySelector('.glass-control')
+          const glassControl = document.querySelector(
+            '.glass-control, .hero-glass',
+          )
           const tileStyle = tile ? getComputedStyle(tile) : null
           const gcStyle = glassControl ? getComputedStyle(glassControl) : null
           return {
             cardRadius: tileStyle
               ? parseFloat(tileStyle.borderTopLeftRadius)
               : 0,
+            hasGlassControl: Boolean(glassControl),
             gcShadow: gcStyle?.boxShadow ?? 'none',
             gcBackdrop:
               gcStyle?.backdropFilter ||
@@ -1091,6 +1118,10 @@ describe('Tier 1 — R1 / M1: Unified App Shell, Design Tokens, Primitives & Hig
           homeMetrics.cardRadius,
           16,
           `Media card must use rounded-card (16px), got ${homeMetrics.cardRadius}px`,
+        )
+        assert.ok(
+          homeMetrics.hasGlassControl,
+          'Home must render .glass-control or .hero-glass',
         )
         assert.notEqual(
           homeMetrics.gcShadow,

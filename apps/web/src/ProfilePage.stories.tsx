@@ -69,12 +69,28 @@ export const ChangePassword: Story = {
     await expect(canvas.getByRole('alert')).toHaveTextContent(
       'ne correspondent pas',
     )
+    await expect(canvas.getByLabelText('Nouveau mot de passe')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    await expect(
+      canvas.getByLabelText('Confirmer le mot de passe'),
+    ).toHaveAttribute('aria-invalid', 'true')
+    await expect(
+      canvas.getByLabelText('Mot de passe actuel'),
+    ).not.toHaveAttribute('aria-invalid', 'true')
     await expect(args.onPassword).not.toHaveBeenCalled()
     await userEvent.clear(canvas.getByLabelText('Confirmer le mot de passe'))
     await userEvent.type(
       canvas.getByLabelText('Confirmer le mot de passe'),
       'new-password',
     )
+    await expect(
+      canvas.getByLabelText('Nouveau mot de passe'),
+    ).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(
+      canvas.getByLabelText('Confirmer le mot de passe'),
+    ).not.toHaveAttribute('aria-invalid', 'true')
     await userEvent.click(
       canvas.getByRole('button', { name: 'Enregistrer le mot de passe' }),
     )
@@ -170,6 +186,57 @@ export const UploadFailure: Story = {
       'moins de 2 Mo',
     )
     await expect(canvas.queryByRole('status')).not.toBeInTheDocument()
+  },
+}
+export const PasswordFailure: Story = {
+  args: {
+    onPassword: fn().mockRejectedValue(
+      new Error(
+        'Vérifiez les informations du profil et le mot de passe actuel.',
+      ),
+    ),
+  },
+  beforeEach: ({ args }) => {
+    args.onPassword.mockRejectedValue(
+      new Error(
+        'Vérifiez les informations du profil et le mot de passe actuel.',
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    await userEvent.type(
+      canvas.getByLabelText('Mot de passe actuel'),
+      'wrong-password',
+    )
+    await userEvent.type(
+      canvas.getByLabelText('Nouveau mot de passe'),
+      'ValidNewPass123!',
+    )
+    await userEvent.type(
+      canvas.getByLabelText('Confirmer le mot de passe'),
+      'ValidNewPass123!',
+    )
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Enregistrer le mot de passe' }),
+    )
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(
+      'Vérifiez les informations du profil et le mot de passe actuel.',
+    )
+    await expect(canvas.getByLabelText('Mot de passe actuel')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    await expect(canvas.getByLabelText('Nouveau mot de passe')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    await expect(
+      canvas.getByLabelText('Confirmer le mot de passe'),
+    ).toHaveAttribute('aria-invalid', 'true')
+    await userEvent.type(canvas.getByLabelText('Mot de passe actuel'), '2')
+    await expect(
+      canvas.getByLabelText('Mot de passe actuel'),
+    ).not.toHaveAttribute('aria-invalid', 'true')
   },
 }
 export const Administrator: Story = {

@@ -317,8 +317,10 @@ function makeMovieDto({
 }
 
 export function createSeedState(options = {}) {
-  const unreadCount =
-    typeof options.unreadNotifications === 'number'
+  const emptyNotifications = options.emptyNotifications === true
+  const unreadCount = emptyNotifications
+    ? 0
+    : typeof options.unreadNotifications === 'number'
       ? Math.max(0, options.unreadNotifications)
       : 3
   const offerMode =
@@ -1620,7 +1622,7 @@ export function createSeedState(options = {}) {
   }
 
   const longReviewText =
-    'Une réalisation d’une précision remarquable : la mise en scène prend le temps d’installer chaque silence et chaque fréquence radio avant de faire basculer le récit. '.repeat(
+    'Une réalisation d’une précision remarquable\u00A0: la mise en scène prend le temps d’installer chaque silence et chaque fréquence radio avant de faire basculer le récit. '.repeat(
       4,
     )
 
@@ -1968,24 +1970,26 @@ export function createSeedState(options = {}) {
       readAt: null,
     })
   }
-  notifications.push(
-    {
-      id: '10000000-0000-4000-8000-000000009998',
-      title: 'Bienvenue sur HollyFilms',
-      body: 'Votre compte membre a été approuvé par un administrateur.',
-      url: '/app',
-      createdAt: '2026-11-20T10:00:00.000Z',
-      readAt: '2026-11-20T11:00:00.000Z',
-    },
-    {
-      id: '10000000-0000-4000-8000-000000009999',
-      title: 'Demande refusée',
-      body: 'Votre demande pour Mirage Industriel a été refusée.',
-      url: '/requests',
-      createdAt: '2026-11-19T10:00:00.000Z',
-      readAt: '2026-11-19T12:00:00.000Z',
-    },
-  )
+  if (!emptyNotifications) {
+    notifications.push(
+      {
+        id: '10000000-0000-4000-8000-000000009998',
+        title: 'Bienvenue sur HollyFilms',
+        body: 'Votre compte membre a été approuvé par un administrateur.',
+        url: '/app',
+        createdAt: '2026-11-20T10:00:00.000Z',
+        readAt: '2026-11-20T11:00:00.000Z',
+      },
+      {
+        id: '10000000-0000-4000-8000-000000009999',
+        title: 'Demande refusée',
+        body: 'Votre demande pour Mirage Industriel a été refusée.',
+        url: '/requests',
+        createdAt: '2026-11-19T10:00:00.000Z',
+        readAt: '2026-11-19T12:00:00.000Z',
+      },
+    )
+  }
 
   const registrations = [
     {

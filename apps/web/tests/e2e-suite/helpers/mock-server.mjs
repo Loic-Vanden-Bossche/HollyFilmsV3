@@ -70,6 +70,14 @@ function isHex32(id) {
   return /^[a-f0-9]{32}$/i.test(String(id ?? ''))
 }
 
+function getQueryValues(url, key, splitPattern = /[,|]/) {
+  return url.searchParams
+    .getAll(key)
+    .flatMap((value) => (splitPattern ? value.split(splitPattern) : [value]))
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+}
+
 function isSpaRoute(pathname) {
   if (pathname === '/') return true
   if (
@@ -905,10 +913,7 @@ export async function createMockOrigin(options = {}) {
     if (method === 'GET' && pathname === '/api/media/localizations') {
       const auth = requireAuth(req, res, url, parsedBody)
       if (!auth) return
-      const rawIds = (url.searchParams.get('ids') ?? '')
-        .split(',')
-        .map((entry) => entry.trim())
-        .filter(Boolean)
+      const rawIds = getQueryValues(url, 'ids', ',')
       const locale = url.searchParams.get('locale') ?? 'en'
       if (
         !rawIds.length ||
@@ -1900,33 +1905,20 @@ export async function createMockOrigin(options = {}) {
       const parentId = normalizeId(url.searchParams.get('parentId') ?? '')
       const isFavorite = url.searchParams.get('isFavorite') === 'true'
       const isPlayedParam = url.searchParams.get('isPlayed')
-      const includeTypesRaw = url.searchParams.get('includeItemTypes') ?? ''
-      const includeTypes = includeTypesRaw
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean)
-      const genresRaw = url.searchParams.get('genres') ?? ''
-      const genresFilter = genresRaw
-        .split('|')
-        .flatMap((part) => part.split(','))
-        .map((g) => g.trim().toLowerCase())
-        .filter(Boolean)
-      const yearsRaw = url.searchParams.get('years') ?? ''
-      const yearsFilter = yearsRaw
-        .split(',')
-        .map((y) => Number(y.trim()))
+      const includeTypes = getQueryValues(url, 'includeItemTypes', ',')
+      const genresFilter = getQueryValues(url, 'genres', /[,|]/).map((g) =>
+        g.toLowerCase(),
+      )
+      const yearsFilter = getQueryValues(url, 'years', ',')
+        .map((y) => Number(y))
         .filter((y) => Number.isFinite(y) && y > 0)
       const searchTerm = (url.searchParams.get('searchTerm') ?? '')
         .trim()
         .toLowerCase()
-      const idsRaw = url.searchParams.get('ids') ?? ''
-      const idsFilter = idsRaw
-        .split(',')
+      const idsFilter = getQueryValues(url, 'ids', ',')
         .map((id) => normalizeId(id))
         .filter(Boolean)
-      const personIdsRaw = url.searchParams.get('personIds') ?? ''
-      const personFilter = personIdsRaw
-        .split(',')
+      const personFilter = getQueryValues(url, 'personIds', ',')
         .map((id) => normalizeId(id))
         .filter(Boolean)
       const startIndex = Math.max(
@@ -1937,10 +1929,12 @@ export async function createMockOrigin(options = {}) {
         1,
         Number(url.searchParams.get('limit') ?? 100) || 100,
       )
-      const sortBy = (url.searchParams.get('sortBy') ?? 'DateCreated')
+      const sortBy = (url.searchParams.getAll('sortBy')[0] ?? 'DateCreated')
         .split(',')[0]
         .trim()
-      const sortOrder = (url.searchParams.get('sortOrder') ?? 'Descending')
+      const sortOrder = (
+        url.searchParams.getAll('sortOrder')[0] ?? 'Descending'
+      )
         .split(',')[0]
         .trim()
 
@@ -2047,11 +2041,7 @@ export async function createMockOrigin(options = {}) {
       (subPath === '/UserItems/Resume' ||
         /^\/Users\/[^/]+\/Items\/Resume$/i.test(subPath))
     ) {
-      const includeTypesRaw = url.searchParams.get('includeItemTypes') ?? ''
-      const includeTypes = includeTypesRaw
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean)
+      const includeTypes = getQueryValues(url, 'includeItemTypes', ',')
       const limit = Math.max(
         1,
         Number(url.searchParams.get('limit') ?? 12) || 12,
