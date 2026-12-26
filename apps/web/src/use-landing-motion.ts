@@ -1,4 +1,4 @@
-import { usePerformanceReducedMotion } from './performance/PerformanceProvider.tsx'
+import { usePerformanceReducedMotion } from './performance/motion-state.ts'
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import { useAnimate } from 'motion/react'
 import { duration, ease, distance, staggerDelay } from './motion/tokens.ts'

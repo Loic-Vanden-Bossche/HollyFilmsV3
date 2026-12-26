@@ -104,11 +104,11 @@ export function SearchBar({
           type="search"
           autoComplete="off"
           spellCheck={false}
-          aria-label={t('Rechercher dans le catalogue')}
+          aria-label={t('Rechercher dans la bibliothèque')}
           aria-controls={expanded ? 'home-search-results' : undefined}
           placeholder={
             expanded
-              ? t('Quel titre cherchez-vous ?')
+              ? t('Quel titre cherchez-vous\u00A0?')
               : t('Un film, une série…')
           }
           value={value}
@@ -171,7 +171,7 @@ export function SearchBar({
             >
               <ArrowUpLeft size={18} />
               <span>{t('Fermer')}</span>
-              <kbd>Esc</kbd>
+              <kbd>{t('Échap')}</kbd>
             </motion.button>
           </Tooltip>
         )}

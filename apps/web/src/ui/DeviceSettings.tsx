@@ -123,7 +123,7 @@ export function DeviceSettings({
                 : canInstall
                   ? 'Ajoutez HollyFilms à votre écran d’accueil pour ouvrir directement le catalogue.'
                   : ios
-                    ? 'Dans Safari, touchez Partager puis « Sur l’écran d’accueil ».'
+                    ? 'Dans Safari, touchez Partager puis «\u00A0Sur l’écran d’accueil\u00A0».'
                     : 'Ouvrez le menu du navigateur pour voir les options d’installation disponibles.',
             )}
           </p>
@@ -150,7 +150,7 @@ export function DeviceSettings({
           <p>{t('Une mise à jour de HollyFilms est prête.')}</p>
           <Button variant="secondary" size="sm" onClick={applyUpdate}>
             <RefreshCw size={16} aria-hidden="true" />
-            {t('Recharger pour mettre à jour')}
+            {t('Appliquer la mise à jour')}
           </Button>
         </div>
       )}
@@ -167,7 +167,7 @@ export function DeviceSettings({
           <p aria-live="polite">{t(descriptions[pushState])}</p>
           <Button asChild variant="link" size="sm">
             <AppLink href="/notifications">
-              {t('Voir toutes les notifications')}
+              {t('Toutes les notifications')}
             </AppLink>
           </Button>
         </div>

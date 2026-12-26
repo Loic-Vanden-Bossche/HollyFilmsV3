@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import type { LanguagePreference } from '../i18n/messages.ts'
 
 type InstallResult = 'accepted' | 'dismissed' | 'unavailable'
 type InstallPrompt = Event & {
@@ -40,6 +41,38 @@ let registrationPromise: Promise<ServiceWorkerRegistration> | undefined
 let initialized = false
 let viewer: string | null = null
 let reloadRequested = false
+
+const languageCacheName = 'hollyfilms-notification-preferences'
+const languageCacheKey = '/.hollyfilms/language'
+
+export async function syncPwaLanguage(preference: LanguagePreference) {
+  if (typeof window === 'undefined') return
+  if ('caches' in window) {
+    try {
+      const cache = await caches.open(languageCacheName)
+      if (preference === 'auto') await cache.delete(languageCacheKey)
+      else
+        await cache.put(
+          languageCacheKey,
+          new Response(preference, {
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+          }),
+        )
+    } catch {
+      // Cache Storage may be disabled in private browsing contexts.
+    }
+  }
+  if (supported) {
+    try {
+      navigator.serviceWorker.controller?.postMessage({
+        type: 'HOLLYFILMS_LANGUAGE',
+        language: preference,
+      })
+    } catch {
+      // Cache Storage already holds the active preference.
+    }
+  }
+}
 
 export function setPwaViewer(userId: string | null) {
   viewer = userId?.replaceAll('-', '').toLowerCase() || null

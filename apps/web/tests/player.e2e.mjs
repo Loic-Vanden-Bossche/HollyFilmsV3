@@ -873,7 +873,7 @@ test(
     await until(
       async () =>
         (await video.evaluate((element) => element.volume)) === 0.95 &&
-        (await previewVolume.innerText()) === '95 %',
+        (await previewVolume.innerText()) === '95\u00A0%',
       'wheel uses the actual volume rather than the position under the pointer',
     )
     await page.mouse.wheel(0, -100)
@@ -1409,7 +1409,7 @@ test(
     await page.keyboard.press('Escape')
     await options().waitFor({ state: 'detached' })
     await playerView
-      .getByRole('button', { name: 'Retour au catalogue' })
+      .getByRole('button', { name: 'Retour à la bibliothèque' })
       .click()
     await playerView.waitFor({ state: 'detached' })
     await page.evaluate((url) => location.replace(url), freshLink.href)
@@ -1544,7 +1544,7 @@ test(
       'live preview on the original track',
     )
     await offsetPanel
-      .getByRole('button', { name: 'C’est bon', exact: true })
+      .getByRole('button', { name: 'Enregistrer le réglage', exact: true })
       .click()
     await offsetPanel.getByText('Réglage mémorisé pour ce film').waitFor()
     await offsetPanel.getByRole('button', { name: 'Fermer' }).first().click()
@@ -1750,7 +1750,7 @@ test(
       },
       { times: 1 },
     )
-    await page.getByRole('button', { name: 'Retour au catalogue' }).click()
+    await page.getByRole('button', { name: 'Retour à la bibliothèque' }).click()
     try {
       await page
         .locator('.player-shell')
@@ -1939,7 +1939,9 @@ test(
     await page.locator('.player-viewport[data-state="ready"]').waitFor()
     assert.equal(new URL(page.url()).searchParams.get('play'), item.Id)
     stage = 'closing playback'
-    const back = playerView.getByRole('button', { name: 'Retour au catalogue' })
+    const back = playerView.getByRole('button', {
+      name: 'Retour à la bibliothèque',
+    })
     await back.focus()
     const mutedBeforeBack = await video.evaluate((element) => element.muted)
     await page.keyboard.press('m')
@@ -2048,7 +2050,7 @@ test(
       seriesId,
       'URL follows the actual episode, not its parent series',
     )
-    await page.getByRole('button', { name: 'Retour au catalogue' }).click()
+    await page.getByRole('button', { name: 'Retour à la bibliothèque' }).click()
     await page.locator('.player-shell').waitFor({ state: 'detached' })
     await page.getByRole('button', { name: 'Fermer la fiche' }).click()
     stage = 'backend failure and retry'
@@ -2074,7 +2076,7 @@ test(
         playerView.locator('video').evaluate((video) => video.readyState >= 3),
       'retry',
     )
-    await page.getByRole('button', { name: 'Retour au catalogue' }).click()
+    await page.getByRole('button', { name: 'Retour à la bibliothèque' }).click()
     await page.locator('.player-shell').waitFor({ state: 'detached' })
     stage = 'remote playback'
     await page.getByRole('button', { name: 'Fermer la fiche' }).click()
@@ -2207,7 +2209,9 @@ test(
     for (const client of [receiver, page]) {
       const [stopped] = await Promise.all([
         client.waitForResponse('**/jellyfin/Sessions/Playing/Stopped'),
-        client.getByRole('button', { name: 'Retour au catalogue' }).click(),
+        client
+          .getByRole('button', { name: 'Retour à la bibliothèque' })
+          .click(),
       ])
       assert.ok(stopped.ok())
       await client.locator('.player-shell').waitFor({ state: 'detached' })
@@ -2399,7 +2403,7 @@ test(
       assert.equal(retryOptions.SubtitleStreamIndex, -1)
       await page.clock.fastForward(8_100)
       const lower = playerView.getByRole('button', {
-        name: /Réduire la qualité/,
+        name: /Passer à /,
       })
       await lower.waitFor()
       const offeredRate =

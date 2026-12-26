@@ -51,11 +51,28 @@ self.addEventListener('message', (event) => {
         () => event.ports[0]?.postMessage(false),
       ),
     )
+  if (event.data?.type === 'HOLLYFILMS_LANGUAGE')
+    event.waitUntil(updateLanguagePreference(event.data.language))
 })
 
 // Keep offline revocation across app updates, without storing an account ID or
 // any message content. Each user's marker is independent on a shared device.
 const deliveryCache = 'hollyfilms-notification-preferences'
+const languageKey = '/.hollyfilms/language'
+
+async function updateLanguagePreference(preference) {
+  const cache = await caches.open(deliveryCache)
+  if (preference === 'fr' || preference === 'en' || preference === 'zh-Hans') {
+    await cache.put(
+      languageKey,
+      new Response(preference, {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      }),
+    )
+  } else {
+    await cache.delete(languageKey)
+  }
+}
 async function muteKey(userId) {
   const normalized =
     typeof userId === 'string' && userId.replaceAll('-', '').toLowerCase()
@@ -165,11 +182,30 @@ function notificationUrl(path) {
   return '/notifications'
 }
 
-function localizePush(value) {
-  const language =
-    self.navigator.languages
-      .map((item) => item.toLowerCase().split('-')[0])
-      .find((item) => item === 'en' || item === 'fr' || item === 'zh') ?? 'en'
+function normalizePushLanguage(value) {
+  if (typeof value !== 'string') return null
+  const base = value.trim().toLowerCase().split('-')[0]
+  return base === 'en' || base === 'fr' || base === 'zh' ? base : null
+}
+
+async function resolvePushLanguage() {
+  try {
+    const stored = await caches.match(languageKey, { cacheName: deliveryCache })
+    if (stored) {
+      const language = normalizePushLanguage(await stored.text())
+      if (language) return language
+    }
+  } catch {
+    // Fall back to worker navigator languages if Cache Storage is unavailable.
+  }
+  for (const item of self.navigator.languages ?? []) {
+    const language = normalizePushLanguage(item)
+    if (language) return language
+  }
+  return 'en'
+}
+
+function localizePush(value, language) {
   return messages.get(value)?.[language] ?? value
 }
 
@@ -188,13 +224,16 @@ self.addEventListener('push', (event) => {
         message = {}
         userId = null
       }
+      const language = await resolvePushLanguage()
       await self.registration.showNotification(
         typeof message.title === 'string' && message.title
-          ? localizePush(message.title)
+          ? localizePush(message.title, language)
           : 'HollyFilms',
         {
           body:
-            typeof message.body === 'string' ? localizePush(message.body) : '',
+            typeof message.body === 'string'
+              ? localizePush(message.body, language)
+              : '',
           icon: '/pwa/icon-192.png',
           badge: '/pwa/badge.png',
           tag: typeof message.tag === 'string' ? message.tag : undefined,

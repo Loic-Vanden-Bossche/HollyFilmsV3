@@ -41,10 +41,12 @@ export const DefaultPage: Story = {
       within(header).getByRole('link', { name: 'HollyFilms, accueil' }),
     ).toHaveAttribute('href', '/app')
     await expect(
-      within(header).getByRole('link', { name: 'Retour au catalogue' }),
+      within(header).getByRole('link', { name: 'Retour à la bibliothèque' }),
     ).toHaveAttribute('href', '/app')
     await userEvent.click(
-      within(header).getByRole('button', { name: 'Menu du compte : Alex' }),
+      within(header).getByRole('button', {
+        name: 'Menu du compte\u00A0: Alex',
+      }),
     )
     await userEvent.click(
       within(header).getByRole('button', { name: 'Se déconnecter' }),

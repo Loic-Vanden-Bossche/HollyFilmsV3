@@ -1,6 +1,10 @@
-import { localizeText } from './i18n/messages.ts'
+import {
+  hasLocaleDictionary,
+  loadLocaleDictionary,
+  localizeText,
+} from './i18n/messages-runtime.ts'
 import { useI18n } from './i18n/I18nProvider.tsx'
-import { Tooltip } from './ui/Tooltip.tsx'
+import { LazyTooltip } from './ui/LazyTooltip.tsx'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import {
@@ -54,6 +58,7 @@ export function LoginForm({
   const [registered, setRegistered] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [focused, setFocused] = useState<string | null>(null)
+  const [, setDictionaryVersion] = useState(0)
   const successHeading = useRef<HTMLHeadingElement>(null)
   const id = useId()
   const { running } = useMotionPolicy(animationsPaused)
@@ -78,6 +83,20 @@ export function LoginForm({
     transition,
   }
 
+  useEffect(() => {
+    let mounted = true
+    if (!hasLocaleDictionary('en')) {
+      void loadLocaleDictionary('en').then(
+        () => {
+          if (mounted) setDictionaryVersion((version) => version + 1)
+        },
+        () => {},
+      )
+    }
+    return () => {
+      mounted = false
+    }
+  }, [])
   useEffect(() => {
     if (registered) successHeading.current?.focus()
   }, [registered])
@@ -112,7 +131,7 @@ export function LoginForm({
       setError(
         error instanceof Error
           ? error.message
-          : 'La demande a échoué. Réessaie.',
+          : 'La demande a échoué. Réessayez.',
       )
     } finally {
       submitting.current = false
@@ -196,8 +215,8 @@ export function LoginForm({
                     <BlurText
                       text={
                         registering
-                          ? t('Créer votre compte.')
-                          : t('Bon retour.')
+                          ? t('Créez votre compte.')
+                          : t('Ravi de vous revoir.')
                       }
                     />
                   </h2>
@@ -334,7 +353,7 @@ export function LoginForm({
                         onFocus={() => setFocused('password')}
                         onBlur={() => setFocused(null)}
                       />
-                      <Tooltip>
+                      <LazyTooltip>
                         <motion.button
                           className="auth-password-toggle"
                           type="button"
@@ -368,7 +387,7 @@ export function LoginForm({
                             )}
                           </motion.span>
                         </motion.button>
-                      </Tooltip>
+                      </LazyTooltip>
                     </div>
                     <AnimatePresence initial={false}>
                       {registering && (
@@ -442,7 +461,7 @@ export function LoginForm({
                         title={localizeText(
                           t,
                           error,
-                          'La demande a échoué. Réessaie.',
+                          'La demande a échoué. Réessayez.',
                         )}
                       />
                     </motion.div>

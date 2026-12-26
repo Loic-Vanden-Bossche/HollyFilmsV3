@@ -24,9 +24,10 @@
   position: relative;
   z-index: 2;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 12px 20px;
   margin-inline: var(--spacing-stage);
   padding-block: 24px;
 }
@@ -37,10 +38,23 @@
   justify-content: flex-end;
   gap: 8px;
   min-width: 0;
+  margin-left: auto;
 }
 .showcase-logo {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
+}
+.language-select--compact .holly-select-native,
+.language-select--compact .holly-select-trigger {
+  max-width: clamp(104px, 34vw, 155px);
+  min-width: 0;
+}
+.language-select--compact .holly-select-native select {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .nav-signin {
   display: flex;
@@ -349,6 +363,11 @@
   pointer-events: none;
   z-index: var(--hf-z-dialog);
 }
+.auth-dialog > [data-base-ui-portal] {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
 .auth-surface {
   position: relative;
   transform-origin: var(--dialog-origin, center);
@@ -446,7 +465,7 @@
 @media (max-width: 680px) and (orientation: portrait) {
   .showcase-nav {
     margin-inline: 6vw;
-    padding-block: 16px;
+    padding-block: 12px;
   }
   .nav-signin {
     font-size: 11px;
@@ -488,13 +507,14 @@
     margin: 1px 0 18px 48px;
   }
   .hero-actions {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 8px;
   }
   .cinema-cta,
   .google-entry {
     font-size: 11px;
     padding: 13px 12px;
+    white-space: nowrap;
   }
   .access-note {
     margin-top: 12px;
@@ -502,7 +522,7 @@
   }
   .catalogue-stage {
     flex: 1;
-    min-height: clamp(190px, 32dvh, 320px);
+    min-height: clamp(150px, 25dvh, 280px);
     padding: 8px 0;
     gap: 6px;
   }
@@ -695,7 +715,7 @@
 
 @media (max-width: 680px) and (orientation: portrait) {
   .showcase-nav {
-    padding-block: 16px;
+    padding-block: 12px;
   }
   .cinema-stage {
     margin-inline: 12px;
@@ -706,7 +726,7 @@
     padding-inline: 22px;
   }
   .showcase-footer {
-    padding-block: 10px;
+    padding-block: 6px;
   }
 }
 @media (max-height: 740px) and (orientation: portrait) {
@@ -800,6 +820,33 @@
   }
   .access-note {
     font-size: 10px;
+  }
+}
+@media (max-width: 740px), (pointer: coarse) {
+  .showcase-logo {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .nav-signin,
+  .cinema-cta,
+  .google-entry,
+  .animation-toggle {
+    min-height: 44px;
+  }
+  .animation-toggle {
+    min-width: 44px;
+  }
+  .close-dialog {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 680px) and (orientation: portrait) and (max-height: 740px) {
+  .showcase-nav {
+    padding-block: 8px;
+  }
+  .showcase-footer {
+    padding-block: 4px;
   }
 }
 @media (forced-colors: active) {

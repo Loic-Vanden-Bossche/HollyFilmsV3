@@ -11,7 +11,7 @@ import type {
   PushSubscription,
 } from './generated/prisma/client.ts'
 
-const fallbackBody = 'Ouvre tes demandes pour consulter la mise à jour.'
+const fallbackBody = 'Ouvrez vos demandes pour consulter la mise à jour.'
 const normalize = (id: string) => id.replaceAll('-', '').toLowerCase()
 const visible = {
   id: true,
@@ -430,7 +430,7 @@ export function addNotificationRoutes(
         new ApiError(
           410,
           'PUSH_EXPIRED',
-          'Cet abonnement a expiré. Réactive les notifications.',
+          'Cet abonnement a expiré. Réactivez les notifications.',
         )
       if (device.expiresAt && device.expiresAt <= new Date()) {
         await pruneDevice(db, device)

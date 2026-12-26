@@ -68,6 +68,10 @@ export const Selections: Story = {
     await expect(links[0]).toHaveAttribute('href', '#home-shelf-' + first.id)
     const resting = links[0].getBoundingClientRect()
     const neighbor = links[1].getBoundingClientRect()
+    await expect(links[0]).toBeVisible()
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => resolve(undefined)),
+    )
     await userEvent.hover(links[0])
     await waitFor(() => {
       const enlarged = links[0].getBoundingClientRect()
@@ -82,9 +86,9 @@ export const Selections: Story = {
       expect(canvas.getByRole('heading', { name: first.title })).toHaveFocus(),
     )
     links[0].focus()
-    nav.scrollIntoView({ block: 'nearest', behavior: 'instant' })
-    const track = links[0].parentElement!.getBoundingClientRect()
+    nav.scrollIntoView({ block: 'center', behavior: 'instant' })
     await waitFor(() => {
+      const track = links[0].parentElement!.getBoundingClientRect()
       const focused = links[0].getBoundingClientRect()
       expect(focused.width).toBeGreaterThan(resting.width * 1.03)
       expect(focused.top - track.top).toBeGreaterThan(4)

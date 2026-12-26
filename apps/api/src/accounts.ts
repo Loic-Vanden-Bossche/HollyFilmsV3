@@ -76,7 +76,7 @@ export function accountService(
         throw new ApiError(
           409,
           'IN_PROGRESS',
-          'Une opération est déjà en cours. Réessaie dans un instant.',
+          'Une opération est déjà en cours. Réessayez dans un instant.',
         )
       return await work()
     } finally {
@@ -306,7 +306,7 @@ export function accountService(
         throw new ApiError(
           401,
           'INVALID_CREDENTIALS',
-          'Jellyfin a refusé la connexion. Vérifie tes identifiants.',
+          'Jellyfin a refusé la connexion. Vérifiez vos identifiants.',
         )
       }
       if (registration.status !== 'AWAITING_PASSWORD')
@@ -370,7 +370,7 @@ export function accountService(
           throw new ApiError(
             409,
             'REQUEST_CHANGED',
-            'Cette demande a déjà été traitée. Actualise la page.',
+            'Cette demande a déjà été traitée. Actualisez la page.',
           )
         if (
           registration.status === 'ACTIVE' ||
@@ -389,7 +389,7 @@ export function accountService(
             throw new ApiError(
               400,
               'INVALID_INPUT',
-              'Vérifie les informations saisies.',
+              'Vérifiez les informations saisies.',
             )
           passwordHash = await hash(reversal.password)
         }

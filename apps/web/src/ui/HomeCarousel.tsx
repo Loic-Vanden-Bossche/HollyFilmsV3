@@ -1,5 +1,6 @@
 import { usePerformanceReducedMotion as useReducedMotion } from '../performance/PerformanceProvider.tsx'
 import { useI18n } from '../i18n/I18nProvider.tsx'
+import { formatDecimal, formatPercent } from '../i18n/messages.ts'
 import { useMediaLocalization } from '../MediaLocalizations.tsx'
 import { usePerformanceProfile } from '../performance/PerformanceProvider.tsx'
 import { Tooltip } from './Tooltip.tsx'
@@ -157,7 +158,7 @@ export const HomeCarousel = memo(function HomeCarousel({
   const [favoriteError, setFavoriteError] = useState<string>()
   const [now, setNow] = useState(() => Date.now())
   const progress = useMotionValue(0)
-  const slides = useMemo(() => items.slice(0, 20), [items])
+  const slides = useMemo(() => items.slice(0, 6), [items])
   const found = slides.findIndex((item) => item.id === selectedId)
   const index = found < 0 ? 0 : found
   const original = slides[index]
@@ -354,25 +355,34 @@ export const HomeCarousel = memo(function HomeCarousel({
               {item.rating != null && (
                 <span className="hero-score">
                   <span className="sr-only">
-                    {t('Note spectateurs :') + ' ' + item.rating.toFixed(1)}
+                    {t('Note spectateurs\u00A0: {rating}', {
+                      rating: formatDecimal(locale, item.rating),
+                    })}
                   </span>
                   <Star size={15} fill="currentColor" aria-hidden="true" />
-                  <span aria-hidden="true">{item.rating.toFixed(1)}</span>
+                  <span aria-hidden="true">
+                    {formatDecimal(locale, item.rating)}
+                  </span>
                 </span>
               )}
               {item.criticRating != null && (
                 <span>
                   <span className="sr-only">
-                    {t('Note critiques :') + ' ' + item.criticRating + '%'}
+                    {t('Note critiques\u00A0: {rating}', {
+                      rating: formatPercent(locale, item.criticRating / 100),
+                    })}
                   </span>
                   <span aria-hidden="true">
-                    {item.criticRating}% <small>{t('critiques')}</small>
+                    {formatPercent(locale, item.criticRating / 100)}{' '}
+                    <small>{t('critiques')}</small>
                   </span>
                 </span>
               )}
               {item.year && <span>{item.year}</span>}
               {item.classification && <span>{item.classification}</span>}
-              {item.minutes && <span>{formatDuration(item.minutes, t)}</span>}
+              {item.minutes && (
+                <span>{formatDuration(item.minutes, t, locale)}</span>
+              )}
               {finish && (
                 <span className="hero-finish">
                   <Clock3 size={13} aria-hidden="true" />
@@ -545,7 +555,7 @@ export const HomeCarousel = memo(function HomeCarousel({
                   <button
                     key={slide.id}
                     type="button"
-                    aria-label={t('Afficher') + ' ' + slide.title}
+                    aria-label={t('Afficher {title}', { title: slide.title })}
                     aria-current={index === position ? 'true' : undefined}
                     onClick={() => setSelectedId(slide.id)}
                   >
@@ -575,7 +585,11 @@ export const HomeCarousel = memo(function HomeCarousel({
         aria-live={focused || paused || reduced ? 'polite' : 'off'}
         aria-atomic="true"
       >
-        {index + 1} {t('sur')} {slides.length} : {item.title}
+        {t('{current} sur {total}\u00A0: {title}', {
+          current: index + 1,
+          total: slides.length,
+          title: item.title,
+        })}
       </span>
     </section>
   )

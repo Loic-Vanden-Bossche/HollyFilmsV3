@@ -8,6 +8,7 @@ import {
 import { motion } from 'motion/react'
 import { duration, ease } from '../motion/tokens.ts'
 import { useI18n } from '../i18n/I18nProvider.tsx'
+import { formatPercent } from '../i18n/messages.ts'
 import { Tooltip } from './Tooltip.tsx'
 import { usePerformanceReducedMotion } from '../performance/PerformanceProvider.tsx'
 import { Volume1, Volume2, VolumeX } from 'lucide-react'
@@ -26,25 +27,41 @@ export function PlayerVolume({
   onChange: (value: number) => void
   onMute: () => void
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const reduced = usePerformanceReducedMotion()
   const [sliderOpen, setSliderOpen] = useState(false)
+  const [dismissed, setDismissed] = useState(false)
+  const [focusWithin, setFocusWithin] = useState(false)
   const [hover, setHover] = useState<number | 'wheel'>()
   const controlRef = useRef<HTMLDivElement>(null)
   const adjustRef = useRef<HTMLDivElement>(null)
+  const muteButtonRef = useRef<HTMLButtonElement>(null)
   const lastPointerType = useRef('')
   useEffect(() => {
-    if (!sliderOpen) return
+    if (!sliderOpen && !(focusWithin && !dismissed)) return
+    const isPopover = () =>
+      Boolean(
+        adjustRef.current &&
+        getComputedStyle(adjustRef.current).position === 'absolute',
+      )
     const onPointerDown = (event: PointerEvent) => {
-      if (!controlRef.current?.contains(event.target as Node))
+      if (!controlRef.current?.contains(event.target as Node)) {
         setSliderOpen(false)
+        if (controlRef.current?.contains(document.activeElement))
+          setDismissed(true)
+      }
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        event.stopPropagation()
-        setSliderOpen(false)
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (!isPopover()) {
+        if (sliderOpen) setSliderOpen(false)
+        return
       }
+      event.preventDefault()
+      event.stopPropagation()
+      setSliderOpen(false)
+      setDismissed(true)
+      muteButtonRef.current?.focus({ preventScroll: true })
     }
     document.addEventListener('pointerdown', onPointerDown, true)
     document.addEventListener('keydown', onKeyDown, true)
@@ -52,7 +69,7 @@ export function PlayerVolume({
       document.removeEventListener('pointerdown', onPointerDown, true)
       document.removeEventListener('keydown', onKeyDown, true)
     }
-  }, [sliderOpen])
+  }, [sliderOpen, focusWithin, dismissed])
   const level = muted ? 0 : Math.max(0, Math.min(1, value))
   const preview = hover === 'wheel' ? Math.round(level * 100) : hover
   const changeVolume = useEffectEvent(onChange)
@@ -104,10 +121,20 @@ export function PlayerVolume({
       className="player-volume-control"
       role="group"
       data-open={sliderOpen}
+      data-dismissed={dismissed || undefined}
       data-motion={reduced ? 'reduced' : 'full'}
       aria-label={t('Volume audio')}
+      onFocusCapture={() => setFocusWithin(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setFocusWithin(false)
+          setDismissed(false)
+          setSliderOpen(false)
+        }
+      }}
     >
       <Tooltip
+        disabled={sliderOpen || dismissed}
         content={
           <>
             {muted ? t('Rétablir le son') : t('Couper le son')}{' '}
@@ -116,6 +143,7 @@ export function PlayerVolume({
         }
       >
         <button
+          ref={muteButtonRef}
           type="button"
           className="player-icon"
           aria-label={muted ? t('Rétablir le son') : t('Couper le son')}
@@ -138,6 +166,7 @@ export function PlayerVolume({
               isPopover &&
               !sliderOpen
             ) {
+              setDismissed(false)
               setSliderOpen(true)
               return
             }
@@ -168,7 +197,7 @@ export function PlayerVolume({
                 ease: ease.out,
               }}
             >
-              {preview} %
+              {formatPercent(locale, preview / 100)}
             </motion.div>
           )}
         </div>
@@ -179,7 +208,7 @@ export function PlayerVolume({
           step={0.01}
           value={level}
           aria-label={t('Volume')}
-          aria-valuetext={`${Math.round(level * 100)} %`}
+          aria-valuetext={formatPercent(locale, level)}
           onPointerEnter={previewVolume}
           onPointerDown={previewVolume}
           onPointerMove={previewVolume}
@@ -191,8 +220,7 @@ export function PlayerVolume({
         />
       </div>
       <output className="player-volume-value" aria-hidden="true">
-        {Math.round(level * 100)}
-        <small>%</small>
+        {formatPercent(locale, level)}
       </output>
     </div>
   )

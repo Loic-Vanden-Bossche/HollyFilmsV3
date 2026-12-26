@@ -130,13 +130,15 @@ export const CollectionActions: Story = {
       name: detailedRelations.collections[0].title,
     })
     await expect(
-      canvas.queryByRole('button', { name: /^Ajouter aux favoris : Au-delà/ }),
+      canvas.queryByRole('button', {
+        name: /^Ajouter aux favoris\u00A0: Au-delà/,
+      }),
     ).not.toBeInTheDocument()
     collection.scrollIntoView({ block: 'center', behavior: 'instant' })
     await userEvent.hover(collection)
     await userEvent.click(
       await canvas.findByRole('button', {
-        name: /^Ajouter aux favoris : Au-delà/,
+        name: /^Ajouter aux favoris\u00A0: Au-delà/,
       }),
     )
     await waitFor(() =>
@@ -146,7 +148,9 @@ export const CollectionActions: Story = {
       ),
     )
     await userEvent.click(
-      canvas.getByRole('button', { name: /^Lire la collection : Au-delà/ }),
+      canvas.getByRole('button', {
+        name: /^Lire la collection\u00A0: Au-delà/,
+      }),
     )
     await waitFor(() =>
       expect(args.onPlay).toHaveBeenCalledWith(homeItems[0], true, homeItems),
@@ -307,7 +311,7 @@ export const ScrollTracking: Story = {
       ['detail-scenes', 'Scènes'],
       ['detail-cast', 'Distribution'],
       ['detail-related', 'À découvrir'],
-      ['detail-reviews', 'Critiques'],
+      ['detail-reviews', 'Avis'],
       ['detail-providers', 'Disponibilités'],
       ['detail-cast', 'Distribution'],
       ['detail-scenes', 'Scènes'],
@@ -395,10 +399,14 @@ export const RichMetadata: Story = {
     await expect(canvas.getByText('Version longue')).toBeVisible()
     await expect(canvas.getByText('Déjà vu')).toBeVisible()
     await expect(
-      canvas.getByLabelText('Langues audio : français et anglais'),
+      canvas.getByLabelText('Langues audio\u00A0: français et anglais', {
+        normalizer: (value) => value,
+      }),
     ).toBeVisible()
     await expect(
-      canvas.getByLabelText('Sous-titres : français et chinois'),
+      canvas.getByLabelText('Sous-titres\u00A0: français et chinois', {
+        normalizer: (value) => value,
+      }),
     ).toBeVisible()
   },
 }

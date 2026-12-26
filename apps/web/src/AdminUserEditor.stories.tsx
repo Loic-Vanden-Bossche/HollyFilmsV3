@@ -94,7 +94,7 @@ export const Settings: Story = {
       await canvas.findByRole('dialog', { name: 'Camille' }),
     )
     const hidden = await editor.findByRole('switch', {
-      name: /Masquer sur l’écran de connexion/,
+      name: /Masquer à la connexion/,
     })
     await expect(hidden).toHaveAttribute('aria-checked', 'true')
     await userEvent.click(hidden)
@@ -235,7 +235,7 @@ export const GoogleAccount: Story = {
     await expect(confirmDelete).toBeDisabled()
     await userEvent.type(
       editor.getByRole('textbox', {
-        name: /Saisissez « Google-example » pour confirmer/,
+        name: /Saisissez «\s*Google-example\s*» pour confirmer/,
       }),
       'Google-example',
     )

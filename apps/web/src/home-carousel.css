@@ -257,8 +257,8 @@
   cursor: pointer;
   display: grid;
   place-items: center;
-  min-width: 0;
-  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
   flex: 1 1 0;
   border-radius: 3px;
 }
@@ -425,17 +425,38 @@
 }
 @media (max-width: 640px) {
   .home-hero.home-carousel {
-    padding: 80px 22px 150px;
-    min-height: 720px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+    gap: 24px;
+    padding: 76px 22px 28px;
+    min-height: 680px;
   }
   .hero-preview-controls {
     top: 18px;
     right: 20px;
   }
   .hero-pagination {
-    left: 22px;
-    right: 22px;
-    bottom: 24px;
+    position: static;
+    width: 100%;
+  }
+  .hero-navigation {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px 12px;
+  }
+  .hero-dots {
+    flex: 1 0 100%;
+    order: 3;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .hero-dots button {
+    min-width: 44px;
+    min-height: 44px;
+    height: auto;
+    flex: 1 0 44px;
+    max-width: 56px;
   }
   .home-carousel .hero-title {
     height: 150px;
@@ -446,6 +467,38 @@
   }
   .home-carousel .home-primary {
     padding-inline: 20px;
+  }
+  .hero-preview-controls .hero-glass {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+@media (pointer: coarse) {
+  .home-hero.home-carousel {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+    gap: 24px;
+    height: auto;
+    padding-bottom: 28px;
+  }
+  .home-carousel .home-hero-copy {
+    width: min(760px, 100%);
+  }
+  .hero-pagination {
+    position: static;
+    width: 100%;
+  }
+  .hero-dots {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .hero-dots button {
+    min-width: 44px;
+    min-height: 44px;
+    height: auto;
+    flex: 1 0 44px;
+    max-width: 56px;
   }
   .hero-preview-controls .hero-glass {
     min-height: 44px;

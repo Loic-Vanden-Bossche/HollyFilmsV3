@@ -6,7 +6,7 @@ export const detailSections = [
   ['detail-scenes', 'Scènes'],
   ['detail-cast', 'Distribution'],
   ['detail-related', 'À découvrir'],
-  ['detail-reviews', 'Critiques'],
+  ['detail-reviews', 'Avis'],
   ['detail-providers', 'Disponibilités'],
 ] as const
 

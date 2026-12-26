@@ -16,6 +16,7 @@ import {
 } from './requests-api.ts'
 import { useI18n } from './i18n/I18nProvider.tsx'
 import { localizeError } from './i18n/api-messages.ts'
+import { formatNumber, formatPercent } from './i18n/messages.ts'
 import { usePerformanceReducedMotion } from './performance/PerformanceProvider.tsx'
 import { duration, ease, spring } from './motion/tokens.ts'
 import { AlertBanner } from './ui/AlertBanner.tsx'
@@ -172,7 +173,7 @@ export function RequestsPage({
       {!administrator && options.data?.seerrUrl && (
         <Button asChild variant="secondary" size="sm">
           <AppLink href="/admin?section=media">
-            {t('Gérer les demandes de médias')}
+            {t('Gérer les demandes')}
           </AppLink>
         </Button>
       )}
@@ -244,7 +245,7 @@ export function RequestsPage({
                             : filters[key as keyof typeof filters],
                       )}
                     </span>
-                    <strong>{value}</strong>
+                    <strong>{formatNumber(locale, value)}</strong>
                   </div>
                 ))}
               <div className="glass-panel">
@@ -348,7 +349,7 @@ export function RequestsPage({
             <AlertBanner
               tone="error"
               className="my-3"
-              title={t('Services indisponibles : {names}', {
+              title={t('Services indisponibles\u00A0: {names}', {
                 names: data.data.serviceErrors.join(', '),
               })}
             />
@@ -382,12 +383,10 @@ export function RequestsPage({
               role="status"
               headingAs={SubHeading}
               icon={<Clock3 size={32} />}
-              title={t('Aucune demande pour le moment.')}
+              title={t('Aucune demande de média pour le moment.')}
               action={
                 <Button asChild variant="link">
-                  <AppLink href="/app">
-                    {t('Rechercher un titre dans le catalogue')}
-                  </AppLink>
+                  <AppLink href="/app">{t('Explorer la bibliothèque')}</AppLink>
                 </Button>
               }
             />
@@ -455,7 +454,7 @@ export function RequestsPage({
                       </p>
                       {item.seasons.length > 0 && (
                         <p>
-                          {t('Saisons : {seasons}', {
+                          {t('Saisons\u00A0: {seasons}', {
                             seasons: item.seasons.join(', '),
                           })}
                         </p>
@@ -489,7 +488,10 @@ export function RequestsPage({
                           <p>
                             {download.progress == null
                               ? t('Progression indisponible')
-                              : `${Math.round(download.progress)}%`}
+                              : formatPercent(
+                                  locale,
+                                  Math.round(download.progress) / 100,
+                                )}
                             {download.remaining
                               ? ` · ${download.remaining}`
                               : ''}{' '}
@@ -579,7 +581,9 @@ export function RequestsPage({
                               item.status === 1 &&
                               (rejecting === item.id ? (
                                 <>
-                                  <span>{t('Refuser cette demande ?')}</span>
+                                  <span>
+                                    {t('Refuser cette demande\u00A0?')}
+                                  </span>
                                   <Button
                                     variant="destructive"
                                     size="sm"

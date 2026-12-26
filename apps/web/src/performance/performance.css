@@ -242,6 +242,15 @@
     backdrop-filter: none;
   }
 }
+@media (max-width: 740px), (pointer: coarse) {
+  .performance-launch {
+    min-height: 44px;
+  }
+  .performance-panel header button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
 @media (max-width: 520px) {
   .performance-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));

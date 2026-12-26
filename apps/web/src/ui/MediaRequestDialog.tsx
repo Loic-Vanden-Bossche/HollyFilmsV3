@@ -16,6 +16,7 @@ import type {
   MediaRequestItem,
 } from '@hollyfilms/shared/requests'
 import { useI18n } from '../i18n/I18nProvider.tsx'
+import { pluralCategory } from '../i18n/messages.ts'
 import { usePerformanceReducedMotion } from '../performance/PerformanceProvider.tsx'
 import { getTvRequestSeasons, requestLanguage } from '../requests-api.ts'
 import { useModalPresence } from './use-modal-presence.ts'
@@ -248,7 +249,7 @@ export function MediaRequestDialog({
               {offerRequests && (
                 <p className="media-request-follow-up">
                   {t(
-                    'Retrouvez son avancement dans Mes demandes. Souhaitez-vous y aller ?',
+                    'Retrouvez son avancement dans Mes demandes. Souhaitez-vous y aller\u00A0?',
                   )}
                 </p>
               )}
@@ -277,8 +278,8 @@ export function MediaRequestDialog({
                   title.type === 'tv'
                     ? seasons.length > 0
                       ? 'Choisissez les saisons à demander.'
-                      : 'Demander toutes les saisons disponibles ?'
-                    : 'Ajouter ce film aux demandes ?',
+                      : 'Demander toutes les saisons disponibles\u00A0?'
+                    : 'Ajouter ce film aux demandes\u00A0?',
                 )}
               </h3>
               <p id={id + '-description'} className="media-request-policy">
@@ -348,7 +349,8 @@ export function MediaRequestDialog({
                           {season.episodeCount != null && (
                             <small>
                               {t(
-                                season.episodeCount === 1
+                                pluralCategory(locale, season.episodeCount) ===
+                                  'one'
                                   ? '{count} épisode'
                                   : '{count} épisodes',
                                 { count: season.episodeCount },

@@ -81,9 +81,13 @@ type Story = StoryObj<typeof meta>
 export const Interactive: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Trop tôt' }))
-    await expect(canvas.getByText('Affichage 0,2 s plus tard')).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText('Affichage 0,2 s plus tard')).toBeVisible(),
+    )
     await userEvent.click(canvas.getByRole('button', { name: 'Trop tard' }))
-    await expect(canvas.getByText('Aucun décalage ajouté')).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText('Aucun décalage ajouté')).toBeVisible(),
+    )
   },
 }
 export const FineAdjustment: Story = {
@@ -203,7 +207,9 @@ export const SaveFailure: Story = {
   },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Trop tard' }))
-    await userEvent.click(canvas.getByRole('button', { name: 'C’est bon' }))
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Enregistrer le réglage' }),
+    )
     await expect(await canvas.findByRole('alert')).toHaveTextContent(
       'Votre essai est conservé.',
     )

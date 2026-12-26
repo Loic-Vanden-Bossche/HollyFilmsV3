@@ -58,6 +58,9 @@ export const Results: Story = {
     await expect(args.onSelect).toHaveBeenCalledWith(item)
     const card = canvas.getByRole('article', { name: item.title })
     await userEvent.hover(card)
+    await waitFor(() => expect(card).toHaveAttribute('data-active', 'true'), {
+      timeout: 3000,
+    })
     await userEvent.click(
       await within(card).findByRole('button', { name: `Lire ${item.title}` }),
     )
@@ -89,8 +92,11 @@ export const MissingMovieRequests: Story = {
       pages: 1,
     })
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByText('Aucun titre trouvé.')).toBeVisible()
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'ORBITAL' }),
+    )
     await expect(
       await canvas.findByRole('heading', { name: 'ORBITAL' }),
     ).toBeVisible()

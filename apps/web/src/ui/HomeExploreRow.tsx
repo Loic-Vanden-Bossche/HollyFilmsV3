@@ -52,7 +52,6 @@ export const HomeExploreRow = memo(function HomeExploreRow({
                 allowPageScrollInterruption()
             }}
             initial="rest"
-            animate="rest"
             variants={{ rest: { scale: 1 }, active: { scale: 1.035 } }}
             transition={transition}
             whileHover="active"

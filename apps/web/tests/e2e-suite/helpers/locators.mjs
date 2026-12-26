@@ -96,11 +96,21 @@ export function createLocators(page, locale = 'fr') {
         series: '/app/series',
         collections: '/app/collections',
       }
+      const labels = {
+        home: ['Accueil', 'Home', '首页'],
+        favorites: ['Favoris', 'Favorites', '收藏'],
+        movies: ['Films', 'Movies', '电影'],
+        series: ['Séries', 'Series', '剧集'],
+        collections: ['Collections', '合集'],
+      }
       const href = paths[section] ?? '/app'
+      const sectionLabels = labels[section] ?? labels.home
+      const labelRegex = new RegExp(`^(${sectionLabels.join('|')})$`, 'i')
       return page
         .locator(
           `.home-topbar a[href="${href}"], .rb-gooey-nav a[href="${href}"]`,
         )
+        .or(page.locator('.rb-gooey-nav button').filter({ hasText: labelRegex }))
         .first()
     },
     accountMenuTrigger: page.locator('.account-menu-trigger'),

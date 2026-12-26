@@ -1,4 +1,5 @@
 import { useI18n } from '../i18n/I18nProvider.tsx'
+import { formatNumber, pluralCategory } from '../i18n/messages.ts'
 import { motion } from 'motion/react'
 import { usePerformanceReducedMotion as useReducedMotion } from '../performance/PerformanceProvider.tsx'
 import { duration, distance, ease } from '../motion/tokens.ts'
@@ -46,7 +47,7 @@ export function SearchResults({
   currentScopeLabel?: string
   onSearchScopeChange?: (scope: 'all' | 'current') => void
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const reduced = useReducedMotion()
   const {
     items,
@@ -88,7 +89,9 @@ export function SearchResults({
           </p>
           <h1>
             {searching ? t('Résultats') : t('Les ajouts récents')}
-            {state === 'ready' && searching && <span>{displayTotal}</span>}
+            {state === 'ready' && searching && (
+              <span>{formatNumber(locale, displayTotal)}</span>
+            )}
           </h1>
         </div>
         <p className="home-sort" role="status" aria-live="polite">
@@ -97,10 +100,13 @@ export function SearchResults({
             : state === 'error'
               ? ''
               : searching
-                ? t(displayTotal === 1 ? '{count} titre' : '{count} titres', {
-                    count: displayTotal,
-                  })
-                : t('Un titre vous tente ?')}
+                ? t(
+                    pluralCategory(locale, displayTotal) === 'one'
+                      ? '{count} titre'
+                      : '{count} titres',
+                    { count: displayTotal },
+                  )
+                : t('Un titre vous tente\u00A0?')}
         </p>
       </motion.div>
       {searching &&
@@ -134,7 +140,7 @@ export function SearchResults({
                   {t('Dans votre bibliothèque')}
                   {state === 'ready' && (
                     <span className="search-view-tabs-count">
-                      {displayTotal}
+                      {formatNumber(locale, displayTotal)}
                     </span>
                   )}
                 </Button>
@@ -204,7 +210,7 @@ export function SearchResults({
                     const countLabel =
                       collection.count == null
                         ? t('COLLECTION')
-                        : `${t('COLLECTION')} · ${collection.count} ${collection.count === 1 ? t('TITRE') : t('TITRES')}`
+                        : `${t('COLLECTION')} · ${formatNumber(locale, collection.count)} ${pluralCategory(locale, collection.count) === 'one' ? t('TITRE') : t('TITRES')}`
                     return (
                       <div
                         key={collection.id}
@@ -327,7 +333,7 @@ export function SearchResults({
               title={
                 searching
                   ? t('Aucun titre trouvé.')
-                  : t('Quel film ou quelle série ?')
+                  : t('Quel film ou quelle série\u00A0?')
               }
               description={
                 searching

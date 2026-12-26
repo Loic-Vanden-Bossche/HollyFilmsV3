@@ -172,7 +172,8 @@ export function PlayerShell({
             <Tooltip
               content={
                 <>
-                  {t('Retour')} <kbd className="player-tooltip-kbd">Esc</kbd>
+                  {t('Retour')}{' '}
+                  <kbd className="player-tooltip-kbd">{t('Échap')}</kbd>
                 </>
               }
             >
@@ -185,7 +186,7 @@ export function PlayerShell({
                 }}
                 type="button"
                 className="player-back"
-                aria-label={t('Retour au catalogue')}
+                aria-label={t('Retour à la bibliothèque')}
                 onClick={onClose}
                 onHoverStart={() => onBackHover?.(true)}
                 onHoverEnd={() => onBackHover?.(false)}

@@ -488,7 +488,7 @@ export function SubtitlePanel({
                   )}
                   {search.data.items.length > 0 && (
                     <p className="subtitle-results-count">
-                      {t('Sous-titres trouvés : {count}', {
+                      {t('Sous-titres trouvés\u00A0: {count}', {
                         count: search.data.items.length,
                       })}
                     </p>

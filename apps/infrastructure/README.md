@@ -21,6 +21,10 @@ Le web sert Vite et relaie `/api` vers l’API du même pod et `/jellyfin` vers 
 
 Les flux vidéo ne sont pas mis en tampon ou en cache par les proxies. Range, les en-têtes d’authentification et l’upgrade WebSocket sont conservés. Le DNS de Jellyfin est résolu périodiquement et son certificat HTTPS vérifié. Les logs d’accès sont désactivés pour éviter de journaliser les jetons présents dans certaines URLs vidéo. Le contrôleur NGINX commun reste administré par la plateforme.
 
+## Accélération vidéo NVIDIA
+
+La variable `jellyfin_nvidia_enabled` est désactivée par défaut. Suivre la [procédure Quadro P600](NVIDIA.md) pour préparer le nœud et tester le transcodage avant de réserver la carte à Jellyfin.
+
 ## Prérequis et configuration
 
 Terraform **1.15.8+**, Docker/Buildx, Git, GitHub CLI (`gh`), Node 24 et Corepack. Le kubeconfig doit cibler CHBRX ; préciser `kubeconfig_context` pour éviter de dépendre du contexte courant. NGINX, cert-manager, le ClusterIssuer et le provisionneur `local-path` restent gérés par l’infrastructure CHBRX. Les StorageClasses statiques `*-protected` des services médias sont gérées ici. Le stockage dynamique `local-path` utilise `WaitForFirstConsumer`, d’où `wait_until_bound = false` sur les PVC concernés.

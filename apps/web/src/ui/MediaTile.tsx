@@ -4,7 +4,7 @@ import type { JellyfinSession } from '@hollyfilms/shared/accounts'
 import type { MediaItem } from '@hollyfilms/shared/library'
 import { formatDuration } from '../format-duration.ts'
 import { useI18n } from '../i18n/I18nProvider.tsx'
-import { localizeText } from '../i18n/messages.ts'
+import { formatDecimal, formatPercent, localizeText } from '../i18n/messages.ts'
 import { useMediaLocalization } from '../MediaLocalizations.tsx'
 import { ArtworkPreview } from './ArtworkPreview.tsx'
 import { ArtworkWatermark } from './ArtworkWatermark.tsx'
@@ -42,7 +42,7 @@ export const MediaTile = memo(function MediaTile({
   onFavorite?: (item: MediaItem, favorite: boolean) => Promise<boolean>
   onWatched?: (item: MediaItem, watched: boolean) => Promise<boolean>
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const localize = useMediaLocalization()
   const item = localize(original)
   const navigateArtwork = useArtworkNavigation()
@@ -244,7 +244,7 @@ export const MediaTile = memo(function MediaTile({
         <span>{t(item.kind)}</span>
         {item.year != null && <span>{item.year}</span>}
         {Boolean(item.minutes) && (
-          <span>{formatDuration(item.minutes, t)}</span>
+          <span>{formatDuration(item.minutes, t, locale)}</span>
         )}
         {item.classification && (
           <span className="media-card-tag">{item.classification}</span>
@@ -271,7 +271,7 @@ export const MediaTile = memo(function MediaTile({
           <span>
             {item.remainingMinutes != null
               ? t('Encore {duration}', {
-                  duration: formatDuration(item.remainingMinutes, t),
+                  duration: formatDuration(item.remainingMinutes, t, locale),
                 })
               : t('Lecture commencée')}
           </span>
@@ -290,12 +290,14 @@ export const MediaTile = memo(function MediaTile({
             <Tooltip>
               <span>
                 <span className="sr-only">
-                  {t('Note du public : {rating} sur 10', {
-                    rating: item.rating.toFixed(1),
+                  {t('Note du public\u00A0: {rating} sur 10', {
+                    rating: formatDecimal(locale, item.rating),
                   })}
                 </span>
                 <Star size={13} fill="currentColor" aria-hidden="true" />
-                <span aria-hidden="true">{item.rating.toFixed(1)}</span>
+                <span aria-hidden="true">
+                  {formatDecimal(locale, item.rating)}
+                </span>
               </span>
             </Tooltip>
           )}
@@ -303,10 +305,14 @@ export const MediaTile = memo(function MediaTile({
             <Tooltip>
               <span>
                 <span className="sr-only">
-                  {t('Rotten Tomatoes :') + ' ' + item.criticRating + ' %'}
+                  {t('Rotten Tomatoes\u00A0: {rating}', {
+                    rating: formatPercent(locale, item.criticRating / 100),
+                  })}
                 </span>
                 <span aria-hidden="true">🍅</span>
-                <span aria-hidden="true">{item.criticRating}%</span>
+                <span aria-hidden="true">
+                  {formatPercent(locale, item.criticRating / 100)}
+                </span>
               </span>
             </Tooltip>
           )}

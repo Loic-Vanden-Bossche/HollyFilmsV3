@@ -396,6 +396,20 @@ describe('Tier 1 — R1 / M1: Unified App Shell, Design Tokens, Primitives & Hig
           timeout: 5000,
         })
         await loc.player.subtitlesTrigger.click()
+        await loc.player.settingsPanel.waitFor({
+          state: 'visible',
+          timeout: 5000,
+        })
+
+        const subtitleToolsTrigger = page
+          .locator('.player-subtitle-tools-trigger')
+          .first()
+        if (
+          (await subtitleToolsTrigger.isVisible().catch(() => false)) &&
+          (await subtitleToolsTrigger.getAttribute('aria-expanded')) !== 'true'
+        ) {
+          await subtitleToolsTrigger.click()
+        }
 
         const subtitleHistoryLink = page.locator(
           '.subtitle-history, a[href*="section=subtitles"]',
@@ -936,13 +950,13 @@ describe('Tier 1 — R1 / M1: Unified App Shell, Design Tokens, Primitives & Hig
         )
 
         await menuSignOut.click()
-        await page.waitForFunction(
-          () =>
-            window.location.pathname === '/' ||
-            window.location.pathname === '/login',
-          undefined,
-          { timeout: 6000 },
-        )
+        await Promise.all([
+          loc.landing.root
+            .or(loc.login.usernameInput)
+            .first()
+            .waitFor({ state: 'visible', timeout: 6000 }),
+          loc.home.page.waitFor({ state: 'detached', timeout: 6000 }),
+        ])
 
         const storedSession = await page.evaluate(() =>
           window.localStorage.getItem('hollyfilms.jellyfin.session'),
@@ -1057,7 +1071,7 @@ describe('Tier 1 — R1 / M1: Unified App Shell, Design Tokens, Primitives & Hig
 
         const homeMetrics = await page.evaluate(() => {
           const tile = document.querySelector(
-            '.media-tile .artwork-preview-surface, .media-tile',
+            '.media-tile .artwork-preview-trigger, .media-tile .media-card-cover, .media-tile .artwork-preview-panel > .artwork-preview-surface',
           )
           const glassControl = document.querySelector('.glass-control')
           const tileStyle = tile ? getComputedStyle(tile) : null

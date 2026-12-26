@@ -269,7 +269,7 @@ export const Suspended: Story = {
   },
 }
 export const TwentyTitles: Story = {
-  name: '20 titres — pagination sur une ligne',
+  name: 'Catalogue dense — pagination plafonnée',
   args: {
     active: false,
     items: Array.from({ length: 20 }, (_, index) => ({

@@ -69,10 +69,10 @@ export const Complete: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Lire la suite' }))
     await expect(canvas.getByRole('button', { name: 'Réduire' })).toBeVisible()
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Écrire une critique' }),
+      canvas.getByRole('button', { name: 'Écrire un avis' }),
     )
     await userEvent.type(
-      canvas.getByLabelText('Ta critique'),
+      canvas.getByLabelText('Votre avis'),
       'Un très beau film.',
     )
     await userEvent.click(canvas.getByRole('button', { name: '9 sur 10' }))
@@ -86,10 +86,10 @@ export const Complete: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Enregistrer' }))
     await expect(args.onSave).toHaveBeenCalledWith('Un très beau film.', 8.5)
     await expect(await canvas.findByRole('status')).toHaveTextContent(
-      'Ton avis a été enregistré.',
+      'Votre avis a été enregistré.',
     )
     await expect(
-      canvas.getByRole('button', { name: 'Écrire une critique' }),
+      canvas.getByRole('button', { name: 'Écrire un avis' }),
     ).toHaveFocus()
   },
 }
@@ -202,22 +202,22 @@ export const MissingConfiguration: Story = {
 export const FailedSave: Story = {
   args: {
     onSave: fn(async () => {
-      throw new Error('Le serveur est indisponible. Réessaie.')
+      throw new Error('Le serveur est indisponible. Réessayez.')
     }),
   },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Écrire une critique' }),
+      canvas.getByRole('button', { name: 'Écrire un avis' }),
     )
     await userEvent.type(
-      canvas.getByLabelText('Ta critique'),
+      canvas.getByLabelText('Votre avis'),
       'Mon texte doit être conservé.',
     )
     await userEvent.click(canvas.getByRole('button', { name: 'Enregistrer' }))
     await expect(await canvas.findByRole('alert')).toHaveTextContent(
       'Le serveur est indisponible',
     )
-    await expect(canvas.getByLabelText('Ta critique')).toHaveValue(
+    await expect(canvas.getByLabelText('Votre avis')).toHaveValue(
       'Mon texte doit être conservé.',
     )
   },
@@ -231,7 +231,7 @@ export const DeleteOwnReview: Story = {
   },
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Modifier ma critique' }),
+      canvas.getByRole('button', { name: 'Modifier mon avis' }),
     )
     await userEvent.click(
       canvas.getByRole('button', { name: 'Supprimer mon avis' }),

@@ -39,7 +39,7 @@
   margin: 18px 0;
   overflow-wrap: anywhere;
 }
-.library-page-heading h1 > span {
+:where(:lang(fr), :lang(en)) .library-page-heading h1 > span {
   @apply text-primary;
 }
 .library-lead {
@@ -174,8 +174,11 @@
   line-height: 1.1;
   letter-spacing: -0.055em;
 }
-.library-movie-heading h1 span {
+:where(:lang(fr), :lang(en)) .library-movie-heading h1 span {
   @apply text-primary;
+}
+.heading-accent-dot:not(:where(:lang(fr), :lang(en))) {
+  display: none;
 }
 .library-movie-count {
   gap: 0.875rem;

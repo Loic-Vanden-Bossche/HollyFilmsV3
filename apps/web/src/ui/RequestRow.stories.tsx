@@ -65,3 +65,60 @@ export const FilterAndRestore: Story = {
     ).toBeVisible()
   },
 }
+
+const statusEntries = [
+  { title: 'Arrival', status: 'En attente', className: 'request-status' },
+  { title: 'Solaris', status: 'Approuvée', className: 'request-status' },
+  {
+    title: 'Dune',
+    status: 'Téléchargement en cours',
+    className: 'request-status',
+  },
+  {
+    title: 'Severance',
+    status: 'Partiellement disponible',
+    className: 'request-status',
+  },
+  { title: 'The Signal', status: 'Disponible', className: 'request-status' },
+  {
+    title: 'Mirage',
+    status: 'Refusée',
+    className: 'request-status request-status-3',
+  },
+  {
+    title: 'Orbital',
+    status: 'Échec',
+    className: 'request-status request-status-4',
+  },
+] as const
+
+export const StatusMatrix: Story = {
+  name: 'Matrice des statuts',
+  render: () => (
+    <ul className="requests-list">
+      {statusEntries.map((entry, index) => (
+        <RequestRow
+          as="li"
+          key={entry.title}
+          order={index}
+          className="glass-panel request-row"
+        >
+          <div className="request-body">
+            <div className="request-heading">
+              <h3>{entry.title}</h3>
+              <span className={entry.className}>{entry.status}</span>
+            </div>
+          </div>
+        </RequestRow>
+      ))}
+    </ul>
+  ),
+  play: async ({ canvas }) => {
+    for (const entry of statusEntries) {
+      await expect(
+        canvas.getByRole('heading', { name: entry.title }),
+      ).toBeVisible()
+      await expect(canvas.getByText(entry.status)).toBeVisible()
+    }
+  },
+}

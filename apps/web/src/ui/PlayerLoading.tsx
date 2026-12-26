@@ -156,7 +156,7 @@ function LoadingNotice({
           )}
           {onLowerQuality && lowerBitrate !== undefined && lowerBitrate > 0 && (
             <button type="button" onClick={onLowerQuality}>
-              {t('Réduire la qualité · {rate} Mbit/s', {
+              {t('Passer à {rate} Mbit/s', {
                 rate: lowerBitrate / 1_000_000,
               })}
             </button>

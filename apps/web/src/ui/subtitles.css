@@ -479,19 +479,6 @@
   font-size: 15px;
   line-height: 1.6;
 }
-.subtitle-detail {
-  margin-block: 24px;
-  padding: clamp(16px, 3vw, 28px);
-  border-radius: var(--hf-radius-panel);
-}
-.subtitle-detail > summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: #b0f5e8;
-}
-.subtitle-detail[open] > summary {
-  margin-bottom: 22px;
-}
 .subtitle-review {
   margin-top: 18px;
   padding: 20px;
@@ -521,6 +508,11 @@
 .subtitle-requests .request-heading p,
 .subtitle-requests h2 {
   overflow-wrap: anywhere;
+}
+@media (max-width: 740px), (pointer: coarse) {
+  .subtitle-tabs button {
+    min-height: 44px;
+  }
 }
 @media (max-width: 480px) {
   .subtitle-fields {

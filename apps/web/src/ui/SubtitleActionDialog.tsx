@@ -57,7 +57,7 @@ export function SubtitleActionDialog({
       : action === 'reject'
         ? t('Confirmer le refus')
         : approval
-          ? t('Confirmer l’approbation et télécharger')
+          ? t('Approuver et télécharger')
           : t('Confirmer le téléchargement')
   return (
     <motion.dialog
@@ -192,10 +192,10 @@ export function SubtitleActionDialog({
               ) : (
                 <p className="subtitle-dialog-question">
                   {action === 'request'
-                    ? t('Demander des sous-titres dans cette langue ?')
+                    ? t('Demander des sous-titres dans cette langue\u00A0?')
                     : action === 'reject'
-                      ? t('Refuser cette demande ?')
-                      : t('Installer ce sous-titre pour cette version ?')}
+                      ? t('Refuser cette demande\u00A0?')
+                      : t('Installer ce sous-titre pour cette version\u00A0?')}
                 </p>
               )}
             </motion.div>

@@ -290,7 +290,7 @@ export function SubtitleOffset({
   useEffect(() => {
     if (!present) return
     const escape = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return
+      if (e.defaultPrevented || e.isComposing) return
       if (e.key === 'Escape') {
         e.preventDefault()
         e.stopImmediatePropagation()
@@ -780,7 +780,7 @@ export function SubtitleOffset({
           )}
           {step === 'choose' && (
             <>
-              <p>{t('Choisis une réplique que tu viens d’entendre.')}</p>
+              <p>{t('Choisissez une réplique que vous venez d’entendre.')}</p>
               <input
                 type="search"
                 value={needle}
@@ -823,7 +823,7 @@ export function SubtitleOffset({
           {step === 'listen' && chosen && (
             <>
               <blockquote dir="auto">{chosen.text}</blockquote>
-              <p>{t('Appuie dès que cette réplique commence.')}</p>
+              <p>{t('Appuyez dès que cette réplique commence.')}</p>
               <button disabled={moved} onClick={() => replay.current?.replay()}>
                 {t('Écouter le passage')}
               </button>
@@ -875,7 +875,7 @@ export function SubtitleOffset({
               </strong>
               <p>
                 {t(
-                  'Voulez-vous enregistrer votre réglage de synchronisation avant de fermer ?',
+                  'Voulez-vous enregistrer votre réglage de synchronisation avant de fermer\u00A0?',
                 )}
               </p>
               <div className="sync-draft-guard-actions">
@@ -921,7 +921,7 @@ export function SubtitleOffset({
                 disabled={service.loading}
                 onClick={() => void save()}
               >
-                {t(saving ? 'Enregistrement…' : 'C’est bon')}
+                {t(saving ? 'Enregistrement…' : 'Enregistrer le réglage')}
               </button>
             )}
           </footer>

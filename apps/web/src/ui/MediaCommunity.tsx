@@ -1,5 +1,5 @@
 import { localizeError } from '../i18n/api-messages.ts'
-import { localizeText } from '../i18n/messages.ts'
+import { formatNumber, localizeText, type Message } from '../i18n/messages.ts'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { Button } from './Button.tsx'
 import { Tooltip } from './Tooltip.tsx'
@@ -55,6 +55,19 @@ export type MediaReviewsProps = {
 }
 
 export type MediaCommunityProps = MediaProvidersProps & MediaReviewsProps
+
+const watchOfferKeys: Record<string, Message> = {
+  flatrate: 'Abonnement',
+  Abonnement: 'Abonnement',
+  free: 'Gratuit',
+  Gratuit: 'Gratuit',
+  ads: 'Avec publicité',
+  'Avec publicité': 'Avec publicité',
+  rent: 'Location',
+  Location: 'Location',
+  buy: 'Achat',
+  Achat: 'Achat',
+}
 
 export function MediaProviders({
   providers,
@@ -135,7 +148,7 @@ export function MediaProviders({
               )
               .map((code) => (
                 <option key={code} value={code}>
-                  {countries.of(code)}
+                  {countries.of(code) ?? code}
                 </option>
               ))}
           </Select>
@@ -205,7 +218,15 @@ export function MediaProviders({
                   )}
                   <span>
                     <strong>{p.name}</strong>
-                    <small>{p.offers.join(' · ')}</small>
+                    <small>
+                      {p.offers
+                        .map((offer) =>
+                          Object.hasOwn(watchOfferKeys, offer)
+                            ? t(watchOfferKeys[offer])
+                            : localizeText(t, offer),
+                        )
+                        .join(' · ')}
+                    </small>
                   </span>
                   <ExternalLink size={13} />
                 </motion.a>
@@ -227,8 +248,8 @@ export function MediaProviders({
             )}
         </>
       )}
-      <p className="detail-attribution">
-        {t('Disponibilités :')}{' '}
+      <p className="detail-providers-attribution">
+        {t('Disponibilités\u00A0:')}{' '}
         <a
           href="https://www.justwatch.com/"
           target="_blank"
@@ -324,7 +345,7 @@ export function MediaReviews({
       else await onSave?.(content, rating === '' ? null : Number(rating))
       closeEditor()
       setSaved(
-        remove ? 'Ton avis a été supprimé.' : 'Ton avis a été enregistré.',
+        remove ? 'Votre avis a été supprimé.' : 'Votre avis a été enregistré.',
       )
     } catch (e) {
       setError(e instanceof Error ? e : new Error())
@@ -340,15 +361,16 @@ export function MediaReviews({
     >
       <div className="detail-section-heading">
         <h3 id="detail-reviews-title">
-          {t('Critiques')} <span>{reviews?.total ?? '—'}</span>
+          {t('Avis')}{' '}
+          <span>
+            {reviews?.total != null ? formatNumber(locale, reviews.total) : '—'}
+          </span>
         </h3>
         <Tooltip>
           <button
             className="glass-control"
             aria-label={
-              collapsed
-                ? t('Afficher les critiques')
-                : t('Replier les critiques')
+              collapsed ? t('Afficher les avis') : t('Replier les avis')
             }
             aria-expanded={!collapsed}
             onClick={() => setCollapsed(!collapsed)}
@@ -371,9 +393,7 @@ export function MediaReviews({
               onClick={openEditor}
             >
               <MessageSquarePlus size={17} />
-              {reviews?.own
-                ? t('Modifier ma critique')
-                : t('Écrire une critique')}
+              {reviews?.own ? t('Modifier mon avis') : t('Écrire un avis')}
             </button>
           )}
           <AnimatePresence initial={false}>
@@ -386,7 +406,7 @@ export function MediaReviews({
                 }}
               >
                 <div className="detail-field">
-                  <span id={ratingLabelId}>{t('Ta note sur 10')}</span>
+                  <span id={ratingLabelId}>{t('Votre note sur 10')}</span>
                   <div className="detail-rating-controls">
                     <div
                       role="group"
@@ -471,20 +491,20 @@ export function MediaReviews({
                   </div>
                 </div>
                 <label className="detail-field">
-                  {t('Ta critique')}
+                  {t('Votre avis')}
                   <textarea
                     rows={5}
                     maxLength={10000}
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     disabled={saving}
-                    placeholder={t('Ton avis sur ce titre…')}
+                    placeholder={t('Votre avis sur ce titre…')}
                   />
                 </label>
                 <p className="detail-status">
-                  {content.length.toLocaleString(locale)}{' '}
                   {t(
-                    '/ 10 000 caractères · Visible par les membres ayant accès à ce titre.',
+                    '{count} / {max} caractères · Visible par les membres ayant accès à ce titre.',
+                    { count: content.length, max: 10000 },
                   )}
                 </p>
                 <div className="detail-editor-actions">
@@ -517,7 +537,7 @@ export function MediaReviews({
                 </div>
                 {confirmDelete && (
                   <div className="detail-delete-confirm">
-                    <p>{t('Supprimer définitivement ton avis ?')}</p>
+                    <p>{t('Supprimer définitivement votre avis\u00A0?')}</p>
                     <button
                       type="button"
                       disabled={saving}
@@ -542,7 +562,7 @@ export function MediaReviews({
               {localizeError(
                 t,
                 error,
-                'Impossible d’enregistrer ton avis. Réessaie.',
+                'Impossible d’enregistrer votre avis. Réessayez.',
               )}
             </p>
           )}
@@ -553,11 +573,11 @@ export function MediaReviews({
           )}
           {reviewsLoading ? (
             <p className="detail-status" role="status">
-              {t('Chargement des critiques…')}
+              {t('Chargement des avis…')}
             </p>
           ) : reviewsError ? (
             <p role="alert" className="detail-status">
-              {t('Impossible de charger les critiques.')}{' '}
+              {t('Impossible de charger les avis.')}{' '}
               <button onClick={onRetryReviews}>{t('Réessayer')}</button>
             </p>
           ) : (
@@ -571,7 +591,7 @@ export function MediaReviews({
               )}
               {!reviews?.items.length && (
                 <p className="detail-status">
-                  {t('Aucune critique pour le moment.')}
+                  {t('Aucun avis pour le moment.')}
                 </p>
               )}
               {reviews?.external === 'unavailable' && (
@@ -689,12 +709,12 @@ function ReviewCard({ review }: { review: MediaReview }) {
       <header>
         <strong>
           {review.author}
-          {review.own && <small>{t('Ton avis')}</small>}
+          {review.own && <small>{t('Votre avis')}</small>}
         </strong>
         {review.rating != null && (
           <span className="detail-review-rating">
             <Star size={17} fill="currentColor" />
-            {review.rating}
+            {review.rating.toLocaleString(locale)}
             <small>/10</small>
           </span>
         )}

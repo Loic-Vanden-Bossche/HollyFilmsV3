@@ -236,7 +236,7 @@ export const Volume: Story = {
     await expect(slider).toHaveFocus()
     // Synthetic key events do not run a native range input's default action.
     fireEvent.change(slider, { target: { value: '0.76' } })
-    await expect(slider).toHaveAttribute('aria-valuetext', '76 %')
+    await expect(slider).toHaveAttribute('aria-valuetext', '76\u00A0%')
     fireEvent.change(slider, { target: { value: '0' } })
     await expect(slider).toHaveValue('0')
     fireEvent.change(slider, { target: { value: '1' } })

@@ -1,5 +1,6 @@
 import { HorizontalRail } from './HorizontalRail.tsx'
 import { useI18n } from '../i18n/I18nProvider.tsx'
+import { formatNumber } from '../i18n/messages.ts'
 import { Children, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { usePerformanceReducedMotion as useReducedMotion } from '../performance/PerformanceProvider.tsx'
@@ -17,7 +18,7 @@ export function MediaRail({
   kind?: 'poster' | 'person' | 'scene' | 'review'
   count?: number
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const reduced = useReducedMotion()
   return (
     <section className={`detail-rail detail-rail-${kind}`} aria-label={title}>
@@ -35,13 +36,13 @@ export function MediaRail({
       >
         <h3>
           {title}
-          {count != null && <span>{count}</span>}
+          {count != null && <span>{formatNumber(locale, count)}</span>}
         </h3>
       </motion.div>
       <HorizontalRail
         trackClassName="detail-rail-track"
-        previousLabel={t('{title} : précédent', { title })}
-        nextLabel={t('{title} : suivant', { title })}
+        previousLabel={t('{title}\u00A0: précédent', { title })}
+        nextLabel={t('{title}\u00A0: suivant', { title })}
       >
         {Children.map(
           children,

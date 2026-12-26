@@ -4,6 +4,7 @@
 module "jellyfin" {
   source = "./jellyfin"
 
+  nvidia_enabled          = var.jellyfin_nvidia_enabled
   jellyfin_version        = var.jellyfin_version
   hostname                = var.jellyfin_hostname
   previous_hostname       = var.jellyfin_previous_hostname

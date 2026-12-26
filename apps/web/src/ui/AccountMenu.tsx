@@ -77,7 +77,7 @@ export function AccountMenu({
           ref={trigger}
           type="button"
           className="account-menu-trigger"
-          aria-label={t('Menu du compte : {name}', { name: username })}
+          aria-label={t('Menu du compte\u00A0: {name}', { name: username })}
           aria-describedby={unreadNotifications > 0 ? unreadHintId : undefined}
           aria-expanded={open}
           aria-controls={open ? id : undefined}

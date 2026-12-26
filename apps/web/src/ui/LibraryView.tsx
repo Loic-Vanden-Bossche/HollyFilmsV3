@@ -1,6 +1,6 @@
 import { usePerformanceReducedMotion as useReducedMotion } from '../performance/PerformanceProvider.tsx'
 import { useI18n } from '../i18n/I18nProvider.tsx'
-import { localizeText } from '../i18n/messages.ts'
+import { formatNumber, localizeText, pluralCategory } from '../i18n/messages.ts'
 import { useMediaLocalization } from '../MediaLocalizations.tsx'
 import { AlertBanner } from './AlertBanner.tsx'
 import { Button } from './Button.tsx'
@@ -282,15 +282,21 @@ export function LibraryView({
             </motion.p>
             <motion.h1 {...reveal(0.05)}>
               {t('Vos favoris')}
-              <span>.</span>
+              {locale !== 'zh-Hans' && (
+                <span className="heading-accent-dot" aria-hidden="true">
+                  .
+                </span>
+              )}
             </motion.h1>
             <motion.p className="library-lead" {...reveal(0.1)}>
               {t('Les films et séries que vous avez gardés à portée de main.')}
             </motion.p>
             {showTotalCount && (
               <motion.span className="library-total" {...reveal(0.15)}>
-                <strong>{total.toLocaleString(locale)}</strong>{' '}
-                {total === 1 ? t('titre enregistré') : t('titres enregistrés')}
+                <strong>{formatNumber(locale, total)}</strong>{' '}
+                {pluralCategory(locale, total) === 'one'
+                  ? t('titre enregistré')
+                  : t('titres enregistrés')}
               </motion.span>
             )}
           </div>
@@ -340,15 +346,19 @@ export function LibraryView({
               </motion.p>
               <motion.h1 {...reveal(0.05)}>
                 {t('Les séries')}
-                <span>.</span>
+                {locale !== 'zh-Hans' && (
+                  <span className="heading-accent-dot" aria-hidden="true">
+                    .
+                  </span>
+                )}
               </motion.h1>
               <motion.p className="library-lead" {...reveal(0.1)}>
                 {t('Retrouvez vos séries et reprenez là où vous en étiez.')}
               </motion.p>
               {showTotalCount && (
                 <motion.span className="library-total" {...reveal(0.15)}>
-                  <strong>{total.toLocaleString(locale)}</strong>{' '}
-                  {total === 1
+                  <strong>{formatNumber(locale, total)}</strong>{' '}
+                  {pluralCategory(locale, total) === 'one'
                     ? t('série disponible')
                     : t('séries disponibles')}
                 </motion.span>
@@ -367,9 +377,7 @@ export function LibraryView({
                   <p className="library-kicker">{t('EN COURS')}</p>
                   <h2 id="series-resume-title">{t('Reprendre un épisode')}</h2>
                 </div>
-                <span>
-                  {episodes.length} {t('en cours')}
-                </span>
+                <span>{t('{count} en cours', { count: episodes.length })}</span>
               </div>
               <HorizontalRail
                 trackClassName="library-episode-rail"
@@ -423,7 +431,7 @@ export function LibraryView({
             )}
             <motion.p className="library-kicker" {...reveal()}>
               <Layers3 size={16} />{' '}
-              {collectionId ? t('LA COLLECTION') : t('VOTRE CINÉMATHÈQUE')}
+              {collectionId ? t('LA COLLECTION') : t('VOTRE BIBLIOTHÈQUE')}
             </motion.p>
             <motion.h1 {...reveal(0.05)}>
               {collectionId
@@ -431,23 +439,29 @@ export function LibraryView({
                 : search.trim()
                   ? t('Collections trouvées')
                   : t('Les collections')}
-              <span>.</span>
+              {locale !== 'zh-Hans' && (
+                <span className="heading-accent-dot" aria-hidden="true">
+                  .
+                </span>
+              )}
             </motion.h1>
             <motion.p className="library-lead" {...reveal(0.1)}>
               {collectionId
                 ? collection?.overview
                 : search.trim()
-                  ? t('Résultats pour « {query} »', { query: search.trim() })
+                  ? t('Résultats pour «\u00A0{query}\u00A0»', {
+                      query: search.trim(),
+                    })
                   : t('Sagas, trilogies et univers réunis au même endroit.')}
             </motion.p>
             {ready && (
               <motion.span className="library-total" {...reveal(0.15)}>
-                <strong>{total.toLocaleString(locale)}</strong>{' '}
+                <strong>{formatNumber(locale, total)}</strong>{' '}
                 {collectionId
-                  ? total === 1
+                  ? pluralCategory(locale, total) === 'one'
                     ? t('titre')
                     : t('titres')
-                  : total === 1
+                  : pluralCategory(locale, total) === 'one'
                     ? t('collection')
                     : t('collections')}
               </motion.span>
@@ -471,9 +485,9 @@ export function LibraryView({
           <div>
             <p className="library-kicker">
               {page === 'favorites'
-                ? t('CHOISIS PAR VOUS')
+                ? t('VOS FAVORIS')
                 : collectionIndex
-                  ? t('LES UNIVERS DU CATALOGUE')
+                  ? t('LES UNIVERS DE LA BIBLIOTHÈQUE')
                   : t('EXPLORER')}
             </p>
             <h2 id="library-grid-title">{gridTitle}</h2>
@@ -483,7 +497,7 @@ export function LibraryView({
               <div
                 className="library-filters"
                 role="group"
-                aria-label={t('Filtres du catalogue')}
+                aria-label={t('Filtres de la bibliothèque')}
               >
                 <label className="library-filter-field">
                   <span className="sr-only">{t('Genre')}</span>
@@ -710,7 +724,7 @@ export function LibraryView({
                   const countLabel =
                     item.count == null
                       ? t('COLLECTION')
-                      : `${t('COLLECTION')} · ${item.count} ${item.count === 1 ? t('TITRE') : t('TITRES')}`
+                      : `${t('COLLECTION')} · ${formatNumber(locale, item.count)} ${pluralCategory(locale, item.count) === 'one' ? t('TITRE') : t('TITRES')}`
                   return (
                     <motion.div
                       key={item.id}
@@ -923,12 +937,18 @@ function MoviesIntro({
       <div className="library-movie-heading">
         <h1>
           {t('Les films')}
-          <span>.</span>
+          {locale !== 'zh-Hans' && (
+            <span className="heading-accent-dot" aria-hidden="true">
+              .
+            </span>
+          )}
         </h1>
         {count != null && (
           <span className="library-movie-count">
-            {count.toLocaleString(locale)}{' '}
-            {count === 1 ? t('film disponible') : t('films disponibles')}
+            {formatNumber(locale, count)}{' '}
+            {pluralCategory(locale, count) === 'one'
+              ? t('film disponible')
+              : t('films disponibles')}
           </span>
         )}
       </div>
@@ -953,7 +973,7 @@ function MoviesIntro({
             {[
               featured.year,
               featured.genres[0],
-              formatDuration(featured.minutes, t),
+              formatDuration(featured.minutes, t, locale),
             ]
               .filter(Boolean)
               .join(' · ')}

@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type RefCallback } from 'react'
+import type { ReactNode, RefCallback } from 'react'
 import { motion, useIsPresent } from 'motion/react'
 import { duration, ease, staggerDelay } from '../motion/tokens.ts'
 import { usePerformanceReducedMotion } from '../performance/PerformanceProvider.tsx'
@@ -19,25 +19,17 @@ export function RequestRow({
   const Row = as === 'li' ? motion.li : motion.article
   const present = useIsPresent()
   const reduced = usePerformanceReducedMotion()
-  const [visibility, setVisibility] = useState<'new' | 'near' | 'away'>('new')
   return (
     <Row
       ref={ref}
       className={className}
       inert={!present}
-      viewport={{ margin: '64px 0px' }}
-      onViewportEnter={() => setVisibility('near')}
-      onViewportLeave={() => setVisibility('away')}
-      layout={!reduced && visibility === 'near' ? 'position' : false}
-      initial={false}
-      animate={
-        visibility === 'new' && !reduced
-          ? { opacity: 0.7, y: 5 }
-          : { opacity: 1, y: 0 }
-      }
+      layout={!reduced && present ? 'position' : false}
+      initial={reduced ? false : { opacity: 0.7, y: 5 }}
+      animate={{ opacity: 1, y: 0 }}
       exit={{
         opacity: 0,
-        transition: { duration: visibility === 'near' ? duration.press : 0 },
+        transition: { duration: reduced ? 0 : duration.press },
       }}
       transition={{
         duration: reduced ? 0 : duration.panel,

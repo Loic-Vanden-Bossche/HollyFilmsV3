@@ -7,6 +7,8 @@ import zh from '../src/i18n/zh-Hans.ts'
 const publicFiles = [
   '/offline.html',
   '/manifest.webmanifest',
+  '/manifest.en.webmanifest',
+  '/manifest.zh-Hans.webmanifest',
   '/pwa/offline.js',
   '/pwa/icon-192.png',
   '/pwa/icon-512.png',
@@ -23,7 +25,14 @@ const notificationCopy = [
   'Demande de sous-titres refusée',
   'Notifications activées',
   'Cet appareil peut recevoir les notifications HollyFilms.',
-  'Ouvre tes demandes pour consulter la mise à jour.',
+  'Ouvrez vos demandes pour consulter la mise à jour.',
+] as const
+
+const legacyNotificationAliases = [
+  [
+    'Ouvre tes demandes pour consulter la mise à jour.',
+    'Ouvrez vos demandes pour consulter la mise à jour.',
+  ],
 ] as const
 
 function serviceWorker(assets: string[]) {
@@ -31,9 +40,16 @@ function serviceWorker(assets: string[]) {
     new URL('./service-worker.js', import.meta.url),
     'utf8',
   )
-  const messages = JSON.stringify(
-    notificationCopy.map((key) => [key, { en: en[key], zh: zh[key] }]),
-  )
+  const messages = JSON.stringify([
+    ...notificationCopy.map((key) => [
+      key,
+      { fr: key, en: en[key], zh: zh[key] },
+    ]),
+    ...legacyNotificationAliases.map(([legacy, canonical]) => [
+      legacy,
+      { fr: canonical, en: en[canonical], zh: zh[canonical] },
+    ]),
+  ])
   const revision = createHash('sha256')
     .update(source)
     .update(assets.join('\n'))

@@ -355,7 +355,7 @@ test('media access, independent TMDB providers and persistent member reviews', a
   )
   let result = await app.inject({ url: path + '/providers?region=FR', headers })
   assert.equal(result.statusCode, 200)
-  assert.deepEqual(result.json().providers[0].offers, ['Abonnement', 'Achat'])
+  assert.deepEqual(result.json().providers[0].offers, ['flatrate', 'buy'])
   assert.equal(
     result.json().providers[0].logo,
     'https://image.tmdb.org/t/p/w92/logo.png',

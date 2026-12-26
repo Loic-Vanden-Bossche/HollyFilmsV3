@@ -415,7 +415,7 @@ export function addRequestRoutes(
         throw new ApiError(
           403,
           'REQUEST_FORBIDDEN',
-          'Tu ne peux annuler que tes propres demandes.',
+          'Vous ne pouvez annuler que vos propres demandes.',
         )
       if (current.status !== 1)
         throw new ApiError(
@@ -459,7 +459,7 @@ export function addRequestRoutes(
             throw new ApiError(
               409,
               'REQUEST_CHANGED',
-              'Cette demande a déjà été traitée. Actualise la page.',
+              'Cette demande a déjà été traitée. Actualisez la page.',
             )
           if (request.params.action === 'retry' && current.status !== 4)
             throw new ApiError(

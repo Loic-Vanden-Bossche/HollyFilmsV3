@@ -28,7 +28,7 @@ export function addProfileRoutes(
       throw new ApiError(
         401,
         'AUTH_REQUIRED',
-        'Reconnecte-toi pour accéder à ton profil.',
+        'Reconnectez-vous pour accéder à votre profil.',
       )
     const device = request.headers['x-hollyfilms-device']
     const api = createJellyfinApi(
@@ -91,18 +91,18 @@ export function addProfileRoutes(
       return new ApiError(
         status,
         'ACCESS_DENIED',
-        'Session expirée ou opération non autorisée. Vérifie tes identifiants.',
+        'Session expirée ou opération non autorisée. Vérifiez vos identifiants.',
       )
     if (status === 400)
       return new ApiError(
         400,
         'INVALID_PROFILE',
-        'La modification a été refusée. Vérifie les informations saisies.',
+        'La modification a été refusée. Vérifiez les informations saisies.',
       )
     return new ApiError(
       503,
       'PROFILE_UNAVAILABLE',
-      'Impossible de joindre le serveur. Réessaie dans un instant.',
+      'Impossible de joindre le serveur. Réessayez dans un instant.',
     )
   }
   const limited = { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }
@@ -164,7 +164,7 @@ export function addProfileRoutes(
         throw new ApiError(
           400,
           'INVALID_IMAGE',
-          'Choisis une image JPG, PNG ou WebP de moins de 2 Mo.',
+          'Choisissez une image JPG, PNG ou WebP de moins de 2 Mo.',
         )
       try {
         // Jellyfin 12.4 expects base64, despite the SDK's generated File type.

@@ -19,16 +19,14 @@ export default {
   Thriller: 'Thriller',
   Western: 'Western',
   Utilisateurs: 'Users',
-  Inscriptions: 'Registrations',
   Membre: 'Member',
   'Tous les comptes': 'All accounts',
   Actifs: 'Active',
   Suspendus: 'Suspended',
   Administrateurs: 'Administrators',
-  'Consultez tous les comptes Jellyfin et gérez leurs accès.':
-    'View all Jellyfin accounts and manage their access.',
   'Rechercher un utilisateur': 'Search users',
   'Filtrer les utilisateurs': 'Filter users',
+  '{count} sur {total} compte': '{count} of {total} account',
   '{count} sur {total} comptes': '{count} of {total} accounts',
   'Aucun utilisateur trouvé.': 'No users found.',
   'Dernière activité le {date}': 'Last active on {date}',
@@ -75,7 +73,7 @@ export default {
   'Débit distant maximal (Mbit/s)': 'Maximum remote bitrate (Mbps)',
   Début: 'Start',
   Dimanche: 'Sunday',
-  'Émissions TV en direct': 'Live TV programmes',
+  'Émissions TV en direct': 'Live TV programs',
   'Enregistrer les paramètres': 'Save settings',
   Fin: 'End',
   'Fournisseur d’authentification': 'Authentication provider',
@@ -106,8 +104,8 @@ export default {
   Livres: 'Books',
   Lundi: 'Monday',
   Mardi: 'Tuesday',
-  'Masqué sur l’écran de connexion': 'Hidden on the sign-in screen',
-  'Masquer sur l’écran de connexion': 'Hide on the sign-in screen',
+  'Masqué à la connexion': 'Hidden on the sign-in screen',
+  'Masquer à la connexion': 'Hide on the sign-in screen',
   Mercredi: 'Wednesday',
   'Modifications enregistrées.': 'Changes saved.',
   Musique: 'Music',
@@ -124,7 +122,7 @@ export default {
   'Son historique de lecture et ses préférences seront supprimés.':
     'Their watch history and preferences will be deleted.',
   'Suppression de médias': 'Media deletion',
-  'Supprimer définitivement le compte de {name} ?':
+  'Supprimer définitivement le compte de {name} ?':
     'Permanently delete {name}’s account?',
   'Supprimer le compte': 'Delete account',
   'Tags autorisés': 'Allowed tags',
@@ -159,8 +157,8 @@ export default {
   'HollyFilms est installée sur cet appareil.':
     'HollyFilms is installed on this device.',
   'Ajoutez HollyFilms à votre écran d’accueil pour ouvrir directement le catalogue.':
-    'Add HollyFilms to your home screen to open the catalogue directly.',
-  'Dans Safari, touchez Partager puis « Sur l’écran d’accueil ».':
+    'Add HollyFilms to your home screen to open the catalog directly.',
+  'Dans Safari, touchez Partager puis « Sur l’écran d’accueil ».':
     'In Safari, tap Share, then Add to Home Screen.',
   'Ouvrez le menu du navigateur pour voir les options d’installation disponibles.':
     'Open your browser menu to see the available installation options.',
@@ -168,13 +166,13 @@ export default {
     'Installation could not start. Try again from your browser menu.',
   'Installer HollyFilms': 'Install HollyFilms',
   'Une mise à jour de HollyFilms est prête.': 'A HollyFilms update is ready.',
-  'Recharger pour mettre à jour': 'Reload to update',
+  'Appliquer la mise à jour': 'Apply update',
   'Alertes sur cet appareil': 'Alerts on this device',
-  'Voir toutes les notifications': 'View all notifications',
+  'Toutes les notifications': 'All notifications',
   'Vérification des alertes de cet appareil…':
     'Checking alerts on this device…',
   'Recevez les nouvelles de vos demandes de films, de séries et de sous-titres, même après avoir fermé HollyFilms.':
-    'Get updates on your film, series and subtitle requests, even when HollyFilms is closed.',
+    'Get updates on your movie, TV show, and subtitle requests, even when HollyFilms is closed.',
   'Les mises à jour de vos demandes sont envoyées sur cet appareil.':
     'Updates about your requests are sent to this device.',
   'Reconnectez-vous pour gérer les alertes de cet appareil.':
@@ -221,7 +219,7 @@ export default {
   '{seconds} s en mémoire à {time}': '{seconds} s buffered at {time}',
   'En attente des informations de lecture.':
     'Waiting for playback information.',
-  'Réduire la qualité · {rate} Mbit/s': 'Lower quality · {rate} Mbps',
+  'Passer à {rate} Mbit/s': 'Switch to {rate} Mbps',
   'Le serveur média n’a pas pu fournir le fichier. Vérifiez son accès, puis réessayez.':
     'The media server could not deliver the file. Check access and try again.',
   'La piste audio sélectionnée est introuvable dans cette version. Choisissez une autre piste audio.':
@@ -255,7 +253,7 @@ export default {
   'Proposition disponible': 'An alignment is ready to try',
   'L’analyse a échoué. Vous pouvez réessayer.':
     'Analysis failed. You can try again.',
-  'Analyse annulée': 'Analysis cancelled',
+  'Analyse annulée': 'Analysis canceled',
   'Les dialogues ne donnent pas de correspondance assez nette. Essayez le réglage sur une réplique.':
     'There wasn’t a clear match. Try matching a line of dialogue.',
   'Statut indisponible. Réessayez dans un instant.':
@@ -292,27 +290,25 @@ export default {
   'Trop tard · 0,1 s': 'Too late · 0.1 s',
   Réinitialiser: 'Reset',
   'Ça se décale à nouveau': 'It goes out of sync again',
-  'Choisis une réplique que tu viens d’entendre.':
+  'Choisissez une réplique que vous venez d’entendre.':
     'Choose a line you just heard.',
   'Rechercher une réplique': 'Search dialogue',
   'Aucune réplique trouvée': 'No matching lines',
   Précédentes: 'Previous lines',
   Suivantes: 'Next lines',
-  'Appuie dès que cette réplique commence.':
+  'Appuyez dès que cette réplique commence.':
     'Press as soon as this line starts.',
   'Écouter le passage': 'Listen to passage',
   'C’est maintenant': 'Right now',
   'Utiliser ce nouveau passage': 'Use this new passage',
   'Ce passage ne peut pas encore être rejoué.':
     'This passage isn’t ready to replay yet.',
-  'C’est bon': 'Save timing',
+  'Enregistrer le réglage': 'Save timing',
   'Choisissez une piste séparée en lecture locale.':
     'Choose a separate subtitle track during local playback.',
   'Piste principale': 'Primary track',
   '. Les liens ouvrent les offres du titre, selon le pays.':
     '. Links open offers for this title in the selected country.',
-  '· Admin': '· Admin',
-  '{count} au total': '{count} total',
   '{count} participant': '{count} participant',
   '{count} participants': '{count} participants',
   '{count} titre': '{count} title',
@@ -320,19 +316,18 @@ export default {
   '{hours} h': '{hours}h',
   '{hours} h {minutes}': '{hours}h {minutes}m',
   '{minutes} min': '{minutes}m',
-  '{title} : précédent': '{title}: previous',
-  '{title} : suivant': '{title}: next',
+  '{title} : précédent': '{title}: previous',
+  '{title} : suivant': '{title}: next',
   '{value} s': '{value}s',
-  '{value} secondes': '{value} seconds',
-  '/ 10 000 caractères · Visible par les membres ayant accès à ce titre.':
-    '/ 10,000 characters · Visible to members with access to this title.',
-  '% visionné': '% watched',
+  '{rate} Mbit/s': '{rate} Mbps',
+  '{rate} kbit/s': '{rate} kbps',
+  '{count} / {max} caractères · Visible par les membres ayant accès à ce titre.':
+    '{count} / {max} characters · Visible to members with access to this title.',
+  '{percent} visionné': '{percent} watched',
   '↓ pour explorer les résultats': 'Press ↓ to browse results',
-  '− Plus tôt': '− Earlier',
-  '1,5 Mb/s': '1.5 Mb/s',
+  Échap: 'Esc',
   '8 caractères minimum': 'At least 8 characters',
   'À découvrir': 'Discover',
-  'À DÉCOUVRIR': 'DISCOVER',
   'À EXPLORER': 'EXPLORE',
   'À l’affiche': 'Featured',
   'À L’AFFICHE': 'FEATURED',
@@ -340,7 +335,6 @@ export default {
   'Accès après approbation d’un administrateur.':
     'Access requires administrator approval.',
   Accueil: 'Home',
-  'Actions de': 'Actions for',
   'Actions de {title}': 'Actions for {title}',
   Active: 'Active',
   'Activer le son de l’aperçu': 'Unmute preview',
@@ -349,19 +343,26 @@ export default {
   ADMINISTRATEUR: 'ADMINISTRATOR',
   Administration: 'Administration',
   'Affiche indisponible.': 'Poster unavailable.',
-  Afficher: 'Show',
   'Afficher dans le navigateur': 'Display in browser',
   'Afficher le mot de passe': 'Show password',
-  'Afficher les critiques': 'Show reviews',
+  Abonnement: 'Subscription',
+  Gratuit: 'No cost',
+  'Avec publicité': 'Ad-supported',
+  Location: 'Rental',
+  Achat: 'Purchase',
+  'Afficher {title}': 'Show {title}',
+  '{current} sur {total} : {title}': '{current} of {total}: {title}',
+  '{action} : {title}': '{action}: {title}',
+  'Afficher les avis': 'Show reviews',
   'Afficher plus de collections': 'Show more collections',
   'Afficher plus de résultats': 'Show more results',
   'Afficher plus de titres': 'Show more titles',
   'Ailleurs aussi': 'ALSO STREAMING',
-  'Ajoute un texte ou une note.': 'Add a review or a rating.',
+  'Ajoutez un texte ou une note.': 'Add a review or a rating.',
   'Ajouter aux favoris': 'Add to favorites',
   'Ajouts récents': 'Recently added',
   'Tout juste arrivés': 'Just added',
-  'Les films les mieux notés': 'Top-rated films',
+  'Les films les mieux notés': 'Top-rated movies',
   'Rang {rank} sur {count}': 'Rank {rank} of {count}',
   'Explorer les sélections': 'Explore the collections',
   'Sélections précédentes': 'Previous collections',
@@ -370,32 +371,28 @@ export default {
   'Cap sur l’aventure': 'Adventure awaits',
   'Voyage dans l’imaginaire': 'Beyond imagination',
   'Une séance en 90 minutes': '90 minutes or less',
-  'Les films de 2 h 30 et plus': 'Films of 2½ hours or more',
+  'Les films de 2 h 30 et plus': 'Movies of 2½ hours or more',
   'Grand écran en 4K': 'Big screen in 4K',
-  'Le cinéma des années {decade}': 'Films of the {decade}s',
-  'Les favoris du public': 'Audience favorites',
-  'Côté séries': 'Series to discover',
+  'Le cinéma des années {decade}': 'Movies of the {decade}s',
+  'Côté séries': 'TV shows to discover',
   '{genre} à l’affiche': 'In the spotlight · {genre}',
   'Titres précédents · {section}': 'Previous titles · {section}',
   'Titres suivants · {section}': 'Next titles · {section}',
-  'Aller au catalogue': 'Skip to catalogue',
+  'Aller à la bibliothèque': 'Skip to library',
   'Aller au contenu': 'Skip to content',
   'Animer le fond': 'Animate background',
   'Année de sortie': 'Release year',
   Annuler: 'Cancel',
   'Aperçu de la position de lecture': 'Playback position preview',
-  'Aperçu du catalogue': 'Catalogue preview',
-  'Aperçu indisponible': 'Preview unavailable',
-  'Aperçu vidéo indisponible': 'Video preview unavailable',
-  'Approuvée · Première connexion requise': 'Approved · First sign-in required',
+  'Aperçu du catalogue': 'Catalog preview',
+  'Approuvée · 1ʳᵉ connexion': 'Approved · First sign-in required',
   Approuvées: 'Approved',
   Approuver: 'Approve',
-  'Le refus a effacé le mot de passe initial. Définis un nouveau mot de passe et transmets-le à {name}.':
+  'Le refus a effacé le mot de passe initial. Définissez un nouveau mot de passe et transmettez-le à {name}.':
     'Declining this request cleared the original password. Set a new password and share it with {name}.',
   'Appuyez sur Lire pour reprendre la lecture synchronisée.':
     'Press Play to resume synchronized playback.',
-  'Au catalogue': 'In the catalogue',
-  Aucun: 'None',
+  'Au catalogue': 'In the catalog',
   'Aucun appareil sélectionné.': 'No device selected.',
   'Aucun autre appareil connecté.': 'No other devices connected.',
   'Aucun épisode disponible.': 'No episode available.',
@@ -403,7 +400,7 @@ export default {
     'No accessible titles in this collection.',
   'Aucun titre accessible.': 'No accessible titles.',
   'Aucun titre dans le catalogue pour le moment.':
-    'No titles in the catalogue yet.',
+    'No titles in the catalog yet.',
   'Aucun titre pour le moment.': 'No titles yet.',
   'Aucun titre trouvé.': 'No titles found.',
   'Aucune bande-annonce disponible.': 'No trailers available.',
@@ -411,40 +408,36 @@ export default {
   'Aucune collection pour le moment.': 'No collections yet.',
   'Aucune correspondance TMDB n’est renseignée pour ce titre.':
     'This title has no TMDB match.',
-  'Aucune critique pour le moment.': 'No reviews yet.',
+  'Aucun avis pour le moment.': 'No reviews yet.',
   'Aucune demande dans cette catégorie.': 'No requests in this category.',
-  'Aucune demande pour le moment.': 'No requests yet.',
+  'Aucune demande d’inscription pour le moment.':
+    'No registration requests yet.',
+  'Aucune demande de média pour le moment.': 'No media requests yet.',
   'Aucune offre renseignée dans ce pays.': 'No offers listed in this country.',
   'Aucune plateforme ne correspond à cette recherche.':
     'No streaming services match your search.',
-  'Aucune recommandation disponible.': 'No recommendations available.',
-  'Aucune scène renseignée pour ce titre.': 'No scenes listed for this title.',
   'Aucune source compatible avec ce navigateur.':
     'No source is compatible with this browser.',
   Audio: 'Audio',
-  'Audio :': 'Audio:',
-  'Audio : {languages}': 'Audio: {languages}',
+  'Audio : {languages}': 'Audio: {languages}',
   'Audio & sous-titres': 'Audio & subtitles',
   Automatique: 'Auto',
-  'Avancer de 0,1 seconde': 'Move 0.1 seconds earlier',
   'Avancer de 30 secondes': 'Forward 30 seconds',
   Avec: 'Featuring',
+  Avis: 'Reviews',
   'Bande-annonce': 'Trailer',
   'BANDE-ANNONCE': 'TRAILER',
   EXTRAIT: 'CLIP',
   'Bandes-annonces': 'Trailers',
   Bibliothèque: 'Library',
-  'Bon retour.': 'Welcome back.',
+  'Ravi de vous revoir.': 'Welcome back.',
   'Catalogue momentanément indisponible.':
-    'The catalogue is temporarily unavailable.',
-  'Ce média est indisponible ou tu n’y as pas accès.':
+    'The catalog is temporarily unavailable.',
+  'Ce média est indisponible ou vous n’y avez pas accès.':
     'This title is unavailable or you do not have access to it.',
   'Ce navigateur ne prend pas en charge ce flux.':
     'This browser cannot play this stream.',
   'Ce nom d’utilisateur est indisponible.': 'This username is unavailable.',
-  'Ce titre': 'This title',
-  'Ce titre n’appartient à aucune collection renseignée.':
-    'This title does not belong to a listed collection.',
   'Cette collection est vide.': 'This collection is empty.',
   'Cette demande a déjà été refusée.': 'This request was already declined.',
   'Cette piste de sous-titres ne peut pas être affichée.':
@@ -459,18 +452,18 @@ export default {
   'Chargement de vos films et séries…': 'Loading your movies and TV shows…',
   'Chargement de votre sélection…': 'Loading your selection…',
   'Chargement des collections…': 'Loading collections…',
-  'Chargement des critiques…': 'Loading reviews…',
+  'Chargement des avis…': 'Loading reviews…',
   'Chargement des titres associés…': 'Loading related titles…',
   'Chargement des titres…': 'Loading titles…',
-  'Chargement du catalogue…': 'Loading the catalogue…',
+  'Chargement de la bibliothèque…': 'Loading the library…',
   'Chargement du profil…': 'Loading profile…',
   'Chargement indisponible': 'Could not load',
   'Chargement…': 'Loading…',
   'Choisir un titre à l’affiche': 'Choose a featured title',
   'Choisir une photo de profil': 'Choose a profile picture',
-  'CHOISIS PAR VOUS': 'CHOSEN BY YOU',
-  'Choisis une image de moins de 2 Mo.': 'Choose an image under 2 MB.',
-  'Choisis une image JPG, PNG ou WebP de moins de 2 Mo.':
+  'VOS FAVORIS': 'YOUR FAVORITES',
+  'Choisissez une image de moins de 2 Mo.': 'Choose an image under 2 MB.',
+  'Choisissez une image JPG, PNG ou WebP de moins de 2 Mo.':
     'Choose a JPG, PNG, or WebP image under 2 MB.',
   'Choisissez au moins 8 caractères.': 'Enter at least 8 characters.',
   'Chromecast et appareils': 'Chromecast and devices',
@@ -485,7 +478,6 @@ export default {
   'Collections trouvées': 'Matching collections',
   Compte: 'Account',
   'Compte HollyFilms': 'HollyFilms account',
-  'Comptes approuvés': 'Approved accounts',
   Confirmer: 'Confirm',
   'Confirmer après 3 épisodes': 'Ask after 3 episodes',
   'Confirmer la suppression': 'Confirm removal',
@@ -508,17 +500,13 @@ export default {
   'Création en cours': 'Creating account',
   'Créer un compte': 'Create an account',
   'Créer un groupe': 'Create group',
-  'Créer votre compte.': 'Create your account.',
+  'Créez votre compte.': 'Create your account.',
   critiques: 'critics',
-  Critiques: 'Reviews',
   'Dans cette collection': 'In this collection',
   'Dans votre bibliothèque': 'In your library',
   'DANS VOTRE BIBLIOTHÈQUE': 'IN YOUR LIBRARY',
   'Débit source': 'Source bitrate',
-  'Décalage des sous-titres': 'Subtitle offset',
-  'Décision du': 'Decision on',
   'Décision du {date} · Admin {name}': 'Decided on {date} · Admin {name}',
-  'Déconnexion en cours': 'Signing out',
   'Déconnexion locale effectuée. Le serveur n’a pas confirmé la fermeture de la session.':
     'You signed out on this device. The server did not confirm that the session ended.',
   'Déconnexion…': 'Signing out…',
@@ -527,37 +515,27 @@ export default {
   'Déjà vu': 'Watched',
   'Demande envoyée.': 'Request submitted.',
   'Demande introuvable.': 'Request not found.',
-  'Demandes d’approbation': 'Approval requests',
   'Demandes d’inscription': 'Sign-up requests',
-  'Demandes reçues': 'Requests received',
   'Démarrer la lecture': 'Start playback',
   'Depuis le début': 'From the beginning',
   Désactivé: 'Off',
   Désactivée: 'Off',
   Désactivés: 'Off',
-  'Désactivez l’incrustation pour régler le décalage':
-    'Turn off burned-in subtitles to adjust the offset',
   'Deuxième piste': 'Secondary track',
   Diffusion: 'Casting',
-  'Diffusion sur': 'Casting to',
   'Diffusion sur {device}': 'Casting to {device}',
-  Direct: 'Direct',
   'Director’s cut': 'Director’s cut',
   Disponibilités: 'Availability',
-  'Disponibilités :': 'Availability:',
-  'Disponible en': 'Available in',
+  'Disponibilités :': 'Availability:',
   'Disponible en {region}': 'Available in {region}',
   Distribution: 'Cast',
   'Distribution & équipe': 'Cast & crew',
-  'Distribution non renseignée.': 'No cast information available.',
-  'Écrire une critique': 'Write a review',
+  'Écrire un avis': 'Write a review',
   Éditions: 'Editions',
   'Effacer la recherche': 'Clear search',
   'En attente': 'Pending',
-  'en cours': 'in progress',
   'EN COURS': 'IN PROGRESS',
   'En cours de lecture': 'Continue watching',
-  Encore: 'Remaining:',
   'Encore {duration}': '{duration} remaining',
   'Enregistrement…': 'Saving…',
   Enregistrer: 'Save',
@@ -566,11 +544,9 @@ export default {
   'Envoi…': 'Sending…',
   'Envoyer la demande': 'Submit request',
   Épisode: 'Episode',
-  ÉPISODE: 'EPISODE',
   'ÉPISODE APRÈS ÉPISODE': 'EPISODE BY EPISODE',
   'Épisodes vus et prochains épisodes au même endroit.':
     'See watched and upcoming episodes in one place.',
-  'ESPACE ADMINISTRATEUR': 'ADMINISTRATION',
   'Essayez un autre titre ou quelques mots plus courts.':
     'Try a different title or a shorter search.',
   'État du service': 'Service status',
@@ -580,7 +556,6 @@ export default {
   EXPLORER: 'EXPLORE',
   'EXPLORER / HOLLYFILMS 3.0': 'EXPLORE / HOLLYFILMS 3.0',
   'Explorer HollyFilms': 'Explore HollyFilms',
-  'EXPLORER LA SÉRIE': 'EXPLORE THE SHOW',
   'Explorer les films': 'Explore movies',
   Favoris: 'Favorites',
   Fermer: 'Close',
@@ -590,13 +565,10 @@ export default {
   'Ouvrir {title}': 'Open {title}',
   'Fermer la navigation': 'Close navigation',
   'Fermer la recherche': 'Close search',
-  'Fermer le décalage': 'Close offset controls',
   'Fermer les options': 'Close options',
   'File de lecture': 'Play queue',
-  film: 'movie',
   Film: 'Movie',
   'film disponible': 'movie available',
-  films: 'movies',
   Films: 'Movies',
   FILMS: 'MOVIES',
   'Films · Séries · Reprise de lecture':
@@ -609,7 +581,6 @@ export default {
   'Films et séries réunis, organisés et accessibles.':
     'Browse your movies and TV shows in one place.',
   'Filtrer les demandes': 'Filter requests',
-  'Fin à': 'Ends at',
   'Fin à {time}': 'Ends at {time}',
   'Final cut': 'Final cut',
   Flux: 'Stream',
@@ -617,38 +588,34 @@ export default {
   'Gardez le fil de vos séries.': 'Keep up with your shows.',
   Genres: 'Genres',
   'Gérer la sécurité Google ↗': 'Manage Google security ↗',
-  'Gérer les inscriptions': 'Manage sign-ups',
   'Gérez le mot de passe de votre compte.': 'Manage your account password.',
-  'Gérez les inscriptions et choisissez qui rejoint votre bibliothèque.':
-    'Manage sign-ups and choose who can access your library.',
   'Google Cast est indisponible dans ce navigateur.':
     'Google Cast is unavailable in this browser.',
   'Google Cast est indisponible.': 'Google Cast is unavailable.',
-  'GRAND ÉCRAN': 'BIG SCREEN',
   'HOLLYFILMS / COLLECTIONS': 'HOLLYFILMS / COLLECTIONS',
   'HollyFilms 3.0 — Films et séries': 'HollyFilms 3.0 — Movies and TV shows',
-  'HollyFilms est temporairement indisponible. Réessaie dans un instant.':
+  'HollyFilms est temporairement indisponible. Réessayez dans un instant.':
     'HollyFilms is temporarily unavailable. Try again shortly.',
   'HollyFilms, accueil': 'HollyFilms, home',
   'HollyFilms. Consultez le catalogue de films et séries de notre bibliothèque et créez votre compte. Accès après approbation.':
-    'HollyFilms. Explore our movie and TV catalogue and create an account. Access requires approval.',
+    'HollyFilms. Explore our movie and TV catalog and create an account. Access requires approval.',
   Image: 'Video',
   'Images perdues': 'Dropped frames',
-  'Impossible d’enregistrer ton avis. Réessaie.':
+  'Impossible d’enregistrer votre avis. Réessayez.':
     'Could not save your review. Please try again.',
-  'Impossible d’enregistrer. Réessaie.':
+  'Impossible d’enregistrer. Réessayez.':
     'Could not save changes. Please try again.',
-  'Impossible de charger ces informations. Réessaie.':
+  'Impossible de charger ces informations. Réessayez.':
     'Could not load these details. Please try again.',
-  'Impossible de charger la collection. Réessaie.':
+  'Impossible de charger la collection. Réessayez.':
     'Could not load the collection. Please try again.',
   'Impossible de charger la photo.': 'Could not load the profile picture.',
-  'Impossible de charger le catalogue.': 'Could not load the catalogue.',
+  'Impossible de charger la bibliothèque.': 'Could not load the library.',
   'Impossible de charger le média synchronisé.':
     'Could not load the synchronized title.',
   'Impossible de charger le profil.': 'Could not load the profile.',
   'Impossible de charger les bandes-annonces.': 'Could not load trailers.',
-  'Impossible de charger les critiques.': 'Could not load reviews.',
+  'Impossible de charger les avis.': 'Could not load reviews.',
   'Impossible de charger les plateformes.':
     'Could not load streaming services.',
   'Impossible de charger les titres.': 'Could not load titles.',
@@ -669,7 +636,6 @@ export default {
   'Incruster dans la vidéo': 'Burn into video',
   Inscription: 'Sign up',
   'Inscription enregistrée': 'Sign-up request received',
-  'Inscriptions & accès.': 'Sign-ups & access.',
   'JPG, PNG ou WebP · 2 Mo maximum': 'JPG, PNG, or WebP · Up to 2 MB',
   'L’accès nécessite l’approbation d’un administrateur.':
     'An administrator must approve access.',
@@ -682,21 +648,21 @@ export default {
   'La bibliothèque est momentanément indisponible.':
     'The library is temporarily unavailable.',
   'LA COLLECTION': 'THE COLLECTION',
-  'La connexion Google a échoué. Réessaie.':
+  'La connexion Google a échoué. Réessayez.':
     'Google sign-in failed. Please try again.',
-  'La connexion Google a expiré. Réessaie.':
+  'La connexion Google a expiré. Réessayez.':
     'Google sign-in expired. Please try again.',
   'La connexion Google est indisponible.': 'Google sign-in is unavailable.',
   'La création du compte a déjà commencé.':
     'Account creation has already started.',
-  'La création du compte a échoué. Réessaie.':
+  'La création du compte a échoué. Réessayez.':
     'Account creation failed. Please try again.',
-  'La demande a échoué. Réessaie.': 'The request failed. Please try again.',
+  'La demande a échoué. Réessayez.': 'The request failed. Please try again.',
   'La fiche complète n’a pas pu être chargée.': 'Could not load full details.',
   'La lecture n’a pas pu démarrer': 'Playback could not start',
   'La modification du profil est désactivée par l’administrateur.':
     'Your administrator has disabled profile editing.',
-  'La modification n’a pas été enregistrée. Réessaie.':
+  'La modification n’a pas été enregistrée. Réessayez.':
     'Could not save the change. Please try again.',
   'La recherche est indisponible.': 'Search is unavailable.',
   'La reprise de lecture est indisponible.':
@@ -706,21 +672,17 @@ export default {
   'LA SÉLECTION HOLLYFILMS': 'HOLLYFILMS SELECTION',
   'La suite des résultats n’a pas pu être chargée.':
     'Could not load more results.',
-  'La suite du catalogue n’a pas pu être chargée.':
-    'Could not load more titles.',
   'La suite n’a pas pu être chargée.': 'Could not load more results.',
-  'LA SUITE VOUS ATTEND': 'PICK UP WHERE YOU LEFT OFF',
   Langue: 'Language',
   'Langue de l’interface': 'Display language',
   'Langue du navigateur': 'Browser language',
   'Langues audio': 'Audio languages',
-  'Langues audio :': 'Audio languages:',
-  'Langues audio : {languages}': 'Audio languages: {languages}',
+  'Langues audio : {languages}': 'Audio languages: {languages}',
   'Le flux vidéo est indisponible ou ne peut pas être décodé.':
     'The video stream is unavailable or could not be decoded.',
   'Le mot de passe de ce compte est géré par Google.':
     "This account's password is managed by Google.",
-  'Le serveur est indisponible. Réessaie.':
+  'Le serveur est indisponible. Réessayez.':
     'The server is unavailable. Please try again.',
   'Le serveur met trop de temps à fournir la vidéo.':
     'The server took too long to provide the video.',
@@ -735,7 +697,6 @@ export default {
   'Lecture aléatoire': 'Shuffle',
   'Lecture automatique': 'Autoplay',
   'Lecture commencée': 'Started watching',
-  'Lecture de': 'Playing',
   'Lecture de {title}': 'Playing {title}',
   'Lecture directe': 'Direct play',
   'Lecture réservée aux membres': 'Playback is available to members.',
@@ -759,7 +720,6 @@ export default {
   'Les films et séries que vous avez gardés à portée de main.':
     'Movies and TV shows you saved for later.',
   'Les mots de passe ne correspondent pas.': 'The passwords do not match.',
-  'Les plus récents d’abord': 'Newest first',
   'Les recommandations n’ont pas pu être chargées.':
     'Could not load recommendations.',
   'Les séries': 'TV shows',
@@ -767,14 +727,14 @@ export default {
     'Titles available to your account will appear here.',
   'Les titres de vos bibliothèques apparaîtront ici.':
     'Titles from your libraries will appear here.',
-  'LES UNIVERS DU CATALOGUE': 'CATALOGUE UNIVERSES',
+  'LES UNIVERS DE LA BIBLIOTHÈQUE': 'LIBRARY UNIVERSES',
   'Liens externes': 'External links',
   Lire: 'Play',
   'Lire {chapter} à {time}': 'Play {chapter} at {time}',
   'Lire depuis le début': 'Play from the beginning',
   'Lire l’épisode suivant': 'Play next episode',
   'Lire la collection': 'Play collection',
-  'Lire la collection : {title}': 'Play collection: {title}',
+  'Lire la collection : {title}': 'Play collection: {title}',
   'Lire la série': 'Play TV show',
   'Lire la suite': 'Read more',
   'Marquer comme non vu': 'Mark as unwatched',
@@ -782,16 +742,14 @@ export default {
   'Masquer le mot de passe': 'Hide password',
   'Meilleure résolution disponible': 'Highest available resolution',
   'MEMBRE HOLLYFILMS': 'HOLLYFILMS MEMBER',
-  'Menu du compte :': 'Account menu:',
-  'Menu du compte : {name}': 'Account menu: {name}',
+  'Menu du compte : {name}': 'Account menu: {name}',
   'Mettre le fond en pause': 'Pause background',
   'Mettre les animations en pause': 'Pause animations',
   'Mieux notés': 'Top rated',
-  Mode: 'Mode',
   'Modification impossible. Réessayez.': 'Could not update. Please try again.',
-  'Modifier ma critique': 'Edit my review',
+  'Modifier mon avis': 'Edit my review',
   'Mon compte': 'My account',
-  'Mon espace': 'My space',
+  'Ma bibliothèque': 'My library',
   'Mon profil': 'My profile',
   'Mot de passe': 'Password',
   'Mot de passe actuel': 'Current password',
@@ -801,24 +759,19 @@ export default {
   'Netflix, Prime Video…': 'Netflix, Prime Video…',
   'Nom d’utilisateur': 'Username',
   'Nom du groupe': 'Group name',
-  Non: 'No',
-  'Note critiques :': "Critics' rating:",
-  'Note du public :': 'Audience rating:',
-  'Note du public : {rating} sur 10': 'Audience rating: {rating} out of 10',
-  'Note spectateurs :': 'Audience rating:',
+  'Note critiques : {rating}': "Critics' rating: {rating}",
+  'Note du public : {rating} sur 10': 'Audience rating: {rating} out of 10',
+  'Note spectateurs : {rating}': 'Audience rating: {rating}',
   'Nouveau mot de passe': 'New password',
   'Options du lecteur': 'Player options',
   Originale: 'Original',
   'Origine de requête invalide.': 'Invalid request origin.',
   'ou avec vos identifiants': 'or use your credentials',
-  Oui: 'Yes',
   'Oui, supprimer': 'Yes, delete',
   'Ouverture de votre bibliothèque…': 'Opening your library…',
   'Ouverture du média…': 'Opening title…',
   'Ouvrir HollyFilms': 'Open HollyFilms',
-  Page: 'Page',
   'Page {page}': 'Page {page}',
-  Paramètres: 'Settings',
   'Paramètres de lecture': 'Playback settings',
   'Paramètres des disponibilités': 'Availability settings',
   'Parcourir la collection': 'Browse collection',
@@ -835,15 +788,13 @@ export default {
   'Photo de votre compte Google': 'Google account picture',
   'Photo personnalisée': 'Custom picture',
   'Photo réinitialisée.': 'Picture reset.',
-  Piste: 'Track',
   'Piste {number}': 'Track {number}',
   'Pistes audio et sous-titres disponibles dans vos fichiers.':
     'Use the audio and subtitle tracks in your media files.',
   'Plein écran': 'Fullscreen',
-  'Plus d’actions : {title}': 'More actions: {title}',
+  'Plus d’actions : {title}': 'More actions: {title}',
   'Plus d’actions pour {title}': 'More actions for {title}',
   'Plus de ce genre': 'More like this',
-  'Plus tard +': 'Later +',
   'Position de lecture': 'Playback position',
   'Pour utiliser Chromecast, ouvrez HollyFilms depuis son adresse HTTPS accessible à votre téléviseur.':
     'To use Chromecast, open HollyFilms at its HTTPS address accessible to your TV.',
@@ -853,29 +804,29 @@ export default {
   'Préparation…': 'Preparing…',
   Présentation: 'Overview',
   Profil: 'Profile',
-  'Progression de': 'Progress for',
   'Progression de {title}': 'Progress for {title}',
   'Protégé par Google': 'Secured by Google',
   Qualité: 'Quality',
   'Qualité disponible': 'Available quality',
-  'Quel film ou quelle série ?': 'Which movie or TV show?',
-  'Quel titre cherchez-vous ?': 'What are you looking for?',
+  'Quel film ou quelle série ?': 'Which movie or TV show?',
+  'Quel titre cherchez-vous ?': 'What are you looking for?',
   'Quitter l’incrustation': 'Exit picture-in-picture',
   'Quitter le groupe': 'Leave group',
   'Quitter le plein écran': 'Exit fullscreen',
   'Quittez SyncPlay pour diffuser': 'Leave SyncPlay to cast',
   Réalisation: 'Directed by',
   RECHERCHE: 'SEARCH',
+  'Recherche : {query}': 'Search: {query}',
   'Recherche des disponibilités…': 'Checking availability…',
   'Recherche en cours…': 'Searching…',
   'Rechercher dans cette collection': 'Search this collection',
-  'Rechercher dans le catalogue': 'Search the catalogue',
+  'Rechercher dans la bibliothèque': 'Search your library',
   'Rechercher dans vos favoris': 'Search your favorites',
   'Rechercher parmi vos films': 'Search movies',
   'Rechercher parmi vos séries': 'Search TV shows',
   'Rechercher une collection': 'Search collections',
   'Rechercher une plateforme': 'Search streaming services',
-  'Reconnecte-toi pour continuer.': 'Sign in again to continue.',
+  'Reconnectez-vous pour continuer.': 'Sign in again to continue.',
   'Reconnectez-vous avec Google pour récupérer votre photo, ou choisissez une image.':
     'Sign in with Google again to retrieve your picture, or choose an image.',
   'Reculer de 10 secondes': 'Back 10 seconds',
@@ -886,12 +837,10 @@ export default {
   Refusées: 'Declined',
   Refuser: 'Decline',
   'Regarder ensemble': 'Watch together',
-  'Régler le décalage': 'Adjust offset',
-  'Réinitialiser le décalage': 'Reset offset',
   Remplir: 'Fill',
   Remux: 'Remux',
   Répéter: 'Repeat',
-  'Replier les critiques': 'Collapse reviews',
+  'Replier les avis': 'Collapse reviews',
   Reprendre: 'Resume',
   'Reprendre ici': 'Resume here',
   'Reprendre les animations': 'Resume animations',
@@ -903,13 +852,12 @@ export default {
   Résolution: 'Resolution',
   Résultats: 'Results',
   'Résultats de recherche': 'Search results',
-  'Résultats pour « {query} »': 'Results for “{query}”',
+  'Résultats pour « {query} »': 'Results for “{query}”',
   'Rétablir le son': 'Unmute',
-  'Retarder de 0,1 seconde': 'Move 0.1 seconds later',
   'Retirer des favoris': 'Remove from favorites',
   Retour: 'Back',
+  'Retour à l’accueil': 'Back to home',
   'Retour à la bibliothèque': 'Back to library',
-  'Retour au catalogue': 'Back to catalogue',
   'Retour au compte': 'Back to account',
   'Retrouvez vos films, vos séries et votre progression dans un seul espace.':
     'Find your movies, TV shows, and viewing progress in one place.',
@@ -918,10 +866,7 @@ export default {
   'Revenir à la connexion': 'Back to sign in',
   'Revenir à la photo Google': 'Restore Google picture',
   'Revoir l’ouverture': 'Replay the opening',
-  'Rotten Tomatoes': 'Rotten Tomatoes',
-  'Rotten Tomatoes :': 'Rotten Tomatoes:',
-  'Rotten Tomatoes : {rating} %': 'Rotten Tomatoes: {rating}%',
-  s: 's',
+  'Rotten Tomatoes : {rating}': 'Rotten Tomatoes: {rating}',
   'Sagas, trilogies et univers réunis au même endroit.':
     'Sagas, trilogies, and universes together in one place.',
   'Saisissez un titre pour parcourir votre bibliothèque.':
@@ -932,10 +877,8 @@ export default {
   'Se connecter': 'Sign in',
   'Se déconnecter': 'Sign out',
   'Sections de la fiche': 'Details sections',
-  série: 'TV show',
   Série: 'TV show',
   'série disponible': 'TV show available',
-  séries: 'TV shows',
   Séries: 'TV Shows',
   SÉRIES: 'TV SHOWS',
   'séries disponibles': 'TV shows available',
@@ -946,26 +889,21 @@ export default {
   Studios: 'Studios',
   Suivant: 'Next',
   'Suivi des épisodes': 'Episode tracking',
-  'Supprimer définitivement ton avis ?': 'Permanently delete your review?',
+  'Supprimer définitivement votre avis ?': 'Permanently delete your review?',
   'Supprimer la photo': 'Remove picture',
-  'Supprimer la photo personnalisée ?': 'Remove your custom picture?',
+  'Supprimer la photo personnalisée ?': 'Remove your custom picture?',
   'Supprimer le mot de passe': 'Remove password',
   'Supprimer mon avis': 'Delete my review',
-  sur: 'of',
-  'sur 10': 'out of 10',
-  Synchronisation: 'Syncing',
-  'Synchronisation des sous-titres': 'Subtitle synchronization',
   'SyncPlay · Regarder ensemble': 'SyncPlay · Watch together',
-  'Ta critique': 'Your review',
-  'Ta demande a été refusée.': 'Your request was declined.',
-  'Ta demande est en attente d’approbation.':
+  'Votre demande a été refusée.': 'Your request was declined.',
+  'Votre demande est en attente d’approbation.':
     'Your request is awaiting approval.',
-  'Ta note sur 10': 'Your rating out of 10',
-  'Ta session a expiré. Reconnecte-toi.':
+  'Votre note sur 10': 'Your rating out of 10',
+  'Votre session a expiré. Reconnectez-vous.':
     'Your session has expired. Please sign in again.',
   Taille: 'Size',
   Tampon: 'Buffer',
-  'This product uses the TMDB API but is not endorsed or certified by TMDB.':
+  'Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.':
     'This product uses the TMDB API but is not endorsed or certified by TMDB.',
   titre: 'title',
   TITRE: 'TITLE',
@@ -976,19 +914,17 @@ export default {
   'Titre suivant': 'Next title',
   titres: 'titles',
   TITRES: 'TITLES',
-  'Titres du catalogue': 'Catalogue titles',
+  'Titres de la bibliothèque': 'Library titles',
   'Titres en cours précédents': 'Previous titles in progress',
   'Titres en cours suivants': 'Next titles in progress',
   'titres enregistrés': 'saved titles',
   'TMDB est temporairement indisponible.': 'TMDB is temporarily unavailable.',
-  'Ton avis': 'Your review',
-  'Ton avis a été enregistré.': 'Your review was saved.',
-  'Ton avis a été supprimé.': 'Your review was deleted.',
-  'Ton avis sur ce titre…': 'What did you think of this title?',
-  'Toujours là ? Continuer': 'Still watching? Continue',
+  'Votre avis': 'Your review',
+  'Votre avis a été enregistré.': 'Your review was saved.',
+  'Votre avis a été supprimé.': 'Your review was deleted.',
+  'Votre avis sur ce titre…': 'What did you think of this title?',
+  'Toujours là ? Continuer': 'Still watching? Continue',
   'Tous les films': 'All movies',
-  'Tout votre cinéma, dans une seule bibliothèque.':
-    'Your cinema in one library.',
   'Toute la file': 'Entire queue',
   'Toute votre bibliothèque.': 'Your entire library.',
   Toutes: 'All',
@@ -996,9 +932,9 @@ export default {
   'Toutes les séries': 'All TV shows',
   Transcodage: 'Transcoding',
   'Trier les titres': 'Sort titles',
-  'Trop de tentatives. Réessaie dans un instant.':
+  'Trop de tentatives. Réessayez dans un instant.':
     'Too many attempts. Try again shortly.',
-  'Tu n’as pas accès à cette ressource.':
+  'Vous n’avez pas accès à cette ressource.':
     'You do not have access to this resource.',
   'Un compte administrateur doit conserver un mot de passe.':
     'Administrator accounts must have a password.',
@@ -1006,17 +942,17 @@ export default {
     'An administrator account is required.',
   'Un espace réservé aux membres': 'Members only',
   'Un film, une série…': 'A movie or TV show…',
-  'Un titre vous tente ?': 'See anything you like?',
-  'Une opération est déjà en cours. Réessaie dans un instant.':
+  'Un titre vous tente ?': 'See anything you like?',
+  'Une opération est déjà en cours. Réessayez dans un instant.':
     'An operation is already in progress. Try again shortly.',
   'Utilisez le cœur sur un film ou une série pour le retrouver ici.':
     'Use the heart on a movie or TV show to save it here.',
   'Vérification de la connexion…': 'Checking the connection…',
   'Vérification de la session…': 'Checking your session…',
-  'Vérifie les informations du profil et le mot de passe actuel.':
+  'Vérifiez les informations du profil et le mot de passe actuel.':
     'Check your profile details and current password.',
-  'Vérifie les informations saisies.': 'Check the information you entered.',
-  'Vérifie ton nom d’utilisateur et ton mot de passe.':
+  'Vérifiez les informations saisies.': 'Check the information you entered.',
+  'Vérifiez votre nom d’utilisateur et votre mot de passe.':
     'Check your username and password.',
   'Vérifier la connexion': 'Check connection',
   'Vérifiez votre connexion et la disponibilité de ce titre.':
@@ -1026,12 +962,10 @@ export default {
   'Version du serveur {version}': 'Server version {version}',
   'Version longue': 'Extended edition',
   'Version non censurée': 'Uncut edition',
-  Vert: 'Green',
   via: 'via',
   Vitesse: 'Speed',
   'VO, VF. À vous de choisir.': 'Choose your audio and subtitles.',
   'Voir la fiche': 'View details',
-  'Voir la fiche de': 'View details for',
   'Voir la fiche de {title}': 'View details for {title}',
   Volume: 'Volume',
   'Volume audio': 'Audio volume',
@@ -1048,7 +982,6 @@ export default {
   'VOTRE BIBLIOTHÈQUE, EN GRAND.': 'YOUR LIBRARY ON THE BIG SCREEN.',
   'Votre bibliothèque.': 'Your library.',
   'Votre bibliothèque. Votre rythme.': 'Your library. At your pace.',
-  'VOTRE CINÉMATHÈQUE': 'YOUR FILM LIBRARY',
   'Votre compte est en attente d’approbation. Vous pourrez ensuite vous connecter avec vos identifiants.':
     'Your account is awaiting approval. Once approved, you can sign in with your credentials.',
   'Votre compte ne peut pas lire le média de ce groupe.':
@@ -1072,7 +1005,7 @@ export default {
   'Votre session': 'Your session',
   'Vous vous connectez avec Google.': 'You sign in with Google.',
   Vu: 'Watched',
-  'Impossible d’effectuer cette action. Réessaie.':
+  'Impossible d’effectuer cette action. Réessayez.':
     'Could not complete this action. Please try again.',
   Cinéma: 'Cinema',
   Léger: 'Light',
@@ -1094,17 +1027,17 @@ export default {
     'Frame rate and profile changes',
   'FPS mesurés par rAF · pointillés = changement de profil · bande = profil actif':
     'Measured rAF FPS · dashed lines = profile changes · strip = active profile',
-  'FPS : mesure en cours.': 'FPS: collecting measurements.',
-  '{count} mesures FPS · actuel : {current} FPS · min : {min} FPS · max : {max} FPS':
+  'FPS : mesure en cours.': 'FPS: collecting measurements.',
+  '{count} mesures FPS · actuel : {current} FPS · min : {min} FPS · max : {max} FPS':
     '{count} FPS samples · current: {current} FPS · min: {min} FPS · max: {max} FPS',
   'La préférence système de mouvement réduit reste prioritaire. — indique une mesure indisponible.':
     'System reduced-motion settings take priority. — means the measurement is unavailable.',
   'Changements de profil': 'Profile changes',
   'Aucun changement pour le moment.': 'No changes yet.',
   'Mes demandes': 'My requests',
-  Catalogue: 'Catalogue',
-  'Gérer les demandes de médias': 'Manage media requests',
-  'GESTION DU CATALOGUE': 'CATALOGUE MANAGEMENT',
+  Catalogue: 'Catalog',
+  'Gérer les demandes': 'Manage requests',
+  'GESTION DU CATALOGUE': 'CATALOG MANAGEMENT',
   'VOTRE SÉLECTION À VENIR': 'COMING TO YOUR LIBRARY',
   'Demandes de médias': 'Media requests',
   'Approuvez les demandes et suivez leur acquisition.':
@@ -1120,18 +1053,17 @@ export default {
   'État des demandes': 'Request status',
   'Impossible de traiter cette demande.': 'Unable to process this request.',
   'Impossible de charger les services.': 'Unable to load services.',
-  'Services indisponibles : {names}': 'Unavailable services: {names}',
+  'Services indisponibles : {names}': 'Unavailable services: {names}',
   'Chargement des demandes…': 'Loading requests…',
   'Impossible de charger les demandes.': 'Unable to load requests.',
-  'Rechercher un titre dans le catalogue':
-    'Search for a title in the catalogue',
+  'Explorer la bibliothèque': 'Explore library',
   Approuvée: 'Approved',
   Disponible: 'Available',
   'Partiellement disponible': 'Partially available',
   'Téléchargement en cours': 'Downloading',
   'État inconnu': 'Unknown status',
   'Demandé le {date}': 'Requested on {date}',
-  'Saisons : {seasons}': 'Seasons: {seasons}',
+  'Saisons : {seasons}': 'Seasons: {seasons}',
   'Progression du téléchargement': 'Download progress',
   'Progression indisponible': 'Progress unavailable',
   'Informations administrateur': 'Administrator information',
@@ -1142,7 +1074,7 @@ export default {
   Dossier: 'Folder',
   'Identifiant externe': 'External ID',
   'Ouvrir le service': 'Open service',
-  'Refuser cette demande ?': 'Decline this request?',
+  'Refuser cette demande ?': 'Decline this request?',
   'Confirmer le refus': 'Confirm decline',
   'Titres à demander': 'Titles to request',
   'AU-DELÀ DE VOTRE BIBLIOTHÈQUE': 'BEYOND YOUR LIBRARY',
@@ -1154,8 +1086,8 @@ export default {
     'Title discovery is unavailable.',
   'Le service de demandes n’est pas configuré.':
     'The request service is not configured.',
-  'Demander toutes les saisons disponibles ?': 'Request all available seasons?',
-  'Ajouter ce film aux demandes ?': 'Request this movie?',
+  'Demander toutes les saisons disponibles ?': 'Request all available seasons?',
+  'Ajouter ce film aux demandes ?': 'Request this movie?',
   'Déjà demandé': 'Already requested',
   'Service indisponible': 'Service unavailable',
   Demander: 'Request',
@@ -1175,9 +1107,9 @@ export default {
     'This title is already available or cannot be requested.',
   'Aucun service de téléchargement par défaut n’est configuré pour ce type de média.':
     'No default download service is configured for this media type.',
-  'Cette demande a déjà été traitée. Actualise la page.':
+  'Cette demande a déjà été traitée. Actualisez la page.':
     'This request has already been processed. Refresh the page.',
-  'Tu n’as pas l’autorisation d’envoyer cette demande.':
+  'Vous n’avez pas l’autorisation d’envoyer cette demande.':
     'You are not allowed to send this request.',
   'Demande de média introuvable.': 'Media request not found.',
   'À télécharger': 'Awaiting download',
@@ -1216,10 +1148,9 @@ export default {
   Malentendants: 'Hearing impaired',
   Forcés: 'Forced',
   'Traduction automatique': 'Machine translated',
-  'Installer ce sous-titre pour cette version ?':
+  'Installer ce sous-titre pour cette version ?':
     'Install this subtitle for this version?',
   'Téléchargement…': 'Downloading…',
-  'Confirmer l’approbation et télécharger': 'Confirm approval and download',
   'Confirmer le téléchargement': 'Confirm download',
   'Approuver et télécharger': 'Approve and download',
   'Télécharger ce sous-titre': 'Download this subtitle',
@@ -1229,8 +1160,6 @@ export default {
   'Impossible de traiter les sous-titres.': 'Unable to process subtitles.',
   'Le téléchargement est envoyé. Vérification de son apparition dans la bibliothèque…':
     'Download sent. Checking for the new library track…',
-  'Sous-titres installés. Actualisez les pistes pour les afficher dans le lecteur.':
-    'Subtitles installed. Refresh tracks to show them in the player.',
   'Suivre les demandes de sous-titres': 'Track subtitle requests',
   'Demandes de sous-titres': 'Subtitle requests',
   'SOUS-TITRES À LA DEMANDE': 'SUBTITLES ON REQUEST',
@@ -1246,7 +1175,7 @@ export default {
   Médias: 'Media',
   'Le service de sous-titres est indisponible.':
     'The subtitle service is unavailable.',
-  'Ce sous-titre n’est plus disponible. Relance la recherche.':
+  'Ce sous-titre n’est plus disponible. Relancez la recherche.':
     'This subtitle is no longer available. Search again.',
   'Un téléchargement est déjà en cours pour cette version.':
     'A download is already in progress for this version.',
@@ -1256,13 +1185,13 @@ export default {
     'Unable to refresh player tracks. Try again.',
   'DEMANDE DE MÉDIA': 'MEDIA REQUEST',
   'Demande enregistrée': 'Request received',
-  'Retrouvez son avancement dans Mes demandes. Souhaitez-vous y aller ?':
+  'Retrouvez son avancement dans Mes demandes. Souhaitez-vous y aller ?':
     'Track its progress in My requests. Would you like to go there?',
   'Voir mes demandes': 'View my requests',
   'Continuer à explorer': 'Keep exploring',
   'Fermer la confirmation': 'Close confirmation',
   'Confirmer la demande': 'Confirm request',
-  'Demander des sous-titres dans cette langue ?':
+  'Demander des sous-titres dans cette langue ?':
     'Request subtitles in this language?',
   'Installation puis vérification de la piste dans votre bibliothèque.':
     'Installing and checking the track in your library.',
@@ -1271,19 +1200,18 @@ export default {
   'Choisissez la langue et la version qui vous correspondent.':
     'Choose your language and the matching media version.',
   'Parcours des sous-titres': 'Subtitle steps',
-  'Version et langue': 'Version and language',
   Recherche: 'Search',
   Approbation: 'Approval',
   Installation: 'Installation',
   'Les fournisseurs de sous-titres sont interrogés.':
     'Checking subtitle providers.',
-  'Sous-titres trouvés : {count}': 'Subtitles found: {count}',
+  'Sous-titres trouvés : {count}': 'Subtitles found: {count}',
   Installé: 'Installed',
   'Traitement en cours…': 'Processing…',
   'Aucun résultat': 'No results',
   'Rechercher une option': 'Search options',
   'Options trouvées · {count}': 'Matching options · {count}',
-  'Filtrer les options de « {field} »': 'Filter options for “{field}”',
+  'Filtrer les options de « {field} »': 'Filter options for “{field}”',
   'Rechercher ou demander des sous-titres': 'Search or request subtitles',
   'Apparence des sous-titres': 'Subtitle appearance',
   'Piste à personnaliser': 'Track to customize',
@@ -1308,7 +1236,7 @@ export default {
   'La lecture de la notification n’a pas été enregistrée.':
     'Couldn’t mark the notification as read.',
   'Aucune notification pour le moment': 'No notifications yet',
-  'Les nouvelles concernant tes demandes apparaîtront ici.':
+  'Les nouvelles concernant vos demandes apparaîtront ici.':
     'Updates about your requests will appear here.',
   'Demande de média approuvée': 'Media request approved',
   'Demande de média refusée': 'Media request declined',
@@ -1318,14 +1246,26 @@ export default {
   'Notifications activées': 'Notifications enabled',
   'Cet appareil peut recevoir les notifications HollyFilms.':
     'This device can receive HollyFilms notifications.',
-  'Ouvre tes demandes pour consulter la mise à jour.':
+  'Ouvrez vos demandes pour consulter la mise à jour.':
     'Open your requests to see the update.',
-  'Quitter la lecture en cours ?': 'Leave active playback?',
+  'Signal disponible': 'The Signal available',
+  'Sous-titres ajoutés': 'Subtitles added',
+  'Bienvenue sur HollyFilms': 'Welcome to HollyFilms',
+  'Demande refusée': 'Request declined',
+  'Votre demande pour Signal est maintenant prête dans votre médiathèque.':
+    'Your request for The Signal is now ready in your library.',
+  'Les sous-titres français pour Horizon Nord ont été installés.':
+    'French subtitles for Horizon Nord have been installed.',
+  'Votre compte membre a été approuvé par un administrateur.':
+    'Your member account has been approved by an administrator.',
+  'Votre demande pour Mirage Industriel a été refusée.':
+    'Your request for Mirage Industriel was declined.',
+  'Quitter la lecture en cours ?': 'Leave active playback?',
   'La lecture sera arrêtée et votre progression sera enregistrée.':
     'Playback will stop and your progress will be saved.',
   Rester: 'Stay',
   'Quitter la lecture': 'Leave playback',
-  'Sous-titres : {languages}': 'Subtitles: {languages}',
+  'Sous-titres : {languages}': 'Subtitles: {languages}',
   '{rating} sur 10': '{rating} out of 10',
   'Retirer un demi-point': 'Subtract half a point',
   'Fermer la bande-annonce': 'Close trailer',
@@ -1339,7 +1279,7 @@ export default {
   'Aucun épisode disponible pour cette saison.':
     'No episodes available for this season.',
   'Voir tout': 'See all',
-  'Filtres du catalogue': 'Catalogue filters',
+  'Filtres de la bibliothèque': 'Library filters',
   Genre: 'Genre',
   'Tous les genres': 'All genres',
   Décennie: 'Decade',
@@ -1368,12 +1308,11 @@ export default {
   'Créez un groupe pour regarder ensemble ou actualisez la liste.':
     'Create a group to watch together or refresh the list.',
   'Modifications non enregistrées': 'Unsaved changes',
-  'Voulez-vous enregistrer votre réglage de synchronisation avant de fermer ?':
+  'Voulez-vous enregistrer votre réglage de synchronisation avant de fermer ?':
     'Do you want to save your subtitle sync setting before closing?',
   'Ignorer les modifications': 'Discard changes',
   'Périmètre de recherche': 'Search scope',
   'Tout chercher': 'Search all',
-  'Dans toute votre bibliothèque': 'Across your entire library',
   'Afficher les résultats': 'Show results',
   Tout: 'All',
   'Page introuvable.': 'Page not found.',
@@ -1386,16 +1325,17 @@ export default {
   'Saison {number}': 'Season {number}',
   '{count} épisode': '{count} episode',
   '{count} épisodes': '{count} episodes',
+  '{count} en cours': '{count} in progress',
   'Impossible d’annuler cette demande.': 'Unable to cancel this request.',
   'Voir / Lire': 'Watch / Play',
   'Annuler la demande': 'Cancel request',
-  'Refuser cette inscription ?': 'Decline this registration?',
+  'Refuser cette inscription ?': 'Decline this registration?',
   'La demande de {name} sera refusée.':
     'The request from {name} will be declined.',
   '{count} en attente': '{count} pending',
-  'Vous avez des modifications non enregistrées. Voulez-vous quitter sans enregistrer ?':
+  'Vous avez des modifications non enregistrées. Voulez-vous quitter sans enregistrer ?':
     'You have unsaved changes. Do you want to leave without saving?',
-  'Saisissez « {name} » pour confirmer la suppression.':
+  'Saisissez « {name} » pour confirmer la suppression.':
     'Type “{name}” to confirm deletion.',
   'Raccourcis clavier à une touche': 'Single-key keyboard shortcuts',
   'Utiliser k, j, l, m, f et c pendant la lecture.':

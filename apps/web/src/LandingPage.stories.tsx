@@ -144,7 +144,7 @@ export const Registration: Story = {
     await userEvent.click(trigger)
     await waitFor(() =>
       expect(
-        canvas.getByRole('heading', { name: 'Créer votre compte.' }),
+        canvas.getByRole('heading', { name: 'Créez votre compte.' }),
       ).toBeVisible(),
     )
     await waitFor(() =>
@@ -171,7 +171,7 @@ export const SwitchDuringDismissal: Story = {
     await expect(canvas.getAllByRole('dialog')).toHaveLength(1)
     await waitFor(() =>
       expect(
-        canvas.getByRole('heading', { name: 'Créer votre compte.' }),
+        canvas.getByRole('heading', { name: 'Créez votre compte.' }),
       ).toBeVisible(),
     )
     await userEvent.click(canvas.getByRole('button', { name: 'Fermer' }))

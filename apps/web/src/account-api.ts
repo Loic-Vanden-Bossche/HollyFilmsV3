@@ -33,7 +33,7 @@ export async function updateProfileImage(session: JellyfinSession, file: File) {
     !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
     file.size > 2_097_152
   )
-    throw new Error('Choisis une image JPG, PNG ou WebP de moins de 2 Mo.')
+    throw new Error('Choisissez une image JPG, PNG ou WebP de moins de 2 Mo.')
   const data = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result).split(',')[1])
@@ -74,7 +74,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!response.ok || (data === undefined && response.status !== 204)) {
     const message =
       apiMessage(data?.code) ??
-      'HollyFilms est temporairement indisponible. Réessaie dans un instant.'
+      'HollyFilms est temporairement indisponible. Réessayez dans un instant.'
     throw new Error(message)
   }
   return data as T
@@ -219,8 +219,8 @@ export const deleteAdminUser = (session: JellyfinSession, id: string) =>
 export function statusNotice(
   status: Exclude<AuthResult['status'], 'authenticated'>,
 ) {
-  if (status === 'rejected') return 'Ta demande a été refusée.'
-  return 'Ta demande est en attente d’approbation.'
+  if (status === 'rejected') return 'Votre demande a été refusée.'
+  return 'Votre demande est en attente d’approbation.'
 }
 
 export type GoogleReturn = { result: AuthResult } | { error: string }
@@ -234,7 +234,7 @@ export function completeGoogleRedirect(): Promise<GoogleReturn> | undefined {
 
   if (google === 'error')
     return Promise.resolve({
-      error: 'La connexion Google a échoué. Réessaie.',
+      error: 'La connexion Google a échoué. Réessayez.',
     })
   return request<AuthResult>('/auth/google/complete', { method: 'POST' }).then(
     (result) => ({ result }),

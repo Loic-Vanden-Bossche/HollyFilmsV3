@@ -1,3 +1,10 @@
+variable "nvidia_enabled" {
+  description = "Reserve one NVIDIA GPU for Jellyfin using the nvidia RuntimeClass"
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
 variable "jellyfin_version" {
   description = "Pinned LinuxServer Jellyfin image tag"
   type        = string

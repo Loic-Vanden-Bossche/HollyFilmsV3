@@ -118,3 +118,21 @@
   outline: 2px solid #89e6dc;
   outline-offset: 1px;
 }
+@media (max-width: 740px), (pointer: coarse) {
+  .caption-editor-slots button,
+  .caption-editor-colors button {
+    min-height: 44px;
+  }
+  .caption-editor-colors input {
+    width: 44px;
+    height: 44px;
+    flex: none;
+  }
+  .caption-editor-size input {
+    min-height: 44px;
+  }
+  .caption-editor-reset {
+    min-height: 44px;
+    padding: 8px 4px;
+  }
+}

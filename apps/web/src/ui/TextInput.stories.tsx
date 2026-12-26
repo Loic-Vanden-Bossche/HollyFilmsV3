@@ -30,6 +30,12 @@ export const Password: Story = {
     placeholder: 'Mot de passe',
     'aria-label': 'Mot de passe',
   },
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByLabelText('Mot de passe')
+    await expect(input).toHaveAttribute('type', 'password')
+    await userEvent.type(input, 'secret-pass')
+    await expect(input).toHaveValue('secret-pass')
+  },
 }
 
 export const Invalid: Story = {

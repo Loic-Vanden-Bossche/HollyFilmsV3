@@ -78,7 +78,7 @@ export const Registration: Story = {
     await expect(password).toBeRequired()
     await waitFor(() =>
       expect(
-        canvas.getByRole('heading', { name: 'Créer votre compte.' }),
+        canvas.getByRole('heading', { name: 'Créez votre compte.' }),
       ).toBeVisible(),
     )
     await userEvent.clear(username)
@@ -116,7 +116,7 @@ export const ErrorState: Story = {
   name: 'Erreur de connexion',
   args: {
     onSignIn: fn(async () => {
-      throw new Error('Vérifie ton nom d’utilisateur et ton mot de passe.')
+      throw new Error('Vérifiez votre nom d’utilisateur et votre mot de passe.')
     }),
   },
   play: async ({ canvas, userEvent, args }) => {
@@ -133,7 +133,7 @@ export const ErrorState: Story = {
     const alert = await canvas.findByRole('alert')
     await expect(alert).toHaveClass('holly-alert-banner')
     await expect(alert).toHaveTextContent(
-      'Vérifie ton nom d’utilisateur et ton mot de passe.',
+      'Vérifiez votre nom d’utilisateur et votre mot de passe.',
     )
     await expect(
       canvas.getByLabelText('Mot de passe', { exact: true }),

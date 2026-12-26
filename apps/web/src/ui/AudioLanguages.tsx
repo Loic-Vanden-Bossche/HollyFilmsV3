@@ -21,12 +21,12 @@ export function AudioLanguages({
   const list = new Intl.ListFormat(locale).format(languages.map(label))
   const accessible =
     kind === 'subtitles'
-      ? t('Sous-titres : {languages}', { languages: list })
-      : t('Langues audio : {languages}', { languages: list })
+      ? t('Sous-titres\u00A0: {languages}', { languages: list })
+      : t('Langues audio\u00A0: {languages}', { languages: list })
   const titleText =
     kind === 'subtitles'
-      ? t('Sous-titres : {languages}', { languages: list })
-      : t('Audio : {languages}', { languages: list })
+      ? t('Sous-titres\u00A0: {languages}', { languages: list })
+      : t('Audio\u00A0: {languages}', { languages: list })
   return (
     <Tooltip>
       <span

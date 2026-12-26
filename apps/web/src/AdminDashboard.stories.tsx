@@ -232,9 +232,7 @@ export const ManageAccess: Story = {
       canvas.getByRole('button', { name: 'Suspendre l’accès · Jo Martin' }),
     ).toBeVisible()
     await expect(canvas.queryByText('Google-example')).not.toBeInTheDocument()
-    await expect(
-      canvas.getByText('Masqué sur l’écran de connexion'),
-    ).toBeVisible()
+    await expect(canvas.getByText('Masqué à la connexion')).toBeVisible()
     const manage = canvas.getByRole('button', { name: 'Gérer Jo Martin' })
     await userEvent.click(manage)
     const edit = await canvas.findByRole('dialog', { name: 'Jo Martin' })

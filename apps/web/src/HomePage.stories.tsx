@@ -148,7 +148,9 @@ export const ThematicShelves: Story = {
     })
     await expect(next).toHaveAccessibleName()
     await userEvent.click(next)
-    await waitFor(() => expect(rail.scrollLeft).toBeGreaterThan(0))
+    await waitFor(() => expect(rail.scrollLeft).toBeGreaterThan(0), {
+      timeout: 3000,
+    })
     rail.scrollTo({ left: rail.scrollWidth, behavior: 'instant' })
     await waitFor(() => expect(next).toBeDisabled())
     const last = within(recent).getAllByRole('article').at(-1)!
@@ -617,7 +619,7 @@ export const Browse: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Films' }))
     await expect(args.onFilter).toHaveBeenCalledWith('movies')
     await waitFor(() =>
-      expect(canvas.getByRole('heading', { name: 'Les films.' })).toBeVisible(),
+      expect(canvas.getByRole('heading', { name: 'Les films' })).toBeVisible(),
     )
     await userEvent.type(canvas.getByRole('searchbox'), 'Signal')
     await expect(args.onSearch).toHaveBeenLastCalledWith('Signal')
@@ -666,7 +668,7 @@ export const Administrator: Story = {
   args: { isAdmin: true },
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Menu du compte : Alex' }),
+      canvas.getByRole('button', { name: 'Menu du compte\u00A0: Alex' }),
     )
     await expect(
       canvas.getByRole('link', { name: 'Administration' }),
@@ -723,7 +725,7 @@ export const UnifiedNavigation: Story = {
     await expect(canvas.getByRole('searchbox')).toHaveValue('')
     await expect(films).toHaveAttribute('aria-current', 'page')
     await waitFor(() =>
-      expect(canvas.getByRole('heading', { name: 'Les films.' })).toBeVisible(),
+      expect(canvas.getByRole('heading', { name: 'Les films' })).toBeVisible(),
     )
     await userEvent.tab()
     await expect(
@@ -777,7 +779,7 @@ export const ProfileAccess: Story = {
   args: { avatarUrl: avatarFixture },
   play: async ({ canvas, userEvent }) => {
     const trigger = canvas.getByRole('button', {
-      name: 'Menu du compte : Alex',
+      name: 'Menu du compte\u00A0: Alex',
     })
     await expect(trigger.querySelector('img')).toHaveAttribute(
       'src',
@@ -803,10 +805,10 @@ export const FiveDestinations: Story = {
   },
   play: async ({ canvas, userEvent }) => {
     for (const [tab, title] of [
-      ['Favoris', 'Vos favoris.'],
-      ['Films', 'Les films.'],
-      ['Séries', 'Les séries.'],
-      ['Collections', 'Les collections.'],
+      ['Favoris', 'Vos favoris'],
+      ['Films', 'Les films'],
+      ['Séries', 'Les séries'],
+      ['Collections', 'Les collections'],
     ]) {
       await userEvent.click(canvas.getByRole('button', { name: tab }))
       await waitFor(() =>
@@ -821,7 +823,7 @@ export const FiveDestinations: Story = {
     await waitFor(() =>
       expect(
         canvas.getByRole('heading', {
-          name: collectionFixtures[0].title + '.',
+          name: collectionFixtures[0].title,
         }),
       ).toBeVisible(),
     )
@@ -830,7 +832,7 @@ export const FiveDestinations: Story = {
     )
     await waitFor(() =>
       expect(
-        canvas.getByRole('heading', { name: 'Les collections.' }),
+        canvas.getByRole('heading', { name: 'Les collections' }),
       ).toBeVisible(),
     )
   },

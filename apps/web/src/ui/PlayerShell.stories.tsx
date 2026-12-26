@@ -22,7 +22,7 @@ export const Loading: Story = {
     await expect(canvas.queryByRole('status')).not.toBeInTheDocument()
     await expect(canvas.getByRole('dialog')).toBeVisible()
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Retour au catalogue' }),
+      canvas.getByRole('button', { name: 'Retour à la bibliothèque' }),
     )
     await expect(args.onClose).toHaveBeenCalledOnce()
   },
@@ -44,9 +44,11 @@ export const Interrupted: Story = {
     problem: 'Le serveur met trop de temps à fournir la vidéo.',
   },
   play: async ({ canvas, userEvent, args }) => {
-    await expect(
-      canvas.getByRole('heading', { name: 'Lecture interrompue' }),
-    ).toBeVisible()
+    await waitFor(() =>
+      expect(
+        canvas.getByRole('heading', { name: 'Lecture interrompue' }),
+      ).toBeVisible(),
+    )
     await userEvent.click(canvas.getByRole('button', { name: 'Réessayer' }))
     await expect(args.onRetry).toHaveBeenCalledOnce()
   },
@@ -72,7 +74,7 @@ export const Playing: Story = {
     ).not.toHaveStyle({ cursor: 'none' })
     await expect(canvas.getByText('HollyFilms')).toBeVisible()
     await expect(
-      canvas.getByRole('button', { name: 'Retour au catalogue' }),
+      canvas.getByRole('button', { name: 'Retour à la bibliothèque' }),
     ).toBeEnabled()
   },
 }
@@ -85,7 +87,7 @@ export const HiddenControls: Story = {
       cursor: 'none',
     })
     await expect(
-      canvas.queryByRole('button', { name: 'Retour au catalogue' }),
+      canvas.queryByRole('button', { name: 'Retour à la bibliothèque' }),
     ).not.toBeInTheDocument()
   },
 }

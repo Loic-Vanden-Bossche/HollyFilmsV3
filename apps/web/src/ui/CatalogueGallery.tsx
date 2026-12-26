@@ -177,14 +177,14 @@ export function CatalogueGallery({
         <div className="gallery-status" data-state={state}>
           <p role="status">
             {state === 'loading'
-              ? t('Chargement du catalogue…')
+              ? t('Chargement de la bibliothèque…')
               : state === 'error'
                 ? t('Catalogue momentanément indisponible.')
                 : t('Aucun titre dans le catalogue pour le moment.')}
           </p>
         </div>
       )}
-      <ul className="sr-only" aria-label={t('Titres du catalogue')}>
+      <ul className="sr-only" aria-label={t('Titres de la bibliothèque')}>
         {items.map((item) => (
           <li key={item.id}>
             {item.title} · {t(item.kind)}

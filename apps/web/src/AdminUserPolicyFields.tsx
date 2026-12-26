@@ -113,7 +113,7 @@ export function AdminUserPolicyFields({
           <div className="admin-user-policy-grid">
             {toggle(
               'IsHidden',
-              'Masquer sur l’écran de connexion',
+              'Masquer à la connexion',
               !user.canEdit,
               'Le masquage concerne le sélecteur de comptes Jellyfin. Les autorisations de connexion sont indépendantes.',
             )}

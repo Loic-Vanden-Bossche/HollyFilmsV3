@@ -202,9 +202,10 @@ export const Approval: Story = {
     await userEvent.click(
       await canvas.findByRole('button', { name: 'Approuver et télécharger' }),
     )
+    const confirmDialog = await canvas.findByRole('dialog')
     await userEvent.click(
-      await canvas.findByRole('button', {
-        name: 'Confirmer l’approbation et télécharger',
+      within(confirmDialog).getByRole('button', {
+        name: 'Approuver et télécharger',
       }),
     )
     await waitFor(() =>

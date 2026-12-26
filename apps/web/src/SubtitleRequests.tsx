@@ -208,7 +208,7 @@ export function SubtitleRequests({
           action={
             <Button asChild variant="link" className="request-link">
               <AppLink href="/app">
-                {t('Retour au catalogue')}
+                {t('Retour à la bibliothèque')}
                 <ArrowUpRight size={15} aria-hidden="true" />
               </AppLink>
             </Button>

@@ -1,5 +1,10 @@
 import { usePerformanceReducedMotion as useReducedMotion } from './performance/PerformanceProvider.tsx'
-import { localizeText, type Message } from './i18n/messages.ts'
+import {
+  formatDecimal,
+  formatNumber,
+  localizeText,
+  type Message,
+} from './i18n/messages.ts'
 import { useI18n } from './i18n/I18nProvider.tsx'
 import { Tooltip } from './ui/Tooltip.tsx'
 import { languageFlag } from './ui/language-flags.ts'
@@ -94,15 +99,15 @@ const segmentLabels: Partial<Record<string, Message>> = {
 }
 
 const qualities = [
-  [0, 'Automatique'],
-  [40_000_000, '40 Mb/s'],
-  [20_000_000, '20 Mb/s'],
-  [10_000_000, '10 Mb/s'],
-  [6_000_000, '6 Mb/s'],
-  [3_000_000, '3 Mb/s'],
-  [1_500_000, '1,5 Mb/s'],
-  [720_000, '720 kb/s'],
-  [420_000, '420 kb/s'],
+  [0, 'auto', 0],
+  [40_000_000, 'mbps', 40],
+  [20_000_000, 'mbps', 20],
+  [10_000_000, 'mbps', 10],
+  [6_000_000, 'mbps', 6],
+  [3_000_000, 'mbps', 3],
+  [1_500_000, 'mbps', 1.5],
+  [720_000, 'kbps', 720],
+  [420_000, 'kbps', 420],
 ] as const
 
 // Keep the controls mounted for their fade and focus restoration. Once inert,
@@ -175,7 +180,7 @@ export function PlaybackPlayer({
   initialSyncGroup?: string
   onLocationChange?: (location: Partial<AppRoute>, previousId: string) => void
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const queryClient = useQueryClient()
   const stageRef = useRef<HTMLDivElement>(null)
   const api = useMemo(
@@ -1381,7 +1386,7 @@ export function PlaybackPlayer({
               className="glass-control player-recovery-option"
               onClick={() => player.recoverAtBitrate(lowerBitrate)}
             >
-              {t('Réduire la qualité · {rate} Mbit/s', {
+              {t('Passer à {rate} Mbit/s', {
                 rate: lowerBitrate / 1_000_000,
               })}
             </button>
@@ -1665,7 +1670,7 @@ export function PlaybackPlayer({
             {continueNext ? (
               <SegmentPrompt
                 key="continue"
-                label={t('Toujours là ? Continuer')}
+                label={t('Toujours là\u00A0? Continuer')}
                 activate={() => {
                   watched.current = 0
                   open(continueNext)
@@ -1857,9 +1862,13 @@ export function PlaybackPlayer({
                           })
                         }}
                       >
-                        {qualities.map(([value, text]) => (
+                        {qualities.map(([value, unit, rate]) => (
                           <option key={value} value={value}>
-                            {localizeText(t, text)}
+                            {unit === 'auto'
+                              ? t('Automatique')
+                              : unit === 'mbps'
+                                ? t('{rate} Mbit/s', { rate })
+                                : t('{rate} kbit/s', { rate })}
                           </option>
                         ))}
                       </Select>
@@ -2557,22 +2566,34 @@ export function PlaybackPlayer({
                     <div>
                       <dt>{t('Images perdues')}</dt>
                       <dd>
-                        {video?.getVideoPlaybackQuality?.()
-                          .droppedVideoFrames ?? 0}
+                        {formatNumber(
+                          locale,
+                          video?.getVideoPlaybackQuality?.()
+                            .droppedVideoFrames ?? 0,
+                        )}
                       </dd>
                     </div>
                     <div>
                       <dt>{t('Tampon')}</dt>
                       <dd>
                         {media.bufferedAhead != null
-                          ? media.bufferedAhead.toFixed(1) + ' ' + t('s')
+                          ? t('{value} s', {
+                              value: formatDecimal(locale, media.bufferedAhead),
+                            })
                           : '—'}
                       </dd>
                     </div>
                     {source?.Bitrate && (
                       <div>
                         <dt>{t('Débit source')}</dt>
-                        <dd>{(source.Bitrate / 1_000_000).toFixed(1)} Mb/s</dd>
+                        <dd>
+                          {t('{rate} Mbit/s', {
+                            rate: formatDecimal(
+                              locale,
+                              source.Bitrate / 1_000_000,
+                            ),
+                          })}
+                        </dd>
                       </div>
                     )}
                   </dl>
@@ -2735,7 +2756,7 @@ export function PlaybackPlayer({
             stayInPlayback()
           }}
         >
-          <h3 id={leaveTitleId}>{t('Quitter la lecture en cours ?')}</h3>
+          <h3 id={leaveTitleId}>{t('Quitter la lecture en cours\u00A0?')}</h3>
           <p id={leaveDescId}>
             {t(
               'La lecture sera arrêtée et votre progression sera enregistrée.',

@@ -79,7 +79,7 @@ export const InstallAndEnable: Story = {
     )
     await expect(args.onAction).toHaveBeenCalledWith('enable')
     await expect(
-      canvas.getByRole('link', { name: 'Voir toutes les notifications' }),
+      canvas.getByRole('link', { name: 'Toutes les notifications' }),
     ).toHaveAttribute('href', '/notifications')
   },
 }
@@ -100,7 +100,7 @@ export const EnabledWithUpdate: Story = {
     )
     await expect(args.onAction).toHaveBeenCalledWith('disable')
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Recharger pour mettre à jour' }),
+      canvas.getByRole('button', { name: 'Appliquer la mise à jour' }),
     )
     await expect(args.applyUpdate).toHaveBeenCalledOnce()
   },

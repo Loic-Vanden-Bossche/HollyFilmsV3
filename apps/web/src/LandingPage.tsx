@@ -1,5 +1,5 @@
 import { useI18n } from './i18n/I18nProvider.tsx'
-import { Tooltip } from './ui/Tooltip.tsx'
+import { LazyTooltip } from './ui/LazyTooltip.tsx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { CatalogueGallery } from './ui/CatalogueGallery.tsx'
@@ -126,7 +126,7 @@ export function LandingPage({
               <LanguageSelect compact />
               {authenticated ? (
                 <AppLink className="nav-signin glass-control" href="/app">
-                  {t('Mon espace')} <ArrowUpRight size={16} />
+                  {t('Ma bibliothèque')} <ArrowUpRight size={16} />
                 </AppLink>
               ) : (
                 <button
@@ -385,7 +385,7 @@ function AuthDialog({
         }
         transition={{ duration: still ? 0 : duration.panel, ease: ease.out }}
       >
-        <Tooltip>
+        <LazyTooltip>
           <button
             className="close-dialog"
             aria-label={t('Fermer')}
@@ -393,7 +393,7 @@ function AuthDialog({
           >
             <X size={21} />
           </button>
-        </Tooltip>
+        </LazyTooltip>
         {children}
       </motion.section>
     </motion.dialog>

@@ -131,3 +131,30 @@ export const OlderUpdates: Story = {
     ).not.toBeInTheDocument()
   },
 }
+
+export const Loading: Story = {
+  name: 'Chargement',
+  beforeEach: () => {
+    mocked(getInbox).mockImplementation(() => new Promise(() => {}))
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('status', { name: 'Chargement des notifications…' }),
+    ).toBeVisible()
+  },
+}
+
+export const Unavailable: Story = {
+  name: 'Service indisponible',
+  beforeEach: () => {
+    mocked(getInbox).mockRejectedValue(new Error('offline'))
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(
+      'Impossible de charger les notifications.',
+    )
+    await expect(
+      canvas.getByRole('button', { name: 'Réessayer' }),
+    ).toBeEnabled()
+  },
+}

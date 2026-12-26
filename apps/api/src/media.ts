@@ -114,7 +114,7 @@ export function addMediaRoutes(
       throw new ApiError(
         401,
         'AUTH_REQUIRED',
-        'Connecte-toi pour accéder à cette fiche.',
+        'Connectez-vous pour accéder à cette fiche.',
       )
     const device = request.headers['x-hollyfilms-device']
     return createJellyfinApi(
@@ -150,7 +150,7 @@ export function addMediaRoutes(
     throw new ApiError(
       503,
       'JELLYFIN_UNAVAILABLE',
-      'Impossible de vérifier l’accès à ce titre. Réessaie.',
+      'Impossible de vérifier l’accès à ce titre. Réessayez.',
     )
   }
   async function authorize(request: FastifyRequest<{ Params: Params }>) {
@@ -286,13 +286,7 @@ export function addMediaRoutes(
       )
       const entry = data.results?.[region],
         providers = new Map<number, WatchProviders['providers'][number]>()
-      for (const [key, label] of [
-        ['flatrate', 'Abonnement'],
-        ['free', 'Gratuit'],
-        ['ads', 'Avec publicité'],
-        ['rent', 'Location'],
-        ['buy', 'Achat'],
-      ] as const) {
+      for (const key of ['flatrate', 'free', 'ads', 'rent', 'buy'] as const) {
         for (const p of entry?.[key] ?? []) {
           const provider = providers.get(p.provider_id) ?? {
             id: p.provider_id,
@@ -303,7 +297,7 @@ export function addMediaRoutes(
                 ? 'https://image.tmdb.org/t/p/w92' + p.logo_path
                 : undefined,
           }
-          provider.offers.push(label)
+          provider.offers.push(key)
           providers.set(provider.id, provider)
         }
       }
@@ -431,7 +425,7 @@ export function addMediaRoutes(
         content = request.body.content.trim(),
         rating = request.body.rating
       if (!content && rating == null)
-        throw new ApiError(400, 'EMPTY_REVIEW', 'Ajoute un texte ou une note.')
+        throw new ApiError(400, 'EMPTY_REVIEW', 'Ajoutez un texte ou une note.')
       return reviewView(
         await db.mediaReview.upsert({
           where: { itemId_userId: { itemId: id, userId } },

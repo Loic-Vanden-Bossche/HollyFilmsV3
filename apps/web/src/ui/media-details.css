@@ -277,6 +277,19 @@
   font-size: 11px;
   color: #a9c3d3;
 }
+.subtitle-detail {
+  margin-block: 24px;
+  padding: clamp(16px, 3vw, 28px);
+  border-radius: var(--hf-radius-panel);
+}
+.subtitle-detail > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #b0f5e8;
+}
+.subtitle-detail[open] > summary {
+  margin-bottom: 22px;
+}
 .detail-external-links {
   display: flex;
   flex-wrap: wrap;
@@ -359,13 +372,15 @@
   color: var(--hf-text-muted);
   font-size: 10px;
 }
-.detail-attribution {
+.detail-attribution,
+.detail-providers-attribution {
   margin-top: 18px;
   color: var(--hf-text-muted);
   font-size: 10px;
   line-height: 1.8;
 }
-.detail-attribution a {
+.detail-attribution a,
+.detail-providers-attribution a {
   color: #9ce6d1;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -998,7 +1013,12 @@
 }
 @media (max-width: 740px), (pointer: coarse) {
   .detail-section-nav > button,
-  .detail-season-tab {
+  .detail-season-tab,
+  .detail-write {
+    min-height: 44px;
+  }
+  .detail-section-heading > .glass-control {
+    min-width: 44px;
     min-height: 44px;
   }
   .detail-rail-controls button {
@@ -1011,5 +1031,14 @@
   }
   .detail-card-menu button {
     min-height: 44px;
+  }
+  .rating-star-button {
+    min-width: 44px;
+  }
+  .subtitle-detail > summary,
+  .detail-attribution summary,
+  .detail-tags summary {
+    min-height: 44px;
+    padding-block: 10px;
   }
 }

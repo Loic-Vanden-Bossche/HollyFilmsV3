@@ -163,7 +163,11 @@ export function addSubtitleRoutes(
       request.headers.authorization ?? '',
     )?.[1]
     if (!token)
-      throw new ApiError(401, 'AUTH_REQUIRED', 'Reconnecte-toi pour continuer.')
+      throw new ApiError(
+        401,
+        'AUTH_REQUIRED',
+        'Reconnectez-vous pour continuer.',
+      )
     const device = request.headers['x-hollyfilms-device']
     const api = createJellyfinApi(
       config.jellyfinUrl,
@@ -178,7 +182,7 @@ export function addSubtitleRoutes(
         throw new ApiError(
           403,
           'ACCESS_DENIED',
-          'Tu n’as pas accès à cette ressource.',
+          'Vous n’avez pas accès à cette ressource.',
         )
       if (administrator && !data.Policy?.IsAdministrator)
         throw new ApiError(
@@ -220,7 +224,7 @@ export function addSubtitleRoutes(
         throw new ApiError(
           404,
           'MEDIA_NOT_FOUND',
-          'Ce média est indisponible ou tu n’y as pas accès.',
+          'Ce média est indisponible ou vous n’y avez pas accès.',
         )
       return data
     } catch (error) {
@@ -641,7 +645,7 @@ export function addSubtitleRoutes(
         throw new ApiError(
           409,
           'REQUEST_CHANGED',
-          'Cette demande a déjà été traitée. Actualise la page.',
+          'Cette demande a déjà été traitée. Actualisez la page.',
         )
       return { ok: true }
     },
@@ -691,7 +695,7 @@ export function addSubtitleRoutes(
         throw new ApiError(
           409,
           'SUBTITLE_SELECTION_EXPIRED',
-          'Ce sous-titre n’est plus disponible. Relance la recherche.',
+          'Ce sous-titre n’est plus disponible. Relancez la recherche.',
         )
       const record = await db.$transaction(
         async (tx) => {
@@ -723,7 +727,7 @@ export function addSubtitleRoutes(
             throw new ApiError(
               409,
               'REQUEST_CHANGED',
-              'Cette demande a déjà été traitée. Actualise la page.',
+              'Cette demande a déjà été traitée. Actualisez la page.',
             )
           const current = await item(server, sourceId, identity.id)
           const baseline = JSON.stringify(

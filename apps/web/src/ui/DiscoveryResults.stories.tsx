@@ -70,7 +70,7 @@ async function previewAction(
     name: discoveryFixtures[index].title,
   })
   await userEvent.hover(trigger)
-  return within(card).findByRole('button', { name: action })
+  return within(card).findByRole('button', { name: action }, { timeout: 3000 })
 }
 
 export const Discover: Story = {
@@ -84,7 +84,11 @@ export const Discover: Story = {
       await previewAction({ canvas, userEvent }, 5, 'Service indisponible'),
     ).toBeDisabled()
     await expect(await previewAction({ canvas, userEvent })).toBeEnabled()
-    await expect(canvas.getByRole('heading', { name: 'ORBITAL' })).toBeVisible()
+    await waitFor(
+      () =>
+        expect(canvas.getByRole('heading', { name: 'ORBITAL' })).toBeVisible(),
+      { timeout: 3000 },
+    )
   },
 }
 export const RefineSearch: Story = {

@@ -353,7 +353,7 @@ export const FiniteHome: Story = {
       { root: canvasElement },
     )
     await expect(
-      canvas.getByRole('heading', { name: 'Les films.' }),
+      canvas.getByRole('heading', { name: 'Les films' }),
     ).toBeVisible()
     await expect(new URLSearchParams(location.search).get('sort')).toBe(
       'rating',
@@ -563,13 +563,13 @@ export const Connected: Story = {
       () =>
         isElementVisible(
           canvasElement.querySelector(
-            'button[aria-label="Menu du compte : Jo Martin"]',
+            'button[aria-label="Menu du compte\u00A0: Jo Martin"]',
           ),
         ),
       { root: canvasElement },
     )
     await expect(
-      canvas.getByRole('button', { name: 'Menu du compte : Jo Martin' }),
+      canvas.getByRole('button', { name: 'Menu du compte\u00A0: Jo Martin' }),
     ).toBeVisible()
     await userEvent.type(canvas.getByRole('searchbox'), 'Signal')
     await waitForCondition(
@@ -834,7 +834,7 @@ export const LibraryPages: Story = {
       { root: canvasElement },
     )
     await expect(
-      canvas.getByRole('heading', { name: 'Vos favoris.' }),
+      canvas.getByRole('heading', { name: 'Vos favoris' }),
     ).toBeVisible()
     await expect(
       mocked(getLibraryPage).mock.calls.some((call) => call[3] === 'favorites'),
@@ -848,20 +848,27 @@ export const LibraryPages: Story = {
       { root: canvasElement },
     )
     await expect(
-      canvas.getByRole('heading', { name: 'Les films.' }),
+      canvas.getByRole('heading', { name: 'Les films' }),
     ).toBeVisible()
     await userEvent.click(
       canvas.getByRole('combobox', { name: 'Trier les titres' }),
     )
     await waitForCondition(
       () =>
-        Array.from(document.body.querySelectorAll('[role="option"]')).some(
-          (opt) => opt.textContent?.trim() === 'Année de sortie',
+        Array.from(
+          document.body.querySelectorAll(
+            '.holly-select-popup[data-open] [role="option"]',
+          ),
+        ).some(
+          (opt) =>
+            opt.textContent?.trim() === 'Année de sortie' &&
+            isElementVisible(opt) &&
+            !opt.closest('[inert], [aria-hidden="true"]'),
         ),
       { root: document.body },
     )
     await userEvent.click(
-      within(document.body).getByRole('option', {
+      await within(document.body).findByRole('option', {
         name: 'Année de sortie',
       }),
     )
@@ -881,15 +888,15 @@ export const LibraryPages: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Collections' }))
     await waitForCondition(
       () =>
-        Array.from(canvasElement.querySelectorAll('button')).some((b) =>
-          (b.getAttribute('aria-label') ?? b.textContent ?? '').includes(
+        Array.from(canvasElement.querySelectorAll('button')).some(
+          (b) =>
+            (b.getAttribute('aria-label') ?? b.textContent ?? '').trim() ===
             collectionFixtures[0].title,
-          ),
         ),
       { root: canvasElement },
     )
     const collection = canvas.getByRole('button', {
-      name: new RegExp(collectionFixtures[0].title),
+      name: collectionFixtures[0].title,
     })
     await userEvent.click(collection)
     await waitForCondition(
@@ -906,7 +913,7 @@ export const LibraryPages: Story = {
     )
     await expect(
       canvas.getByRole('heading', {
-        name: collectionFixtures[0].title + '.',
+        name: collectionFixtures[0].title,
       }),
     ).toBeVisible()
     await expect(
@@ -927,7 +934,7 @@ export const LibraryPages: Story = {
       { root: canvasElement },
     )
     await expect(
-      canvas.getByRole('heading', { name: 'Les collections.' }),
+      canvas.getByRole('heading', { name: 'Les collections' }),
     ).toBeVisible()
     history.forward()
     await waitForCondition(
@@ -941,7 +948,7 @@ export const LibraryPages: Story = {
     )
     await expect(
       canvas.getByRole('heading', {
-        name: collectionFixtures[0].title + '.',
+        name: collectionFixtures[0].title,
       }),
     ).toBeVisible()
   },
@@ -1273,13 +1280,13 @@ export const UrlNavigation: Story = {
       () =>
         isElementVisible(
           canvasElement.querySelector(
-            'button[aria-label="Retour au catalogue"]',
+            'button[aria-label="Retour à la bibliothèque"]',
           ),
         ),
       { root: canvasElement },
     )
     const backToCatalogue = canvas.getByRole('button', {
-      name: 'Retour au catalogue',
+      name: 'Retour à la bibliothèque',
     })
     await expect(backToCatalogue).toBeVisible()
     await expect(history.length).toBe(detailsDepth)
@@ -1312,7 +1319,7 @@ export const UrlNavigation: Story = {
       canvas.queryByRole('button', { name: 'Fermer la fiche' }),
     ).not.toBeInTheDocument()
     await expect(
-      canvas.queryByRole('button', { name: 'Retour au catalogue' }),
+      canvas.queryByRole('button', { name: 'Retour à la bibliothèque' }),
     ).not.toBeInTheDocument()
     await expect(new URLSearchParams(location.search).has('media')).toBe(false)
     await expect(new URLSearchParams(location.search).has('play')).toBe(false)
@@ -1347,13 +1354,13 @@ export const RestoredPlayback: Story = {
       () =>
         isElementVisible(
           canvasElement.querySelector(
-            'button[aria-label="Retour au catalogue"]',
+            'button[aria-label="Retour à la bibliothèque"]',
           ),
         ),
       { root: canvasElement },
     )
     await expect(
-      canvas.getByRole('button', { name: 'Retour au catalogue' }),
+      canvas.getByRole('button', { name: 'Retour à la bibliothèque' }),
     ).toBeVisible()
     await expect(
       createPlaybackApi(args.session, args.user.id).resolve,
@@ -1385,16 +1392,16 @@ export const PlayerReturnScroll: Story = {
         () =>
           isElementVisible(
             canvasElement.querySelector(
-              'button[aria-label="Retour au catalogue"]',
+              'button[aria-label="Retour à la bibliothèque"]',
             ),
           ),
         { root: canvasElement },
       )
       await expect(
-        canvas.getByRole('button', { name: 'Retour au catalogue' }),
+        canvas.getByRole('button', { name: 'Retour à la bibliothèque' }),
       ).toBeVisible()
       await userEvent.click(
-        canvas.getByRole('button', { name: 'Retour au catalogue' }),
+        canvas.getByRole('button', { name: 'Retour à la bibliothèque' }),
       )
       await waitForCondition(
         () =>
@@ -1550,9 +1557,13 @@ export const CardActions: Story = {
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
     await userEvent.hover(watched)
     await waitForCondition(
-      () => isElementVisible(watched.querySelector('[aria-label="Déjà vu"]')),
+      () => isElementVisible(watched.querySelector('.media-card-watched')),
       { root: watched },
     )
-    await expect(within(watched).getByLabelText('Déjà vu')).toBeVisible()
+    await expect(within(watched).getByText('Déjà vu')).toBeInTheDocument()
+    await expect(within(watched).getByText('Vu')).toBeVisible()
+    await expect(
+      watched.querySelector('[data-media-badge="watched"]'),
+    ).toBeVisible()
   },
 }

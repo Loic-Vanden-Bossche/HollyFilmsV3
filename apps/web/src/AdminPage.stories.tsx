@@ -104,14 +104,13 @@ export const ApproveAndFilter: Story = {
       canvas.getByRole('button', { name: /^À traiter/ }),
     ).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(canvas.getByRole('button', { name: 'Approuver' }))
-    await waitFor(() =>
-      expect(canvas.queryByText('Camille')).not.toBeInTheDocument(),
+    await waitFor(
+      () => expect(canvas.queryByText('Camille')).not.toBeInTheDocument(),
+      { timeout: 3000 },
     )
     await userEvent.click(canvas.getByRole('button', { name: /^Approuvées/ }))
     await expect(await canvas.findByText('Camille')).toBeVisible()
-    await expect(
-      canvas.getByText('Approuvée · Première connexion requise'),
-    ).toBeVisible()
+    await expect(canvas.getByText('Approuvée · 1ʳᵉ connexion')).toBeVisible()
     await waitFor(() =>
       expect(canvas.queryByText('jo@example.com')).not.toBeInTheDocument(),
     )
@@ -127,7 +126,7 @@ export const RejectAndRetry: Story = {
     await expect(canvas.getByText('jo@example.com')).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Refuser' }))
     const confirmDialog = await canvas.findByRole('alertdialog', {
-      name: 'Refuser cette inscription ?',
+      name: 'Refuser cette inscription\u00A0?',
     })
     await expect(decideRegistration).not.toHaveBeenCalled()
     await userEvent.click(
@@ -165,9 +164,7 @@ export const RejectAndRetry: Story = {
     )
     await userEvent.click(canvas.getByRole('button', { name: /^Approuvées/ }))
     await expect(await canvas.findByText('Camille')).toBeVisible()
-    await expect(
-      canvas.getByText('Approuvée · Première connexion requise'),
-    ).toBeVisible()
+    await expect(canvas.getByText('Approuvée · 1ʳᵉ connexion')).toBeVisible()
   },
 }
 

@@ -34,6 +34,9 @@ export const HoverAndKeyboard: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body)
     const trigger = canvas.getByRole('button', { name: 'Ajouter aux favoris' })
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => setTimeout(resolve, 0)),
+    )
     await userEvent.hover(trigger)
     await expect(await body.findByRole('tooltip')).toHaveTextContent(
       'Ajouter aux favoris',

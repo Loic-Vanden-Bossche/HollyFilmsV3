@@ -91,7 +91,7 @@ export function MemberPageShell({
           <Button asChild variant="ghost" size="sm" className="member-back">
             <AppLink href={backHref} onNavigate={onBack}>
               <ArrowLeft size={16} aria-hidden="true" />
-              <span>{backLabel ?? t('Retour au catalogue')}</span>
+              <span>{backLabel ?? t('Retour à la bibliothèque')}</span>
             </AppLink>
           </Button>
         )}

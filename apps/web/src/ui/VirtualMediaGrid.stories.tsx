@@ -35,7 +35,7 @@ type Story = StoryObj<typeof meta>
 export const ThousandTitles: Story = {
   name: '1 000 titres — DOM borné et focus conservé',
   play: async ({ canvas, userEvent, args }) => {
-    window.scrollTo(0, 0)
+    window.scrollTo({ top: 0, behavior: 'instant' })
     await waitFor(() =>
       expect(
         canvas.getByRole('button', { name: 'Voir la fiche de Film 1' }),
@@ -52,14 +52,17 @@ export const ThousandTitles: Story = {
     await expect(cover.width / cover.height).toBeCloseTo(2 / 3, 2)
     await expect(Math.abs(estimatedHeight - cover.height)).toBeLessThan(1)
     await expect(canvas.getAllByRole('listitem').length).toBeLessThan(90)
-    window.scrollTo(0, initialHeight / 2)
+    window.scrollTo({ top: initialHeight / 2, behavior: 'instant' })
     await waitFor(() =>
       expect(
         canvas.queryByRole('button', { name: 'Voir la fiche de Film 1' }),
       ).not.toBeInTheDocument(),
     )
     await expect(canvas.getAllByRole('listitem').length).toBeLessThan(90)
-    window.scrollTo(0, document.documentElement.scrollHeight)
+    window.scrollTo({
+      top: document.documentElement.scrollHeight,
+      behavior: 'instant',
+    })
     await waitFor(() =>
       expect(
         canvas.getByRole('button', { name: 'Voir la fiche de Film 1000' }),
@@ -74,7 +77,7 @@ export const ThousandTitles: Story = {
       canvas.getByRole('button', { name: 'Voir la fiche de Film 1000' }),
     )
     await expect(args.onSelect).toHaveBeenCalledWith(items[999])
-    window.scrollTo(0, 0)
+    window.scrollTo({ top: 0, behavior: 'instant' })
     // The invoking card remains mounted even if a dialog moves focus away.
     await waitFor(() =>
       expect(
@@ -111,7 +114,7 @@ export const ContentArrivesAbove: Story = {
     },
   ],
   play: async ({ canvas, canvasElement, userEvent }) => {
-    window.scrollTo(0, 0)
+    window.scrollTo({ top: 0, behavior: 'instant' })
     const first = await canvas.findByRole('button', {
       name: 'Voir la fiche de Film 1',
     })
@@ -126,13 +129,16 @@ export const ContentArrivesAbove: Story = {
         Math.round(grid.getBoundingClientRect().top + window.scrollY - top),
       ).toBe(360),
     )
-    window.scrollTo(0, document.documentElement.scrollHeight)
+    window.scrollTo({
+      top: document.documentElement.scrollHeight,
+      behavior: 'instant',
+    })
     await waitFor(() =>
       expect(
         canvas.getByRole('button', { name: 'Voir la fiche de Film 1000' }),
       ).toBeVisible(),
     )
-    window.scrollTo(0, 0)
+    window.scrollTo({ top: 0, behavior: 'instant' })
     await waitFor(() =>
       expect(
         canvas.getByRole('button', { name: 'Voir la fiche de Film 1' }),

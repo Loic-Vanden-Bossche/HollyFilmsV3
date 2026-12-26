@@ -72,13 +72,13 @@ export function jellyfinAccounts(config: ServerConfig) {
           throw new ApiError(
             401,
             'INVALID_CREDENTIALS',
-            'Jellyfin a refusé la connexion. Vérifie tes identifiants.',
+            'Jellyfin a refusé la connexion. Vérifiez vos identifiants.',
           )
         }
         throw new ApiError(
           503,
           'JELLYFIN_UNAVAILABLE',
-          'Impossible d’ouvrir une session Jellyfin. Réessaie dans un instant.',
+          'Impossible d’ouvrir une session Jellyfin. Réessayez dans un instant.',
         )
       }
     },

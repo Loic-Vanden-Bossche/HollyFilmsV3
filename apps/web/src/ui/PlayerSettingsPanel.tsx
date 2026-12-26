@@ -177,6 +177,7 @@ export function PlayerSettingsPanel({
         if (
           event.key === 'Escape' &&
           !event.defaultPrevented &&
+          !event.nativeEvent.isComposing &&
           !event.currentTarget
             .closest('dialog')
             ?.querySelector('.holly-select-popup[data-open]')

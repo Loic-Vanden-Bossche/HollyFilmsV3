@@ -212,7 +212,7 @@ export const Buffering: Story = {
     await userEvent.click(retry)
     await expect(args.onRetry).toHaveBeenCalledOnce()
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Réduire la qualité · 4 Mbit/s' }),
+      canvas.getByRole('button', { name: 'Passer à 4 Mbit/s' }),
     )
     await expect(args.onLowerQuality).toHaveBeenCalledOnce()
   },

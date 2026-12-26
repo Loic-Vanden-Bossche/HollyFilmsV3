@@ -47,7 +47,7 @@ const unavailableName = () =>
     'Ce nom d’utilisateur est indisponible.',
   )
 const invalidInput = () =>
-  new ApiError(400, 'INVALID_INPUT', 'Vérifie les informations saisies.')
+  new ApiError(400, 'INVALID_INPUT', 'Vérifiez les informations saisies.')
 
 function validateUsername(username: string) {
   if (

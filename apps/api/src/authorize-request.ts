@@ -13,7 +13,7 @@ export async function authorizeRequest(
     request.headers.authorization ?? '',
   )?.[1]
   if (!token)
-    throw new ApiError(401, 'AUTH_REQUIRED', 'Reconnecte-toi pour continuer.')
+    throw new ApiError(401, 'AUTH_REQUIRED', 'Reconnectez-vous pour continuer.')
   const device = request.headers['x-hollyfilms-device']
   const api = createJellyfinApi(
     config.jellyfinUrl,

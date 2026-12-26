@@ -109,7 +109,7 @@ export function NotificationsPage({
           icon={<Bell size={26} />}
           title={t('Aucune notification pour le moment')}
           description={t(
-            'Les nouvelles concernant tes demandes apparaîtront ici.',
+            'Les nouvelles concernant vos demandes apparaîtront ici.',
           )}
         />
       )}
@@ -149,10 +149,13 @@ export function NotificationsPage({
                     {localizeText(t, item.title)}
                   </AppLink>
                   <p className="mt-1 text-sm break-words text-muted-foreground">
-                    {item.body ===
-                    'Ouvre tes demandes pour consulter la mise à jour.'
-                      ? t('Ouvre tes demandes pour consulter la mise à jour.')
-                      : item.body}
+                    {localizeText(
+                      t,
+                      item.body ===
+                        'Ouvre tes demandes pour consulter la mise à jour.'
+                        ? 'Ouvrez vos demandes pour consulter la mise à jour.'
+                        : item.body,
+                    )}
                   </p>
                   <time
                     dateTime={item.createdAt}

@@ -400,6 +400,10 @@
     padding-left: 5px;
     gap: 0;
   }
+  .player-back {
+    min-width: 44px;
+    justify-content: center;
+  }
   .player-back span {
     display: none;
   }
@@ -428,7 +432,8 @@
   .player-volume-adjust .player-volume-meter {
     inset: 0 12px;
   }
-  .player-volume-control:focus-within .player-volume-adjust,
+  .player-volume-control:not([data-dismissed='true']):focus-within
+    .player-volume-adjust,
   .player-volume-control[data-open='true'] .player-volume-adjust {
     visibility: visible;
     pointer-events: auto;
@@ -1269,6 +1274,16 @@
   text-align: start;
   cursor: pointer;
   overflow-wrap: anywhere;
+}
+@media (max-width: 740px), (pointer: coarse) {
+  .player-menu-actions button,
+  .player-menu-list,
+  .player-settings-body > button,
+  .player-settings-body > label:has(input[type='checkbox']),
+  .player-settings-switch,
+  .subtitle-match {
+    min-height: 44px;
+  }
 }
 .player-menu-list[aria-current='true'] {
   border-color: color-mix(in srgb, var(--hf-link) 42%, transparent);

@@ -56,7 +56,7 @@ export function ProfilePage({
   onPassword,
   onSignOut,
 }: ProfilePageProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const reduced = usePerformanceReducedMotion()
   const fileInput = useRef<HTMLInputElement>(null)
   const changePhoto = useRef<HTMLButtonElement>(null)
@@ -98,7 +98,7 @@ export function ProfilePage({
         text:
           error instanceof Error
             ? error.message
-            : 'Impossible d’enregistrer. Réessaie.',
+            : 'Impossible d’enregistrer. Réessayez.',
       })
     } finally {
       setBusy(false)
@@ -140,7 +140,7 @@ export function ProfilePage({
         title={localizeText(
           t,
           notice.text,
-          'Impossible d’enregistrer. Réessaie.',
+          'Impossible d’enregistrer. Réessayez.',
         )}
       />
     </motion.div>
@@ -156,7 +156,11 @@ export function ProfilePage({
         <span className="profile-eyebrow">{t('VOTRE ESPACE')}</span>
         <h1>
           {t('Mon profil')}
-          <span>.</span>
+          {locale !== 'zh-Hans' && (
+            <span className="heading-accent-dot" aria-hidden="true">
+              .
+            </span>
+          )}
         </h1>
         <p>{t('Votre compte, à votre image.')}</p>
       </motion.div>
@@ -279,7 +283,7 @@ export function ProfilePage({
                 >
                   <div>
                     <div className="profile-confirm-body">
-                      <p>{t('Supprimer la photo personnalisée ?')}</p>
+                      <p>{t('Supprimer la photo personnalisée\u00A0?')}</p>
                       <div>
                         <Button
                           ref={cancelPhoto}

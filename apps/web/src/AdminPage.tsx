@@ -1,6 +1,6 @@
 import { useI18n } from './i18n/I18nProvider.tsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { localizeText } from './i18n/messages.ts'
+import { formatNumber, localizeText } from './i18n/messages.ts'
 import { useId, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { spring } from './motion/tokens.ts'
@@ -22,7 +22,7 @@ import './admin.css'
 const statuses = {
   PENDING: 'En attente',
   PROVISIONING: 'Création en cours',
-  AWAITING_PASSWORD: 'Approuvée · Première connexion requise',
+  AWAITING_PASSWORD: 'Approuvée · 1ʳᵉ connexion',
   ACTIVE: 'Active',
   REJECTED: 'Refusée',
 } as const satisfies Record<RegistrationSummary['status'], string>
@@ -138,7 +138,7 @@ export function AdminPage({ session }: { session: JellyfinSession }) {
             )}
             {label}
             {registrations.isSuccess && (
-              <span className="admin-filter-count">{` (${groups[value].length})`}</span>
+              <span className="admin-filter-count">{` (${formatNumber(locale, groups[value].length)})`}</span>
             )}
           </button>
         ))}
@@ -168,9 +168,10 @@ export function AdminPage({ session }: { session: JellyfinSession }) {
         <EmptyState
           role="status"
           headingAs="h3"
+          className="admin-empty"
           title={
             requests.length === 0
-              ? t('Aucune demande pour le moment.')
+              ? t('Aucune demande d’inscription pour le moment.')
               : t('Aucune demande dans cette catégorie.')
           }
         />
@@ -182,7 +183,7 @@ export function AdminPage({ session }: { session: JellyfinSession }) {
           title={localizeText(
             t,
             decision.error.message,
-            'Impossible d’effectuer cette action. Réessaie.',
+            'Impossible d’effectuer cette action. Réessayez.',
           )}
         />
       )}
@@ -225,7 +226,7 @@ export function AdminPage({ session }: { session: JellyfinSession }) {
                       {localizeText(
                         t,
                         registration.lastError,
-                        'La création du compte a échoué. Réessaie.',
+                        'La création du compte a échoué. Réessayez.',
                       )}
                     </p>
                   )}
@@ -256,7 +257,7 @@ export function AdminPage({ session }: { session: JellyfinSession }) {
                     >
                       <p className="text-sm break-words text-muted-foreground">
                         {t(
-                          'Le refus a effacé le mot de passe initial. Définis un nouveau mot de passe et transmets-le à {name}.',
+                          'Le refus a effacé le mot de passe initial. Définissez un nouveau mot de passe et transmettez-le à {name}.',
                           { name: registrationName(registration) },
                         )}
                       </p>
@@ -306,7 +307,7 @@ export function AdminPage({ session }: { session: JellyfinSession }) {
                     confirmation.action === 'reject' ? (
                       <div
                         role="alertdialog"
-                        aria-label={t('Refuser cette inscription ?')}
+                        aria-label={t('Refuser cette inscription\u00A0?')}
                         className="admin-request-actions"
                       >
                         <span className="text-sm text-muted-foreground">

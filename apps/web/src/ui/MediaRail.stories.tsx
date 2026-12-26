@@ -39,7 +39,9 @@ export const Default: StoryObj<typeof meta> = {}
 export const ProgressiveReveal: StoryObj<typeof meta> = {
   name: 'Apparition progressive des cartes au défilement',
   play: async ({ canvas, userEvent }) => {
-    const next = canvas.getByRole('button', { name: 'Distribution : suivant' })
+    const next = await canvas.findByRole('button', {
+      name: 'Distribution\u00A0: suivant',
+    })
     await waitFor(() => expect(next).toBeEnabled())
     await userEvent.click(next)
     const rail = canvas.getByRole('region', { name: 'Distribution' })
@@ -49,7 +51,9 @@ export const ProgressiveReveal: StoryObj<typeof meta> = {
       ).toBeGreaterThan(100),
     )
     await expect(
-      canvas.getByRole('button', { name: 'Distribution : précédent' }),
+      await canvas.findByRole('button', {
+        name: 'Distribution\u00A0: précédent',
+      }),
     ).toBeEnabled()
   },
 }

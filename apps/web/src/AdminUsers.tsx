@@ -16,7 +16,7 @@ import {
 import type { AdminUser, JellyfinSession } from '@hollyfilms/shared/accounts'
 import { listAdminUsers, setAdminUserAccess } from './account-api.ts'
 import { useI18n } from './i18n/I18nProvider.tsx'
-import { localizeText } from './i18n/messages.ts'
+import { localizeText, pluralCategory } from './i18n/messages.ts'
 import { spring } from './motion/tokens.ts'
 import { usePerformanceReducedMotion } from './performance/PerformanceProvider.tsx'
 import { AlertBanner } from './ui/AlertBanner.tsx'
@@ -216,10 +216,15 @@ export function AdminUsers({ session }: { session: JellyfinSession }) {
         {users.data && (
           <>
             <p className="admin-user-count" role="status">
-              {t('{count} sur {total} comptes', {
-                count: visible.length,
-                total: directory.length,
-              })}
+              {t(
+                pluralCategory(locale, directory.length) === 'one'
+                  ? '{count} sur {total} compte'
+                  : '{count} sur {total} comptes',
+                {
+                  count: visible.length,
+                  total: directory.length,
+                },
+              )}
             </p>
             {notice && (
               <AlertBanner
@@ -294,7 +299,7 @@ export function AdminUsers({ session }: { session: JellyfinSession }) {
                               'Le masquage concerne le sélecteur de comptes Jellyfin. Les autorisations de connexion sont indépendantes.',
                             )}
                           >
-                            {t('Masqué sur l’écran de connexion')}
+                            {t('Masqué à la connexion')}
                           </span>
                         )}
                       </div>
@@ -357,7 +362,7 @@ export function AdminUsers({ session }: { session: JellyfinSession }) {
               title={localizeText(
                 t,
                 update.error.message,
-                'Impossible d’effectuer cette action. Réessaie.',
+                'Impossible d’effectuer cette action. Réessayez.',
               )}
             />
           )}

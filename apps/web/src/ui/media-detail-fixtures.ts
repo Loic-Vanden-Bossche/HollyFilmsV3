@@ -107,9 +107,9 @@ export const detailedProviders: WatchProviders = {
   regions: ['FR', 'CH', 'BE', 'US'],
   url: 'https://www.themoviedb.org/',
   providers: [
-    { id: 1, name: 'Amazon Prime Video', offers: ['Abonnement'] },
-    { id: 2, name: 'Disney Plus', offers: ['Abonnement'] },
-    { id: 3, name: 'Apple TV', offers: ['Location', 'Achat'] },
+    { id: 1, name: 'Amazon Prime Video', offers: ['flatrate'] },
+    { id: 2, name: 'Disney Plus', offers: ['flatrate'] },
+    { id: 3, name: 'Apple TV', offers: ['rent', 'buy'] },
   ],
 }
 export const detailedReviews: ReviewPage = {

@@ -807,6 +807,10 @@ describe('Tier 1 — R2 Streaming UX, Player Ergonomics, Search, Auth & Admin (M
         await anonCtx.page.goto(`${origin.baseUrl}/login`, {
           waitUntil: 'domcontentloaded',
         })
+        await anonLoc.login.usernameInput
+          .or(anonLoc.landing.signInButton)
+          .first()
+          .waitFor({ state: 'visible', timeout: 8000 })
         if (
           !(await anonLoc.login.usernameInput.isVisible().catch(() => false))
         ) {
@@ -840,6 +844,10 @@ describe('Tier 1 — R2 Streaming UX, Player Ergonomics, Search, Auth & Admin (M
         await anonCtx.page.goto(`${origin.baseUrl}/admin`, {
           waitUntil: 'domcontentloaded',
         })
+        await anonLoc.landing.authDialog
+          .or(anonLoc.landing.googleButton)
+          .first()
+          .waitFor({ state: 'visible', timeout: 8000 })
         const googleScope = (await anonLoc.landing.authDialog
           .isVisible()
           .catch(() => false))
@@ -1060,8 +1068,7 @@ describe('Tier 1 — R2 Streaming UX, Player Ergonomics, Search, Auth & Admin (M
 
         // Open AdminUserEditor on "membre" -> dirty guard on close & strong delete confirmation
         const manageMembre = adminCtx.page
-          .locator('button')
-          .filter({ hasText: /Gérer\s+membre|Gérer/i })
+          .getByRole('button', { name: /Gérer\s+membre/i })
           .first()
         await manageMembre.waitFor({ state: 'visible' })
         await manageMembre.click()
@@ -1410,10 +1417,7 @@ describe('Tier 1 — R2 Streaming UX, Player Ergonomics, Search, Auth & Admin (M
       const writeReviewBtn = locators.mediaDetails.reviewsSection
         .locator('button')
         .filter({
-          hasText: anyTextRegex('fr', [
-            'Modifier ma critique',
-            'Écrire une critique',
-          ]),
+          hasText: anyTextRegex('fr', ['Modifier mon avis', 'Écrire un avis']),
         })
         .first()
       await writeReviewBtn.click()

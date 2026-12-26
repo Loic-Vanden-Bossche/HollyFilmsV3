@@ -3,6 +3,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useSyncExternalStore,
   type ReactNode,
 } from 'react'
@@ -11,6 +12,12 @@ import { useSystemReducedMotion } from '../motion/use-system-reduced-motion.ts'
 import { duration, ease } from '../motion/tokens.ts'
 import { PerformanceController, performanceController } from './profiles.ts'
 import { measurePerformance } from './measure.ts'
+import {
+  PerformanceRuntimeContext,
+  usePerformancePanelOpen,
+  usePerformanceProfile,
+  usePerformanceReducedMotion,
+} from './motion-state.ts'
 import './performance.css'
 
 const Context = createContext(performanceController)
@@ -18,29 +25,13 @@ const Context = createContext(performanceController)
 export function usePerformanceController() {
   return useContext(Context)
 }
-// oxlint-disable-next-line react/only-export-components -- Hooks share the provider's context.
-export function usePerformanceProfile() {
-  const controller = usePerformanceController()
-  return useSyncExternalStore(
-    controller.subscribeSettings,
-    controller.getSettings,
-    controller.getSettings,
-  ).profile
-}
-// oxlint-disable-next-line react/only-export-components -- Hooks share the provider's context.
-export function usePerformanceReducedMotion() {
-  const preference = useSystemReducedMotion()
-  const profile = usePerformanceProfile()
-  return Boolean(preference) || !profile.ambient
-}
-// oxlint-disable-next-line react/only-export-components -- Hooks share the provider's context.
-export function usePerformancePanelOpen() {
-  const controller = usePerformanceController()
-  return useSyncExternalStore(
-    controller.subscribePanelOpen,
-    controller.getPanelOpen,
-    () => false,
-  )
+export {
+  // oxlint-disable-next-line react/only-export-components -- Hooks share the provider's context.
+  usePerformancePanelOpen,
+  // oxlint-disable-next-line react/only-export-components -- Hooks share the provider's context.
+  usePerformanceProfile,
+  // oxlint-disable-next-line react/only-export-components -- Hooks share the provider's context.
+  usePerformanceReducedMotion,
 }
 export function PerformanceProvider({
   children,
@@ -56,8 +47,17 @@ export function PerformanceProvider({
     controller.getSettings,
     controller.getSettings,
   )
+  const panelOpen = useSyncExternalStore(
+    controller.subscribePanelOpen,
+    controller.getPanelOpen,
+    () => false,
+  )
   const reduced = useSystemReducedMotion()
   const profile = settings.profile
+  const runtimeValue = useMemo(
+    () => ({ profile, panelOpen }),
+    [profile, panelOpen],
+  )
   useEffect(
     () =>
       measure && settings.admin ? measurePerformance(controller) : undefined,
@@ -74,15 +74,17 @@ export function PerformanceProvider({
   }, [profile])
   return (
     <Context value={controller}>
-      <MotionConfig
-        reducedMotion={reduced || !profile.ambient ? 'always' : 'never'}
-        transition={{
-          duration: reduced || !profile.ambient ? 0 : duration.micro,
-          ease: ease.out,
-        }}
-      >
-        {children}
-      </MotionConfig>
+      <PerformanceRuntimeContext value={runtimeValue}>
+        <MotionConfig
+          reducedMotion={reduced || !profile.ambient ? 'always' : 'never'}
+          transition={{
+            duration: reduced || !profile.ambient ? 0 : duration.micro,
+            ease: ease.out,
+          }}
+        >
+          {children}
+        </MotionConfig>
+      </PerformanceRuntimeContext>
     </Context>
   )
 }

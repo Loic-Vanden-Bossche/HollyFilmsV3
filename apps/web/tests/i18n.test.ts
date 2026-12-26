@@ -2,7 +2,15 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import en from '../src/i18n/en.ts'
 import zh from '../src/i18n/zh-Hans.ts'
-import { detectLocale, translate, type Message } from '../src/i18n/messages.ts'
+import {
+  detectLocale,
+  formatDecimal,
+  formatNumber,
+  formatPercent,
+  pluralCategory,
+  translate,
+  type Message,
+} from '../src/i18n/messages.ts'
 import { formatDuration } from '../src/format-duration.ts'
 
 test('browser locale detection honors priority, regional variants and fallback', () => {
@@ -32,13 +40,39 @@ test('English and Chinese translate every message and preserve its placeholders'
     '查看《Arrival》详情',
   )
   assert.equal(
-    formatDuration(122, (message, values) => translate('fr', message, values)),
+    formatDuration(
+      122,
+      (message, values) => translate('fr', message, values),
+      'fr',
+    ),
     '2 h 02',
   )
   assert.equal(
-    formatDuration(122, (message, values) =>
-      translate('zh-Hans', message, values),
+    formatDuration(
+      122,
+      (message, values) => translate('en', message, values),
+      'en',
     ),
-    '2 小时 02 分钟',
+    '2h 2m',
   )
+  assert.equal(
+    formatDuration(
+      122,
+      (message, values) => translate('zh-Hans', message, values),
+      'zh-Hans',
+    ),
+    '2 小时 2 分钟',
+  )
+  assert.equal(pluralCategory('fr', 0), 'one')
+  assert.equal(pluralCategory('fr', 1), 'one')
+  assert.equal(pluralCategory('fr', 2), 'other')
+  assert.equal(pluralCategory('en', 0), 'other')
+  assert.equal(pluralCategory('en', 1), 'one')
+  assert.equal(pluralCategory('zh-Hans', 0), 'other')
+  assert.equal(pluralCategory('zh-Hans', 1), 'other')
+  assert.equal(formatDecimal('fr', 7.5), '7,5')
+  assert.equal(formatDecimal('en', 7.5), '7.5')
+  assert.equal(formatPercent('fr', 0.94), '94\u00A0%')
+  assert.equal(formatPercent('en', 0.94), '94%')
+  assert.equal(formatNumber('en', 1234), '1,234')
 })

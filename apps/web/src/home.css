@@ -1014,18 +1014,50 @@
 }
 @media (max-width: 740px) {
   .home-topbar {
-    padding: 20px var(--spacing-stage);
-    gap: 16px 8px;
+    padding: 10px var(--spacing-stage);
+    gap: 8px;
   }
   .home-brand {
     min-height: 44px;
   }
   .home-topbar .home-brand {
-    flex: 1 1 auto;
-    flex-basis: calc(100% - 140px);
+    flex: 0 0 auto;
+    margin-right: auto;
   }
-  .home-tools .home-search {
-    order: 4;
+  .home-topbar[data-search='false'] .home-search {
+    order: 0;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: var(--hf-radius-control);
+  }
+  .home-topbar[data-search='false'] .home-search .cinema-search-field {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    gap: 0;
+  }
+  .home-topbar[data-search='false'] .home-search .cinema-search-icon {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+  .home-topbar[data-search='false'] .home-search input {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    color: transparent;
+    caret-color: transparent;
+    cursor: pointer;
+  }
+  .home-topbar[data-search='false'] .home-search input::placeholder {
+    color: transparent;
   }
   .home-topbar .rb-gooey-nav {
     flex: 1 0 100%;
@@ -1033,15 +1065,16 @@
     width: 100%;
   }
   .home-topbar .rb-gooey-nav button {
-    flex: 1;
+    flex: 1 1 auto;
+    min-width: 44px;
     min-height: 44px;
+    white-space: nowrap;
     font-size: 13px;
   }
-  .home-topbar .home-search {
+  .home-topbar[data-search='true'] .home-search {
     flex: 1 0 100%;
     width: 100%;
     min-height: 44px;
-    padding: 2px 10px 2px 14px;
   }
   .home-topbar .home-search input {
     min-height: 44px;
@@ -1093,18 +1126,13 @@
   .home-brand > span:last-child {
     display: none;
   }
-  .home-brand {
-    flex-basis: calc(100% - 140px);
-  }
   .home-topbar {
-    gap: 12px 4px;
-  }
-  .home-icon-button {
-    min-width: 44px;
-    min-height: 44px;
+    gap: 8px 4px;
   }
 }
 @media (max-width: 740px), (pointer: coarse) {
+  .home-icon-button,
+  .home-shelf-link,
   .home-footer button {
     min-width: 44px;
     min-height: 44px;

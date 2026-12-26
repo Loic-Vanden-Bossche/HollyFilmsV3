@@ -14,6 +14,7 @@ import {
   useTransform,
 } from 'motion/react'
 import { useI18n } from '../../i18n/I18nProvider.tsx'
+import { formatPercent } from '../../i18n/messages.ts'
 import { cinemaMotion, useEffectActivity, useMotionPolicy } from './policy.ts'
 import { distance, duration, staggerDelay } from '../../motion/tokens.ts'
 import './showcase-effects.css'
@@ -356,6 +357,7 @@ export function ElasticSlider({
   label?: string
   className?: string
 }) {
+  const { locale } = useI18n()
   const { running, fine } = useMotionPolicy()
   const ref = useRef<HTMLSpanElement>(null)
   const measure = useCachedBounds(ref)
@@ -413,7 +415,7 @@ export function ElasticSlider({
         step={0.01}
         value={value}
         aria-label={label}
-        aria-valuetext={`${Math.round(value * 100)} %`}
+        aria-valuetext={formatPercent(locale, value)}
         onChange={(e) => onChange(Number(e.currentTarget.value))}
         onPointerUp={reset}
         onBlur={reset}

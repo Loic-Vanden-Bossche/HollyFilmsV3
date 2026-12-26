@@ -85,10 +85,10 @@ export const AsChild: Story = {
   args: {
     asChild: true,
     variant: 'secondary',
-    children: <a href="#catalogue">Retour au catalogue</a>,
+    children: <a href="#catalogue">Retour à la bibliothèque</a>,
   },
   play: async ({ canvas }) => {
-    const link = canvas.getByRole('link', { name: 'Retour au catalogue' })
+    const link = canvas.getByRole('link', { name: 'Retour à la bibliothèque' })
     await expect(link).toHaveAttribute('href', '#catalogue')
     await expect(link).not.toHaveAttribute('type')
   },

@@ -49,6 +49,14 @@ Pour la vitrine publique, utilise **Motion for React** (`motion/react`) pour l�
 - Utilise `corepack yarn db:deploy` pour appliquer les migrations existantes. Pour valider une migration, applique-la sur une base de test vide et relance la commande pour vérifier la réexécution.
 - Pour tester les inscriptions et l’approbation, utilise un PostgreSQL 17 de test et un Jellyfin 12.4 neuf dans des conteneurs isolés. Applique les migrations en pointant `DATABASE_URL` vers la base de test, renseigne `HOLLYFILMS_TEST_DATABASE_URL` et `HOLLYFILMS_TEST_JELLYFIN_URL`, puis lance `corepack yarn test:accounts`. Le test initialise cette instance Jellyfin et simule Google. Pour valider Google en conditions réelles, utilise un compte de test et l’origine exacte de `PUBLIC_ORIGIN` conformément au [README](docs/development.md#google-sign-in).
 
+## Maintenir le README et ses captures
+
+Pour chaque modification, même mineure, vérifie son impact sur le [README](README.md) et les [captures d’écran](docs/screenshots). Mets à jour le texte, les captures ou les deux dans le même changement, selon ce qui est affecté.
+
+- Pour tout ajout, changement ou retrait de fonctionnalité utilisateur ou technique, actualise en anglais les sections concernées, notamment la présentation, le catalogue des fonctionnalités et les instructions d’installation.
+- Si le rendu d’un écran illustré change, remplace chaque capture concernée depuis une instance déployée qui intègre la modification, avec les véritables visuels de la médiathèque. Vérifie qu’aucune donnée privée n’est visible et adapte les légendes et textes alternatifs en anglais si nécessaire.
+- Vérifie le rendu du README et ses liens vers les images avant livraison. Si la version modifiée n’est pas encore déployée ou accessible, indique précisément quelles captures restent à renouveler. Ne déclenche pas de déploiement sans autorisation.
+
 ## Vérifications avant livraison
 
 - `corepack yarn lint` et `corepack yarn format:check` vérifient le code et le format.

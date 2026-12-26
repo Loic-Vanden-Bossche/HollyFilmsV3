@@ -664,7 +664,7 @@ const firstFrame: NonNullable<Story['play']> = async ({
     document.querySelector('[data-artwork-destination="player"]'),
   ).toBeNull()
   await userEvent.click(
-    canvas.getByRole('button', { name: 'Retour au catalogue' }),
+    canvas.getByRole('button', { name: 'Retour à la bibliothèque' }),
   )
   await expect(canvas.queryByRole('dialog')).toBeNull()
 }
@@ -698,7 +698,9 @@ export const PlayerRoundTrip: Story = {
     )
     await userEvent.click(canvas.getByRole('button', { name: 'Lire la série' }))
     await expectProjection('.player-stage')
-    const back = canvas.getByRole('button', { name: 'Retour au catalogue' })
+    const back = canvas.getByRole('button', {
+      name: 'Retour à la bibliothèque',
+    })
     const rect = back.getBoundingClientRect()
     await expect(
       back.contains(
@@ -792,7 +794,9 @@ export const HomepageToPlayer: Story = {
           ),
       ).toBe(false)
     }
-    await context.canvas.findByRole('button', { name: 'Retour au catalogue' })
+    await context.canvas.findByRole('button', {
+      name: 'Retour à la bibliothèque',
+    })
     await expectProjection('.player-stage')
     if (!reducedMotion()) {
       await expect(document.querySelector('.player-projection')).toBe(initial)
@@ -803,7 +807,7 @@ export const HomepageToPlayer: Story = {
       { timeout: 2500 },
     )
     await context.userEvent.click(
-      context.canvas.getByRole('button', { name: 'Retour au catalogue' }),
+      context.canvas.getByRole('button', { name: 'Retour à la bibliothèque' }),
     )
   },
 }
@@ -815,7 +819,7 @@ export const OtherOrigins: Story = {
     await launchCard(context)
     await expectProjection('.player-stage')
     await context.userEvent.click(
-      context.canvas.getByRole('button', { name: 'Retour au catalogue' }),
+      context.canvas.getByRole('button', { name: 'Retour à la bibliothèque' }),
     )
     await afterPaint()
     await expect(document.querySelector('.player-projection')).toBeNull()

@@ -3,7 +3,7 @@ import { useInView } from 'motion/react'
 import {
   usePerformancePanelOpen,
   usePerformanceProfile,
-} from '../../performance/PerformanceProvider.tsx'
+} from '../../performance/motion-state.ts'
 import { useSystemReducedMotion } from '../../motion/use-system-reduced-motion.ts'
 import { duration, ease, scale, spring } from '../../motion/tokens.ts'
 

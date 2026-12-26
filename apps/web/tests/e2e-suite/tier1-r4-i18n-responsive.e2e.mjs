@@ -282,10 +282,15 @@ describe('Tier 1 — R4 / M4 Localization, Editorial Voice & Responsive Polish',
     }
 
     // Verify SW honors persisted language preference rather than only navigator.languages
-    const swCtx = await openMemberPage(browser, origin, '/profile', {
-      locale: 'zh-Hans',
+    const swCtx = await openAppContext(browser, {
+      preset: 'desktop',
+      // Use 'en' browser locale so WorkerNavigator.languages inside SW is ['en-US'],
+      // forcing SW to read persisted hollyfilms.language='zh-Hans' rather than navigator.languages.
+      locale: 'en',
       language: 'zh-Hans',
       navigatorLanguages: ['en-US'],
+      session: MEMBER_SESSION,
+      skipIntro: true,
       serviceWorkers: 'allow',
     })
     try {
@@ -311,7 +316,9 @@ describe('Tier 1 — R4 / M4 Localization, Editorial Voice & Responsive Polish',
             ?.registrationId ?? registrationId
       })
       await cdp.send('ServiceWorker.enable')
-      await swCtx.page.reload({ waitUntil: 'domcontentloaded' })
+      await swCtx.page.goto(`${origin.baseUrl}/profile`, {
+        waitUntil: 'domcontentloaded',
+      })
       await swCtx.page.evaluate(async () => {
         await navigator.serviceWorker.register('/sw.js')
         await navigator.serviceWorker.ready

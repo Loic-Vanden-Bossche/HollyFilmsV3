@@ -1,4 +1,9 @@
-import { localizeText } from '../i18n/messages.ts'
+import {
+  formatDecimal,
+  formatPercent,
+  localizeText,
+  pluralCategory,
+} from '../i18n/messages.ts'
 import { useMediaLocalization } from '../MediaLocalizations.tsx'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { Tooltip } from './Tooltip.tsx'
@@ -12,6 +17,7 @@ import {
   useState,
 } from 'react'
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useQuery,
   useQueryClient,
@@ -111,7 +117,7 @@ export function MediaDetails({
   onWatched?: (item: MediaItem, value: boolean) => Promise<boolean>
   onClose: () => void
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const localize = useMediaLocalization()
   const navigateArtwork = useArtworkNavigation()
   const backdropWidth = useBackdropWidth()
@@ -247,6 +253,7 @@ export function MediaDetails({
         { signal },
       ),
     enabled: enabled && !providersData,
+    placeholderData: keepPreviousData,
     staleTime: 60000,
     retry: false,
   })
@@ -398,7 +405,7 @@ export function MediaDetails({
     try {
       await update(item, kind, !item[kind])
     } catch {
-      setActionError('La modification n’a pas été enregistrée. Réessaie.')
+      setActionError('La modification n’a pas été enregistrée. Réessayez.')
     } finally {
       setPending('')
     }
@@ -444,7 +451,7 @@ export function MediaDetails({
         navigateArtwork(control, 'player', () => onPlay(queue[0], true, queue))
     } catch {
       if (!controller.signal.aborted)
-        setActionError('Impossible de charger la collection. Réessaie.')
+        setActionError('Impossible de charger la collection. Réessayez.')
     } finally {
       setPending('')
     }
@@ -544,25 +551,29 @@ export function MediaDetails({
         </p>
         <h2 id={present ? 'media-detail-title' : undefined}>{item.title}</h2>
         <div className="home-meta">
-          {item.minutes && <span>{formatDuration(item.minutes, t)}</span>}
+          {item.minutes && (
+            <span>{formatDuration(item.minutes, t, locale)}</span>
+          )}
           {item.classification && (
             <span className="home-rating">{item.classification}</span>
           )}
           {item.rating != null && (
             <span>
               <Star size={13} aria-hidden="true" />
-              {item.rating.toFixed(1)}
+              {formatDecimal(locale, item.rating)}
             </span>
           )}
           {item.criticRating != null && (
             <span>
               <span className="sr-only">
-                {t('Rotten Tomatoes : {rating} %', {
-                  rating: item.criticRating,
+                {t('Rotten Tomatoes\u00A0: {rating}', {
+                  rating: formatPercent(locale, item.criticRating / 100),
                 })}
               </span>
               <span aria-hidden="true">🍅</span>
-              <span aria-hidden="true">{item.criticRating}%</span>
+              <span aria-hidden="true">
+                {formatPercent(locale, item.criticRating / 100)}
+              </span>
             </span>
           )}
           {item.watched && <span className="text-success">{t('Déjà vu')}</span>}
@@ -706,11 +717,13 @@ export function MediaDetails({
         )}
         {item.progress > 0 && (
           <p className="media-detail-progress">
-            {Math.round(item.progress * 100)} {t('% visionné')}
+            {t('{percent} visionné', {
+              percent: formatPercent(locale, item.progress),
+            })}
             {item.remainingMinutes
               ? ' · ' +
                 t('Encore {duration}', {
-                  duration: formatDuration(item.remainingMinutes, t),
+                  duration: formatDuration(item.remainingMinutes, t, locale),
                 })
               : ''}
           </p>
@@ -978,7 +991,7 @@ export function MediaDetails({
                           </strong>
                           {ep.runtimeMinutes != null && (
                             <span className="detail-episode-duration">
-                              {formatDuration(ep.runtimeMinutes, t)}
+                              {formatDuration(ep.runtimeMinutes, t, locale)}
                             </span>
                           )}
                         </div>
@@ -1052,7 +1065,7 @@ export function MediaDetails({
                                   }))
                                 } catch {
                                   setActionError(
-                                    'La modification n’a pas été enregistrée. Réessaie.',
+                                    'La modification n’a pas été enregistrée. Réessayez.',
                                   )
                                 } finally {
                                   setPending('')
@@ -1384,7 +1397,8 @@ export function MediaDetails({
                           {collection.count != null && (
                             <span className="detail-card-caption-meta">
                               {t(
-                                collection.count === 1
+                                pluralCategory(locale, collection.count) ===
+                                  'one'
                                   ? '{count} titre'
                                   : '{count} titres',
                                 { count: collection.count },
@@ -1423,7 +1437,17 @@ export function MediaDetails({
                                   className="glass-control"
                                   aria-pressed={value}
                                   disabled={!!pending}
-                                  aria-label={`${kind === 'favorite' ? (value ? t('Retirer des favoris') : t('Ajouter aux favoris')) : value ? t('Marquer comme non vu') : t('Marquer comme vu')} : ${collection.title}`}
+                                  aria-label={t('{action}\u00A0: {title}', {
+                                    action:
+                                      kind === 'favorite'
+                                        ? value
+                                          ? t('Retirer des favoris')
+                                          : t('Ajouter aux favoris')
+                                        : value
+                                          ? t('Marquer comme non vu')
+                                          : t('Marquer comme vu'),
+                                    title: collection.title,
+                                  })}
                                   onClick={async () => {
                                     setPending('collection-action')
                                     setActionError('')
@@ -1435,7 +1459,7 @@ export function MediaDetails({
                                       )
                                     } catch {
                                       setActionError(
-                                        'La modification n’a pas été enregistrée. Réessaie.',
+                                        'La modification n’a pas été enregistrée. Réessayez.',
                                       )
                                     } finally {
                                       setPending('')
@@ -1459,9 +1483,12 @@ export function MediaDetails({
                               <button
                                 className="glass-control"
                                 disabled={!!pending}
-                                aria-label={t('Lire la collection : {title}', {
-                                  title: collection.title,
-                                })}
+                                aria-label={t(
+                                  'Lire la collection\u00A0: {title}',
+                                  {
+                                    title: collection.title,
+                                  },
+                                )}
                                 data-artwork-open="player"
                                 onClick={(event) =>
                                   void playCollection(
@@ -1478,9 +1505,12 @@ export function MediaDetails({
                             <details className="detail-card-menu">
                               <Tooltip>
                                 <summary
-                                  aria-label={t('Plus d’actions : {title}', {
-                                    title: collection.title,
-                                  })}
+                                  aria-label={t(
+                                    'Plus d’actions\u00A0: {title}',
+                                    {
+                                      title: collection.title,
+                                    },
+                                  )}
                                 >
                                   <MoreHorizontal size={16} />
                                 </summary>
@@ -1509,7 +1539,8 @@ export function MediaDetails({
                           {collection.count == null
                             ? t('Collection')
                             : t(
-                                collection.count === 1
+                                pluralCategory(locale, collection.count) ===
+                                  'one'
                                   ? '{count} titre'
                                   : '{count} titres',
                                 { count: collection.count },
@@ -1669,14 +1700,16 @@ export function MediaDetails({
               size="sm"
               onClick={() => setReviewRequested(true)}
             >
-              {t('Écrire une critique')}
+              {t('Écrire un avis')}
             </Button>
           </div>
         )}
         {showProviders && (
           <MediaProviders
             providers={providersData ?? providers.data}
-            providerLoading={enabled && providers.isPending}
+            providerLoading={
+              enabled && (providers.isPending || providers.isPlaceholderData)
+            }
             providerError={providers.isError}
             onRetryProviders={() => void providers.refetch()}
             region={region}
@@ -1716,7 +1749,7 @@ export function MediaDetails({
             </a>
             <p>
               {t(
-                'This product uses the TMDB API but is not endorsed or certified by TMDB.',
+                'Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.',
               )}
             </p>
           </details>
@@ -1774,7 +1807,7 @@ export function MediaDetails({
           void close()
         }}
         onKeyDown={(event) => {
-          if (event.defaultPrevented) return
+          if (event.defaultPrevented || event.nativeEvent.isComposing) return
           if (event.key === 'Escape') {
             const menu = event.currentTarget.querySelector<HTMLDetailsElement>(
               '.detail-card-menu[open]',

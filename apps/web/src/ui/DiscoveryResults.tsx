@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQueryClient,
@@ -23,6 +24,7 @@ import {
 } from '../requests-api.ts'
 import { useI18n } from '../i18n/I18nProvider.tsx'
 import { localizeError } from '../i18n/api-messages.ts'
+import { formatDecimal } from '../i18n/messages.ts'
 import { usePerformanceReducedMotion } from '../performance/PerformanceProvider.tsx'
 import {
   duration,
@@ -97,6 +99,7 @@ export function DiscoveryResults({
       debounced.length >= 2 && !searching && options.data?.enabled === true,
     staleTime: 15000,
     retry: false,
+    placeholderData: keepPreviousData,
   })
   const mutation = useMutation({
     mutationFn: ({
@@ -153,7 +156,8 @@ export function DiscoveryResults({
     }
   }
   if (query.trim().length < 2) return null
-  const replacing = searching && !results.data
+  const replacing =
+    (searching || results.isPlaceholderData) && Boolean(results.data)
   const items = [
     ...new Map(
       results.data?.pages
@@ -322,7 +326,9 @@ export function DiscoveryResults({
                       <p>
                         {t(item.type === 'movie' ? 'Film' : 'Série')}
                         {item.year && ` · ${item.year}`}
-                        {item.rating ? ` · ★ ${item.rating.toFixed(1)}` : ''}
+                        {item.rating
+                          ? ` · ★ ${formatDecimal(locale, item.rating)}`
+                          : ''}
                       </p>
                       {item.overview && (
                         <p className="discovery-overview">{item.overview}</p>

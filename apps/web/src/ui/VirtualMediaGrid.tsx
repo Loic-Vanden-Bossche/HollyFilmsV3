@@ -211,7 +211,7 @@ export const VirtualMediaGrid = memo(function VirtualMediaGrid({
       ref={root}
       className="virtual-media-grid"
       role="list"
-      aria-label={t('Titres du catalogue')}
+      aria-label={t('Titres de la bibliothèque')}
       style={{ height: virtualizer.getTotalSize() }}
     >
       <div

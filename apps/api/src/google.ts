@@ -179,7 +179,7 @@ export function addGoogleRoutes(
       throw new ApiError(
         401,
         'GOOGLE_EXPIRED',
-        'La connexion Google a expiré. Réessaie.',
+        'La connexion Google a expiré. Réessayez.',
       )
 
     const id = flowId(secret)
@@ -198,7 +198,7 @@ export function addGoogleRoutes(
       throw new ApiError(
         401,
         'GOOGLE_EXPIRED',
-        'La connexion Google a expiré. Réessaie.',
+        'La connexion Google a expiré. Réessayez.',
       )
     return accounts.signInGoogle(registrationId)
   })

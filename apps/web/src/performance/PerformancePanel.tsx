@@ -2,6 +2,7 @@ import { useRef, useSyncExternalStore } from 'react'
 import { motion } from 'motion/react'
 import { X, Activity } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider.tsx'
+import { formatNumber, formatPercent } from '../i18n/messages.ts'
 import { PerformancePreference } from './PerformancePreference.tsx'
 import { useModalPresence } from '../ui/use-modal-presence.ts'
 import { duration, ease } from '../motion/tokens.ts'
@@ -127,7 +128,7 @@ export function PerformanceGraph({ trace }: { trace: PerformanceTrace }) {
       <p className="sr-only">
         {latest
           ? t(
-              '{count} mesures FPS · actuel : {current} FPS · min : {min} FPS · max : {max} FPS',
+              '{count} mesures FPS · actuel\u00A0: {current} FPS · min\u00A0: {min} FPS · max\u00A0: {max} FPS',
               {
                 count: samples.length,
                 current: Math.round(latest.fps),
@@ -135,14 +136,14 @@ export function PerformanceGraph({ trace }: { trace: PerformanceTrace }) {
                 max: maxFps,
               },
             )
-          : t('FPS : mesure en cours.')}
+          : t('FPS\u00A0: mesure en cours.')}
       </p>
     </figure>
   )
 }
 
 export default function PerformancePanel({ onClose }: { onClose: () => void }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const controller = usePerformanceController()
   const settings = useSyncExternalStore(
     controller.subscribeSettings,
@@ -160,7 +161,7 @@ export default function PerformancePanel({ onClose }: { onClose: () => void }) {
   const current = trace.samples.at(-1)
   if (!settings.admin) return null
   const number = (value: number | null | undefined, suffix = '') =>
-    value == null ? '—' : `${Math.round(value)}${suffix}`
+    value == null ? '—' : `${formatNumber(locale, Math.round(value))}${suffix}`
   return (
     <motion.dialog
       ref={dialog}
@@ -169,7 +170,7 @@ export default function PerformancePanel({ onClose }: { onClose: () => void }) {
       data-exiting={!present || undefined}
       aria-label={t('Débogage des performances')}
       onKeyDown={(event) => {
-        if (event.defaultPrevented) return
+        if (event.defaultPrevented || event.nativeEvent.isComposing) return
         if (event.key === 'Escape') {
           event.preventDefault()
           event.stopPropagation()
@@ -233,10 +234,9 @@ export default function PerformancePanel({ onClose }: { onClose: () => void }) {
           <div>
             <dt>{t('Temps bloqué')}</dt>
             <dd>
-              {number(
-                current?.blocking == null ? null : current.blocking * 100,
-                '%',
-              )}
+              {current?.blocking == null
+                ? '—'
+                : formatPercent(locale, current.blocking)}
             </dd>
           </div>
           <div>

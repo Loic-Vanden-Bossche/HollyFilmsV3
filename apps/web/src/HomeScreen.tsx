@@ -26,7 +26,11 @@ import { PlaybackRouteStatus } from './ui/PlaybackRouteStatus.tsx'
 import { AlertBanner } from './ui/AlertBanner.tsx'
 import { Button } from './ui/Button.tsx'
 import { HomePage } from './HomePage.tsx'
-import { MediaLocalizations } from './MediaLocalizations.tsx'
+import {
+  MediaLocalizations,
+  useMediaLocalization,
+} from './MediaLocalizations.tsx'
+import { useDocumentTitle } from './use-document-title.ts'
 import { homeShelfQuery, resumeQuery } from './home-queries.ts'
 import { ArtworkRoutes } from './ui/artwork-hero-context.ts'
 import { useProfile } from './use-profile.ts'
@@ -42,6 +46,50 @@ const playerModuleQuery = {
   queryFn: () => import('./PlaybackPlayer.tsx'),
   staleTime: Infinity,
   retry: false,
+}
+
+function HomeDocumentTitle({
+  playId,
+  playingItem,
+  selected,
+  search,
+  filter,
+  collectionId,
+  collectionTitle,
+}: {
+  playId?: string
+  playingItem?: MediaItem
+  selected: MediaItem | null
+  search: string
+  filter: AppRoute['filter']
+  collectionId?: string
+  collectionTitle?: string
+}) {
+  const { t } = useI18n()
+  const localize = useMediaLocalization()
+  const trimmedSearch = search.trim()
+  let sectionTitle: string
+  if (playId) {
+    sectionTitle = playingItem ? localize(playingItem).title : t('Lecture')
+  } else if (selected) {
+    sectionTitle = localize(selected).title
+  } else if (trimmedSearch) {
+    sectionTitle = t('Recherche\u00A0: {query}', { query: trimmedSearch })
+  } else if (filter === 'collections' && collectionId && collectionTitle) {
+    sectionTitle = collectionTitle
+  } else if (filter === 'movies') {
+    sectionTitle = t('Les films')
+  } else if (filter === 'series') {
+    sectionTitle = t('Les séries')
+  } else if (filter === 'favorites') {
+    sectionTitle = t('Vos favoris')
+  } else if (filter === 'collections') {
+    sectionTitle = t('Les collections')
+  } else {
+    sectionTitle = t('Catalogue')
+  }
+  useDocumentTitle(`${sectionTitle} — HollyFilms`)
+  return null
 }
 
 function savePlaybackLocation(location: Partial<AppRoute>, previousId: string) {
@@ -670,7 +718,9 @@ export function HomeScreen({
             }
           : playingDetails.isError
             ? {
-                message: t('Ce média est indisponible ou tu n’y as pas accès.'),
+                message: t(
+                  'Ce média est indisponible ou vous n’y avez pas accès.',
+                ),
                 retry: () => void playingDetails.refetch(),
               }
             : undefined
@@ -717,7 +767,29 @@ export function HomeScreen({
       openingPlayer
     )
 
-  if (!libraryMounted) return player
+  const titleNode = (
+    <HomeDocumentTitle
+      playId={route.play}
+      playingItem={playingItem}
+      selected={selected}
+      search={search}
+      filter={filter}
+      collectionId={route.collection}
+      collectionTitle={collection.data?.title}
+    />
+  )
+
+  if (!libraryMounted)
+    return (
+      <MediaLocalizations
+        session={session}
+        userId={user.id}
+        items={playingItem ? [playingItem] : []}
+      >
+        {titleNode}
+        {player}
+      </MediaLocalizations>
+    )
   const searchItems = searchTerm
     ? [
         ...new Map(
@@ -763,8 +835,10 @@ export function HomeScreen({
           ...(homeActive ? (recentSeries.data?.items ?? []) : []),
           ...(resume.data ?? []),
           ...(selected ? [selected] : []),
+          ...(playingItem ? [playingItem] : []),
         ]}
       >
+        {titleNode}
         <HomePage
           avatarUrl={profile.avatarUrl}
           collectionId={route.collection}
@@ -912,7 +986,7 @@ export function HomeScreen({
             role={selectedDetails.isError ? 'alert' : 'status'}
             title={
               selectedDetails.isError
-                ? t('Ce média est indisponible ou tu n’y as pas accès.')
+                ? t('Ce média est indisponible ou vous n’y avez pas accès.')
                 : t('Ouverture du média…')
             }
             action={

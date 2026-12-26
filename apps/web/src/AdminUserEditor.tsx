@@ -184,7 +184,7 @@ export function AdminUserEditor({
               <h3 id={discardTitle}>{t('Modifications non enregistrées')}</h3>
               <p id={discardDescription}>
                 {t(
-                  'Vous avez des modifications non enregistrées. Voulez-vous quitter sans enregistrer ?',
+                  'Vous avez des modifications non enregistrées. Voulez-vous quitter sans enregistrer\u00A0?',
                 )}
               </p>
               <div className="admin-request-actions">
@@ -222,7 +222,7 @@ function EditorError({ error }: { error: Error | null }) {
         title={localizeText(
           t,
           error.message,
-          'Impossible d’effectuer cette action. Réessaie.',
+          'Impossible d’effectuer cette action. Réessayez.',
         )}
       />
     )
@@ -527,9 +527,12 @@ function EditAccount({
                 {confirmDelete ? (
                   <>
                     <p>
-                      {t('Supprimer définitivement le compte de {name} ?', {
-                        name: user.displayName ?? user.username,
-                      })}
+                      {t(
+                        'Supprimer définitivement le compte de {name}\u00A0?',
+                        {
+                          name: user.displayName ?? user.username,
+                        },
+                      )}
                     </p>
                     <p className="admin-user-field-help">
                       {t(
@@ -539,7 +542,7 @@ function EditAccount({
                     <label className="admin-user-field">
                       <span>
                         {t(
-                          'Saisissez « {name} » pour confirmer la suppression.',
+                          'Saisissez «\u00A0{name}\u00A0» pour confirmer la suppression.',
                           { name: user.username },
                         )}
                       </span>

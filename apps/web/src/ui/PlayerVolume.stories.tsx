@@ -42,7 +42,7 @@ export const Interactive: Story = {
     ).toHaveLength(0)
     fireEvent.change(slider, { target: { value: '0.42' } })
     await expect(args.onChange).toHaveBeenLastCalledWith(0.42)
-    await expect(slider).toHaveAttribute('aria-valuetext', '42 %')
+    await expect(slider).toHaveAttribute('aria-valuetext', '42\u00A0%')
     await expect(
       canvasElement.querySelectorAll('[data-lit="true"]'),
     ).toHaveLength(9)
@@ -65,20 +65,39 @@ export const Wheel: Story = {
       pointerType: 'mouse',
       clientX: left + width / 2,
     })
-    await expect(await canvas.findByText('50 %')).toBeInTheDocument()
+    await expect(
+      await canvas.findByText('50\u00A0%', {
+        selector: '.player-volume-preview',
+        normalizer: (value) => value,
+      }),
+    ).toBeInTheDocument()
     fireEvent.wheel(speaker, { deltaY: 100 })
     fireEvent.wheel(slider, { deltaX: 100 })
     fireEvent.wheel(slider, { deltaY: 100, ctrlKey: true })
     await expect(args.onChange).not.toHaveBeenCalled()
     fireEvent.wheel(slider, { deltaY: -100 })
     await expect(args.onChange).toHaveBeenLastCalledWith(1)
-    await expect(slider).toHaveValue('1')
+    await waitFor(() => expect(slider).toHaveValue('1'))
     fireEvent.wheel(slider, { deltaY: 100 })
     await expect(args.onChange).toHaveBeenLastCalledWith(0.95)
-    await expect(slider).toHaveAttribute('aria-valuetext', '95 %')
-    await expect(canvas.getByText('95 %')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(slider).toHaveAttribute('aria-valuetext', '95\u00A0%')
+      expect(
+        canvas.getByText('95\u00A0%', {
+          selector: '.player-volume-preview',
+          normalizer: (value) => value,
+        }),
+      ).toBeInTheDocument()
+    })
     fireEvent.pointerOut(slider, { pointerType: 'mouse' })
-    await expect(canvas.queryByText('95 %')).toBeNull()
+    await waitFor(() =>
+      expect(
+        canvas.queryByText('95\u00A0%', {
+          selector: '.player-volume-preview',
+          normalizer: (value) => value,
+        }),
+      ).toBeNull(),
+    )
   },
 }
 
@@ -93,19 +112,38 @@ export const HoverPreview: Story = {
     const move = (pointerType: string) =>
       fireEvent.pointerMove(slider, { pointerType, clientX: left + width / 2 })
     move('touch')
-    await expect(canvas.queryByText('50 %')).toBeNull()
+    await expect(
+      canvas.queryByText('50\u00A0%', {
+        selector: '.player-volume-preview',
+        normalizer: (value) => value,
+      }),
+    ).toBeNull()
     move('mouse')
-    await waitFor(() => expect(canvas.getByText('50 %')).toBeVisible())
-    await expect(slider).toHaveAttribute('aria-valuetext', '100 %')
+    await waitFor(() =>
+      expect(
+        canvas.getByText('50\u00A0%', {
+          selector: '.player-volume-preview',
+          normalizer: (value) => value,
+        }),
+      ).toBeVisible(),
+    )
+    await expect(slider).toHaveAttribute('aria-valuetext', '100\u00A0%')
     await expect(
       canvasElement.querySelectorAll('[data-lit="true"]'),
     ).toHaveLength(10)
     await expect(args.onChange).not.toHaveBeenCalled()
     await expect(args.onMute).not.toHaveBeenCalled()
     fireEvent.pointerOut(slider, { pointerType: 'mouse' })
-    await expect(canvas.queryByText('50 %')).toBeNull()
-    await expect(
-      canvasElement.querySelectorAll('[data-lit="true"]'),
-    ).toHaveLength(20)
+    await waitFor(() => {
+      expect(
+        canvas.queryByText('50\u00A0%', {
+          selector: '.player-volume-preview',
+          normalizer: (value) => value,
+        }),
+      ).toBeNull()
+      expect(canvasElement.querySelectorAll('[data-lit="true"]')).toHaveLength(
+        20,
+      )
+    })
   },
 }

@@ -153,12 +153,12 @@ export const ResetGooglePhoto: Story = {
 export const UploadFailure: Story = {
   args: {
     onUpload: fn().mockRejectedValue(
-      new Error('Choisis une image de moins de 2 Mo.'),
+      new Error('Choisissez une image de moins de 2 Mo.'),
     ),
   },
   beforeEach: ({ args }) => {
     args.onUpload.mockRejectedValue(
-      new Error('Choisis une image de moins de 2 Mo.'),
+      new Error('Choisissez une image de moins de 2 Mo.'),
     )
   },
   play: async ({ canvas }) => {

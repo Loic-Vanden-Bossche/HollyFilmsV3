@@ -32,8 +32,11 @@
   line-height: 1.3;
   margin: 10px 0;
 }
-.profile-heading h1 span {
+:where(:lang(fr), :lang(en)) .profile-heading h1 span {
   @apply text-primary;
+}
+.heading-accent-dot:not(:where(:lang(fr), :lang(en))) {
+  display: none;
 }
 .profile-heading p,
 .profile-section-title p,

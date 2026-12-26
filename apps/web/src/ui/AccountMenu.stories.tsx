@@ -29,7 +29,7 @@ export const Member: Story = {
   args: { unreadNotifications: 3 },
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Menu du compte : Alex' }),
+      canvas.getByRole('button', { name: 'Menu du compte\u00A0: Alex' }),
     )
     await expect(
       canvas.getByRole('link', { name: /^Profil$/ }),
@@ -61,7 +61,7 @@ export const Administrator: Story = {
   args: { isAdmin: true },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Menu du compte : Alex' }),
+      canvas.getByRole('button', { name: 'Menu du compte\u00A0: Alex' }),
     )
     await expect(
       canvas.getByRole('link', { name: /^Profil$/ }),
@@ -78,7 +78,7 @@ export const SigningOut: Story = {
   args: { signingOut: true },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Menu du compte : Alex' }),
+      canvas.getByRole('button', { name: 'Menu du compte\u00A0: Alex' }),
     )
     const button = canvas.getByRole('button', { name: 'Déconnexion…' })
     await expect(button).toBeDisabled()
@@ -88,7 +88,7 @@ export const KeyboardAndDismiss: Story = {
   args: { isAdmin: true, avatarUrl: undefined },
   play: async ({ canvas, canvasElement, userEvent }) => {
     const trigger = canvas.getByRole('button', {
-      name: 'Menu du compte : Alex',
+      name: 'Menu du compte\u00A0: Alex',
     })
     await userEvent.tab()
     await expect(trigger).toHaveFocus()

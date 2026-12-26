@@ -908,6 +908,10 @@ describe('Tier 1 — R3 Motion Craft, Runtime Performance & Keyboard Accessibili
       )
 
       await loc.player.dialog.waitFor({ state: 'visible', timeout: 15000 })
+      await loc.player.subtitlesTrigger.waitFor({
+        state: 'visible',
+        timeout: 15000,
+      })
 
       const subtitlesAttrs = await page.evaluate(() => {
         const btn = document.querySelector('[data-subtitles-trigger]')
@@ -1457,6 +1461,7 @@ describe('Tier 1 — R3 Motion Craft, Runtime Performance & Keyboard Accessibili
         waitUntil: 'networkidle',
       })
       await loc.player.dialog.waitFor({ state: 'visible' })
+      await loc.player.controls.waitFor({ state: 'visible', timeout: 15000 })
       const playerTouch = await checkTouchTargets(page, {
         minSize: 44,
         scopeSelector: '.player-controls',

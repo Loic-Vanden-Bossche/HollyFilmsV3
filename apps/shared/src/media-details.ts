@@ -96,12 +96,18 @@ export type ReviewPage = {
   hasMore: boolean
   external: 'ready' | 'unconfigured' | 'unmatched' | 'unavailable'
 }
+export type WatchProviderOffer = 'flatrate' | 'free' | 'ads' | 'rent' | 'buy'
 export type WatchProviders = {
   status: 'ready' | 'unconfigured' | 'unmatched'
   region: string
   regions: string[]
   url?: string
-  providers: { id: number; name: string; logo?: string; offers: string[] }[]
+  providers: {
+    id: number
+    name: string
+    logo?: string
+    offers: (WatchProviderOffer | (string & {}))[]
+  }[]
 }
 
 export type MediaLocalization = {
@@ -478,7 +484,7 @@ export async function mediaRequest<T>(
   if (!response.ok) {
     const error = await response.json().catch(() => null)
     throw new Error(
-      error?.message || 'Impossible de charger ces informations. Réessaie.',
+      error?.message || 'Impossible de charger ces informations. Réessayez.',
       { cause: typeof error?.code === 'string' ? error.code : undefined },
     )
   }

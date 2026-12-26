@@ -94,13 +94,13 @@ export async function createApp(
     if (failure?.validation) {
       return reply.code(400).send({
         code: 'INVALID_INPUT',
-        message: 'Vérifie les informations saisies.',
+        message: 'Vérifiez les informations saisies.',
       })
     }
     if (failure?.statusCode === 429) {
       return reply.code(429).send({
         code: 'RATE_LIMIT',
-        message: 'Trop de tentatives. Réessaie dans un instant.',
+        message: 'Trop de tentatives. Réessayez dans un instant.',
       })
     }
     if (
@@ -119,7 +119,7 @@ export async function createApp(
     return reply.code(503).send({
       code: 'UNAVAILABLE',
       message:
-        'HollyFilms est temporairement indisponible. Réessaie dans un instant.',
+        'HollyFilms est temporairement indisponible. Réessayez dans un instant.',
     })
   })
 
@@ -160,7 +160,7 @@ export async function createApp(
         throw new ApiError(
           400,
           'INVALID_INPUT',
-          'Choisis un nom d’utilisateur et un mot de passe valides.',
+          'Choisissez un nom d’utilisateur et un mot de passe valides.',
         )
       }
       await accounts.register(username, password)
@@ -188,7 +188,7 @@ export async function createApp(
       throw new ApiError(
         401,
         'AUTH_REQUIRED',
-        'Connecte-toi avec un compte administrateur Jellyfin.',
+        'Connectez-vous avec un compte administrateur Jellyfin.',
       )
     const device = request.headers['x-hollyfilms-device']
     const deviceId =

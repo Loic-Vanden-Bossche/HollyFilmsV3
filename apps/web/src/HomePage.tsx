@@ -691,7 +691,7 @@ export function HomePage({
           </MotionEnvironment>
         }
         skipHref="#home-main"
-        skipLabel={t('Aller au catalogue')}
+        skipLabel={t('Aller à la bibliothèque')}
         headerClassName="home-topbar"
         headerSearchOpen={searchActive}
         brandAdornment={
@@ -931,9 +931,6 @@ export function HomePage({
                     <div className="home-hero-media" aria-hidden="true" />
                     <div className="home-hero-shade" />
                     <div className="home-hero-copy">
-                      <h1 className="sr-only" id="home-title">
-                        {t('Votre bibliothèque.')}
-                      </h1>
                       <p className="home-eyebrow">
                         <span />
                         {t('VOTRE BIBLIOTHÈQUE')}
@@ -981,7 +978,7 @@ export function HomePage({
                       role="status"
                       data-shelf-format="poster"
                     >
-                      <span>{t('Chargement du catalogue…')}</span>
+                      <span>{t('Chargement de la bibliothèque…')}</span>
                       <div
                         className="home-shelf-track home-shelf-skeletons"
                         aria-hidden="true"
@@ -996,7 +993,7 @@ export function HomePage({
                       role="alert"
                       headingAs="h2"
                       icon={<Film size={30} />}
-                      title={t('Impossible de charger le catalogue.')}
+                      title={t('Impossible de charger la bibliothèque.')}
                       description={t('Réessayez dans un instant.')}
                       action={
                         <Button variant="primary" onClick={onRetry}>

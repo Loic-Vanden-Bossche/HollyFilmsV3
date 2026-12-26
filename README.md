@@ -231,6 +231,7 @@ Expand any section for details. The standard installation includes HollyFilms, P
 
 - **Local development.** Corepack and Yarn 4 manage the web, API, shared and infrastructure workspaces with one lockfile. Local Compose runs Jellyfin and PostgreSQL 17 alongside Vite and Fastify with automatic reloads.
 - **Verification.** TypeScript builds, Oxlint, Prettier, Node tests and Storybook cover code and UI states. Integration tests use Playwright, Chrome and isolated Docker fixtures to exercise account setup, playback with synthetic media, migrations, proxying, byte ranges and WebSockets.
+- **NVIDIA transcoding on Kubernetes.** Jellyfin can reserve one GPU for HEVC Main 10 decoding, HDR-to-SDR tone mapping and H.264 encoding. Follow the [driver setup and video test](apps/infrastructure/NVIDIA.md) before enabling `jellyfin_nvidia_enabled`. CPU mode remains the default.
 - **Maintainer deployment.** The separate cluster setup uses Docker Buildx, GitHub Container Registry, Terraform, Kubernetes, NGINX and cert-manager. It supports pinned image digests, database migrations, readiness checks and rolling updates. Home installations only need the Compose setup.
 
 [Architecture and data flows](docs/architecture.md) · [Development and testing](docs/development.md) · [Cluster infrastructure](apps/infrastructure/README.md)

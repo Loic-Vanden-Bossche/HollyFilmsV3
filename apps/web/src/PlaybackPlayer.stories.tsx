@@ -82,7 +82,9 @@ export const Loading: Story = {
     await expect(canvasElement.querySelector('video')).toBeInTheDocument()
     await expect(canvasElement.querySelector('.player-projection')).toBeNull()
     const video = canvasElement.querySelector('video')!
-    const back = canvas.getByRole('button', { name: 'Retour au catalogue' })
+    const back = canvas.getByRole('button', {
+      name: 'Retour à la bibliothèque',
+    })
     await userEvent.keyboard(' ')
     await expect(args.onClose).not.toHaveBeenCalled()
     await userEvent.tab()
