@@ -127,6 +127,13 @@ run "private_images_and_runtime" {
     error_message = "La clé Seerr doit être disponible uniquement dans le Secret runtime de l’API."
   }
   assert {
+    condition = kubernetes_deployment_v1.application.spec[0].template[0].metadata[0].labels["smtp.chbrx.com/client"] == "hollyfilms" && toset([
+      for e in kubernetes_deployment_v1.application.spec[0].template[0].spec[0].container[0].env : e.name
+      if try(e.value_from[0].config_map_key_ref[0].name == "chbrx-smtp-hollyfilms" && e.value_from[0].config_map_key_ref[0].optional && e.value_from[0].config_map_key_ref[0].key == e.name, false)
+    ]) == toset(["SMTP_CA_PEM", "SMTP_URL", "SMTP_PORT", "SMTP_SENDER", "SMTP_STARTTLS"])
+    error_message = "Expected only public, optional SMTP settings for the hollyfilms server."
+  }
+  assert {
     condition     = length([for c in kubernetes_deployment_v1.application.spec[0].template[0].spec[0].container : c.name if c.name == "web" && length(c.env_from) == 0 && length(c.env) == 1]) == 1
     error_message = "Le conteneur web doit recevoir uniquement l’origine Jellyfin, sans Secret."
   }

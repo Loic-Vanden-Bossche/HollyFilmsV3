@@ -188,3 +188,9 @@ Une nouvelle installation utilise PostgreSQL 18 et le PVC `hollyfilms-postgres-1
 Le changement de version majeure n’est jamais une simple modification d’image : créer le nouveau volume, restaurer une sauvegarde logique, tester la compatibilité, arrêter les écritures, refaire la sauvegarde/restauration finale et vérifier toutes les tables avant de changer le Deployment. Le Service et son Secret conservent leurs noms et identifiants. `database_major_version = 17` avec l’image 17 correspondante sélectionne le volume historique uniquement pour une reprise contrôlée ; les écritures arrivées depuis la migration doivent être prises en compte avant tout retour arrière. Ne pas appliquer une ancienne version du code Terraform pour effectuer ce retour.
 
 Le Compose de développement conserve le format PostgreSQL 17 avec sa dernière version corrective 17.12 pour ne pas rendre les volumes locaux existants incompatibles. Les tests de demandes, sous-titres et conteneurs de production utilisent PostgreSQL 18.7 ; `HOLLYFILMS_TEST_POSTGRES_IMAGE` permet de tester également une autre version avec le harness API.
+
+## Shared SMTP relay
+
+The Kubernetes deployment labels the application pod for the CHBRX Postfix relay. Only the `api` container receives the optional `chbrx-smtp-hollyfilms` ConfigMap settings. Deploy the shared relay and verify the sending domain before rolling out the application. An existing pod reads the new settings at its next rollout.
+
+Use `SMTP_URL` on port 2526 (`SMTP_PORT`), require STARTTLS and verify the hostname with `SMTP_CA_PEM`. The permitted `SMTP_SENDER` is `noreply@hollyfilms.chbrx.com`. Only Postfix has Scaleway credentials. These settings prepare the transport for a server-side mail client. They do not subscribe users or trigger any email.

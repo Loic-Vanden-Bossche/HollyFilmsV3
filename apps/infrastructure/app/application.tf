@@ -30,7 +30,7 @@ resource "kubernetes_deployment_v1" "application" {
     selector { match_labels = local.labels }
     template {
       metadata {
-        labels = local.labels
+        labels = merge(local.labels, { "smtp.chbrx.com/client" = "hollyfilms" })
         annotations = {
           "checksum/runtime"         = sha256(jsonencode(kubernetes_secret_v1.runtime.data))
           "checksum/database-secret" = var.database_secret_revision
@@ -65,6 +65,19 @@ resource "kubernetes_deployment_v1" "application" {
           port {
             name           = "api"
             container_port = 3000
+          }
+          dynamic "env" {
+            for_each = toset(["SMTP_URL", "SMTP_PORT", "SMTP_SENDER", "SMTP_STARTTLS", "SMTP_CA_PEM"])
+            content {
+              name = env.value
+              value_from {
+                config_map_key_ref {
+                  name     = "chbrx-smtp-hollyfilms"
+                  key      = env.value
+                  optional = true
+                }
+              }
+            }
           }
           env_from {
             secret_ref {
